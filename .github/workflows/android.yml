@@ -20,6 +20,14 @@ jobs:
       - name: Test and build unified ShinOS APK
         working-directory: apps/ShinLaunch
         run: ./gradlew testDebugUnitTest assembleDebug
+      - name: Emulator UI smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: cd apps/ShinLaunch && bash scripts/ui_check.sh
       - uses: actions/upload-artifact@v4
         with:
           name: shinos-unified-debug-apk
