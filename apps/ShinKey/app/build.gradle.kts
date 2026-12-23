@@ -14,16 +14,7 @@ android {
         versionCode = 10
         versionName = "0.6.4"
     }
-
-    // Keystore debug tetap (bukan rahasia): tanda tangan stabil agar tiap APK debug dari CI bisa memperbarui yang terpasang.
-    signingConfigs {
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
+    // Use Android Gradle Plugin's generated debug keystore; never commit signing keys.
 
     buildTypes {
         release {
