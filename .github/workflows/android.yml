@@ -28,6 +28,13 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: cd apps/ShinLaunch && bash scripts/ui_check.sh
+      - name: Upload emulator screenshots and UI notes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shinos-ui-smoke-evidence
+          path: /tmp/shots/**
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: shinos-unified-debug-apk
