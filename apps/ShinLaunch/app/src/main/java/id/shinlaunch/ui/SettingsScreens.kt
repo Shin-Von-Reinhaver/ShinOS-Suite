@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -282,7 +283,7 @@ private fun RootSettings(vm: LauncherViewModel) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = "Cari pengaturan" },
     )
     shown.forEach { item -> NavRow(item.title, item.subtitle, item.icon, item.tint) { vm.openSettings(item.screen) } }
-    NavRow("Keyboard ShinKey", "Bahasa, tema, prediksi, clipboard, pintasan, dan input suara", Icons.AutoMirrored.Filled.KeyboardArrowRight, Color(0xFF78A9FF)) {
+    NavRow("Keyboard ShinKey", "Bahasa, tema, prediksi, clipboard, pintasan, dan input suara", Icons.Default.Keyboard, Color(0xFF78A9FF)) {
         context.startActivity(Intent(context, com.shinvonreinhaver.keyboard.settings.SettingsActivity::class.java))
     }
     if (shown.isEmpty()) {
