@@ -26,8 +26,8 @@ android {
         applicationId = "id.shinlaunch"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.6.1"
+        versionCode = 6
+        versionName = "1.0.0"
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${secret("GOOGLE_WEB_CLIENT_ID")}\"")
     }
     // Use Android Gradle Plugin's generated debug keystore; never commit signing keys.
@@ -43,6 +43,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    testOptions { unitTests.isIncludeAndroidResources = true }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -67,6 +68,9 @@ dependencies {
     implementation(libs.androidx.credentials.play)
     implementation(libs.googleid)
     implementation(libs.play.services.auth)
+    implementation("com.google.mlkit:translate:17.0.3")
+    testImplementation("org.json:json:20240303")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 
     testImplementation(libs.junit)
 }

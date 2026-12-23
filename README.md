@@ -1,28 +1,24 @@
-# ShinOS Suite
+# ShinOS
 
-Private monorepo for the ShinOS Android application family.
+ShinOS combines the ShinLaunch home experience and ShinKey keyboard input method in **one installable Android APK**.
 
-## Applications
+## Unified app
+- Home/launcher: home pages, app drawer, widgets, gestures, search, dashboard, backup and settings.
+- Keyboard: Android IME service, language dictionaries, suggestions, clipboard, shortcuts, voice input and preferences.
+- One package: `id.shinlaunch`. Set ShinOS as the Android Home app and enable ShinOS Keyboard in Android keyboard settings.
 
-- **ShinKey** — Android keyboard (InputMethodService), migrated from ShinKeys.
-- **ShinLaunch** — Android launcher, migrated from ShinLaunch.
-
-Both remain separate Android apps and produce separate APKs. Original application IDs, source packages, manifests, resources, and tests are preserved.
-
-## Repository layout
-
-- `apps/ShinKey/` — keyboard project and offline lexicon data.
-- `apps/ShinLaunch/` — launcher project.
-- `integrations/ToolsWeb/` — selected QR, text, and utility browser modules as integration candidates.
-- `docs/` — migration and architecture notes.
+Keyboard preferences are reachable from **Settings → Keyboard ShinKey**. Android still requires the user to explicitly enable/select an input method in system settings.
 
 ## Build
+JDK 17, from `apps/ShinLaunch`:
+```bash
+./gradlew testDebugUnitTest assembleDebug
+```
+APK: `apps/ShinLaunch/app/build/outputs/apk/debug/app-debug.apk`.
 
-- ShinKey: `gradle -p apps/ShinKey testDebugUnitTest assembleDebug` (JDK 17, Gradle 8.7).
-- ShinLaunch: `cd apps/ShinLaunch && ./gradlew testDebugUnitTest assembleDebug` (JDK 17).
+## Source layout
+- `apps/ShinLaunch/` — unified Android app and primary build.
+- `apps/ShinKey/` — preserved upstream source snapshot and migration reference.
+- `integrations/ToolsWeb/` — selected browser utilities retained as integration candidates; not yet wired into native screens.
 
-See the app-specific upstream READMEs and `docs/MIGRATION.md`.
-
-## Licensing
-
-Original data and license notices are retained. See `apps/ShinKey/DATA_LICENSES.md`, `integrations/ToolsWeb/LICENSE`, and `THIRD_PARTY_NOTICES.md`.
+See `docs/MIGRATION.md` and `THIRD_PARTY_NOTICES.md`.

@@ -1,4 +1,1 @@
-<resources>
-    <string name="app_name">ShinLaunch</string>
-    <string name="a11y_description">Hanya dipakai agar gestur ShinLaunch dapat membuka panel notifikasi, pengaturan cepat, dan mengunci layar. Layanan ini tidak membaca isi layar dan tidak merekam apa pun.</string>
-</resources>
+<resources><string name="app_name">ShinOS</string><string name="ime_name">ShinOS Keyboard</string><string name="a11y_description">Hanya dipakai agar gestur ShinOS dapat membuka panel notifikasi, pengaturan cepat, dan mengunci layar. Layanan ini tidak membaca isi layar dan tidak merekam apa pun.</string></resources>

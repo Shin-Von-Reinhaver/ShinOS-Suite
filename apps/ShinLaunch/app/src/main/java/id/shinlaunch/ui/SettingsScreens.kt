@@ -247,6 +247,7 @@ private class RootItem(val title: String, val subtitle: String, val icon: ImageV
 
 @Composable
 private fun RootSettings(vm: LauncherViewModel) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val items = listOf(
         RootItem("Profil dan akun", "Foto, nama, login Google, sinkronisasi", Icons.Default.AccountCircle, SettingsScreen.PROFILE, Color(0xFFC59BFF), "akun google foto nama sinkron drive"),
         RootItem("Grid, ikon, dan folder", "Baris/kolom, dock, ukuran, jarak, bentuk ikon", Icons.Default.GridView, SettingsScreen.GRID, Color(0xFF5ED0C7), "grid baris kolom dock ikon folder ukuran"),
@@ -281,6 +282,9 @@ private fun RootSettings(vm: LauncherViewModel) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = "Cari pengaturan" },
     )
     shown.forEach { item -> NavRow(item.title, item.subtitle, item.icon, item.tint) { vm.openSettings(item.screen) } }
+    NavRow("Keyboard ShinKey", "Bahasa, tema, prediksi, clipboard, pintasan, dan input suara", Icons.AutoMirrored.Filled.KeyboardArrowRight, Color(0xFF78A9FF)) {
+        context.startActivity(Intent(context, com.shinvonreinhaver.keyboard.settings.SettingsActivity::class.java))
+    }
     if (shown.isEmpty()) {
         Text("Tidak ada pengaturan yang cocok.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
