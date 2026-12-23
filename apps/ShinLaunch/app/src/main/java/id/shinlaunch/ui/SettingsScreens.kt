@@ -55,7 +55,7 @@ fun SettingsHost(vm: LauncherViewModel, host: HostActions) {
     val s = screen ?: return
     BackHandler { if (s == SettingsScreen.ROOT) vm.closeSettings() else vm.openSettings(SettingsScreen.ROOT) }
     val title = when (s) {
-        SettingsScreen.ROOT -> "Pengaturan ShinLaunch"
+        SettingsScreen.ROOT -> "Pengaturan ShinOS"
         SettingsScreen.PROFILE -> "Profil dan akun"
         SettingsScreen.GRID -> "Grid, ikon, dan folder"
         SettingsScreen.THEME -> "Tema"
@@ -381,7 +381,7 @@ private fun GestureSettings(vm: LauncherViewModel) {
     val acc by vm.access.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.refreshAccess() }
     Text(
-        "Panel notifikasi, pengaturan cepat, dan kunci layar (Android 9+) dijalankan lewat layanan Aksesibilitas ShinLaunch yang minimal: tidak membaca isi layar dan tidak merekam apa pun. " +
+        "Panel notifikasi, pengaturan cepat, dan kunci layar (Android 9+) dijalankan lewat layanan Aksesibilitas ShinOS yang minimal: tidak membaca isi layar dan tidak merekam apa pun. " +
             "Kunci layar juga bisa memakai admin perangkat. Status: aksesibilitas ${if (acc.accessibility) "aktif" else "belum aktif"}, admin perangkat ${if (acc.deviceAdmin) "aktif" else "belum aktif"}.",
         Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall,
     )
@@ -495,8 +495,8 @@ private fun BackupSettings(vm: LauncherViewModel, host: HostActions) {
 @Composable
 private fun AboutSettings(vm: LauncherViewModel, host: HostActions) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    Text("ShinLaunch 0.1.0 — launcher independen dengan identitas visual sendiri. Tidak berafiliasi dengan Microsoft atau Nova Launcher.", Modifier.padding(16.dp))
-    NavRow("Jadikan ShinLaunch launcher utama", "Buka pengaturan Aplikasi Home bawaan Android") {
+    Text("ShinOS 0.1.0 — launcher independen dengan identitas visual sendiri. Tidak berafiliasi dengan Microsoft atau Nova Launcher.", Modifier.padding(16.dp))
+    NavRow("Jadikan ShinOS launcher utama", "Buka pengaturan Aplikasi Home bawaan Android") {
         host.startIntent(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
     NavRow("Akses penggunaan", "Diperlukan kartu Waktu layar dan Sering digunakan") { host.startIntent(vm.usageRepo.accessSettingsIntent()) }
@@ -504,7 +504,7 @@ private fun AboutSettings(vm: LauncherViewModel, host: HostActions) {
     listOf(
         "Panel notifikasi, pengaturan cepat, dan kunci layar lewat gestur memakai layanan Aksesibilitas minimal (satu-satunya jalur resmi untuk launcher). Layanan ini harus Anda aktifkan sendiri di pengaturan sistem.",
         "Badge notifikasi memakai Akses Notifikasi resmi; hanya jumlah per aplikasi yang dihitung. Notifikasi berjalan (mis. musik) tidak dihitung.",
-        "Cuaca ditampilkan lewat widget dari aplikasi cuaca pilihan Anda; ShinLaunch tidak memanggil API cuaca.",
+        "Cuaca ditampilkan lewat widget dari aplikasi cuaca pilihan Anda; ShinOS tidak memanggil API cuaca.",
         "Widget bisa ditaruh di grid Home dan di panel. Widget tidak ikut backup karena ID widget khusus perangkat.",
         "Icon pack belum diimplementasikan.",
         "Login Google dan sinkronisasi belum tersedia: butuh konfigurasi Google/Firebase dan backend.",
@@ -533,10 +533,10 @@ private fun PermissionSettings(vm: LauncherViewModel, host: HostActions) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
         Text("Tombol Akses Notifikasi atau Aksesibilitas berwarna abu-abu / tidak bisa diaktifkan?", style = MaterialTheme.typography.titleSmall)
         Text(
-            "Android 13+ memblokir akses khusus untuk aplikasi yang dipasang di luar Play Store (setelan terbatas). Perbaikannya: buka Info aplikasi ShinLaunch > ketuk ⋮ (titik tiga kanan atas) > Izinkan setelan terbatas, lalu aktifkan lagi aksesnya.",
+            "Android 13+ memblokir akses khusus untuk aplikasi yang dipasang di luar Play Store (setelan terbatas). Perbaikannya: buka Info aplikasi ShinOS > ketuk ⋮ (titik tiga kanan atas) > Izinkan setelan terbatas, lalu aktifkan lagi aksesnya.",
             style = MaterialTheme.typography.bodySmall,
         )
-        TextButton({ vm.openOwnAppInfo() }) { Text("Buka info aplikasi ShinLaunch") }
+        TextButton({ vm.openOwnAppInfo() }) { Text("Buka info aplikasi ShinOS") }
     }
     Header("Akses khusus sistem")
     AccessRow(
@@ -544,11 +544,11 @@ private fun PermissionSettings(vm: LauncherViewModel, host: HostActions) {
         a.notifications, if (a.notifications) "Kelola" else "Buka pengaturan Akses Notifikasi",
     ) { vm.openNotificationAccessSettings() }
     AccessRow(
-        "Layanan Aksesibilitas ShinLaunch", "Hanya untuk gestur: buka panel notifikasi, pengaturan cepat, dan kunci layar (Android 9+). Tidak membaca isi layar dan tidak merekam apa pun.",
+        "Layanan Aksesibilitas ShinOS", "Hanya untuk gestur: buka panel notifikasi, pengaturan cepat, dan kunci layar (Android 9+). Tidak membaca isi layar dan tidak merekam apa pun.",
         a.accessibility, if (a.accessibility) "Kelola" else "Buka pengaturan Aksesibilitas",
     ) { vm.openAccessibilitySettings() }
     AccessRow(
-        "Admin perangkat (kunci layar)", "Alternatif untuk gestur Kunci layar; hanya kebijakan force-lock. Selama aktif, ShinLaunch tidak bisa dicopot sebelum hak ini dicabut.",
+        "Admin perangkat (kunci layar)", "Alternatif untuk gestur Kunci layar; hanya kebijakan force-lock. Selama aktif, ShinOS tidak bisa dicopot sebelum hak ini dicabut.",
         a.deviceAdmin, if (a.deviceAdmin) "Cabut hak admin" else "Aktifkan admin perangkat",
     ) { if (a.deviceAdmin) { LockController.disable(ctx); vm.refreshAccess() } else LockController.requestAdmin(ctx) }
     AccessRow(
