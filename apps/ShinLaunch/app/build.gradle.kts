@@ -30,16 +30,7 @@ android {
         versionName = "0.6.1"
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${secret("GOOGLE_WEB_CLIENT_ID")}\"")
     }
-
-    // Keystore debug tetap (bukan rahasia): SHA-1 stabil agar OAuth Google tidak berubah di tiap build/CI.
-    signingConfigs {
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
+    // Use Android Gradle Plugin's generated debug keystore; never commit signing keys.
 
     buildTypes {
         release {
