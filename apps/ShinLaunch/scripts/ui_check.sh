@@ -99,6 +99,7 @@ tap_text "Tema"; sleep 2; shot 18_theme
 adb shell input keyevent KEYCODE_BACK; sleep 1.5
 tap_text "Izin dan akses"; sleep 2; shot 19_permissions
 adb shell input keyevent KEYCODE_BACK; sleep 1.5
+swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 350; sleep 1
 tap_text "Keyboard ShinKey"; sleep 2
 log "keyboard settings tampil: $(has_text 'ShinKey')"; shot 20_keyboard_settings
 adb shell input keyevent KEYCODE_BACK; sleep 1.5
