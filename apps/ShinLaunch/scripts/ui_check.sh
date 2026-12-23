@@ -89,8 +89,8 @@ swipe $((W/2)) $((H*30/100)) $((W/2)) $((H*85/100)) 300; sleep 1; shot 12_panel_
 swipe $((W*85/100)) $((H/2)) $((W*15/100)) $((H/2)) 250; sleep 2
 shot 13_home_again
 adb shell input swipe $((W/2)) $((H*68/100)) $((W/2)) $((H*68/100)) 900; sleep 1; shot 14_home_longpress
-log "menu latar tampil: $(has_text 'Pengaturan ShinLaunch')"
-tap_text "Pengaturan ShinLaunch"; sleep 2; shot 15_settings
+log "menu latar tampil: $(has_text 'Pengaturan ShinOS')"
+tap_text "Pengaturan ShinOS"; sleep 2; shot 15_settings
 tap_text "Grid, ikon"; sleep 2; shot 16_settings_grid
 adb shell input keyevent KEYCODE_BACK; sleep 1.5
 tap_text "Profil dan akun"; sleep 2; shot 17_profile
@@ -98,6 +98,10 @@ adb shell input keyevent KEYCODE_BACK; sleep 1.5
 tap_text "Tema"; sleep 2; shot 18_theme
 adb shell input keyevent KEYCODE_BACK; sleep 1.5
 tap_text "Izin dan akses"; sleep 2; shot 19_permissions
+adb shell input keyevent KEYCODE_BACK; sleep 1.5
+tap_text "Keyboard ShinKey"; sleep 2
+log "keyboard settings tampil: $(has_text 'ShinKey')"; shot 20_keyboard_settings
+adb shell input keyevent KEYCODE_BACK; sleep 1.5
 
 # --- ubah nama aplikasi (Home): tekan lama > Ubah nama > ketik > Simpan ---
 longpress_text() { dumpui && python3 - "$1" <<'PYX'
