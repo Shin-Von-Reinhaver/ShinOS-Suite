@@ -4,33 +4,25 @@ Private monorepo for the ShinOS Android application family.
 
 ## Applications
 
-- **ShinKey** — Android keyboard (InputMethodService), with Indonesian/English suggestions, autocorrect, swipe input, clipboard tools, themes, and offline lexicon assets.
-- **ShinLaunch** — Android launcher with home pages, dock, folders, app drawer, search, widgets, badges, themes, gestures, and backup/restore.
+- **ShinKey** — Android keyboard (InputMethodService), migrated from ShinKeys.
+- **ShinLaunch** — Android launcher, migrated from ShinLaunch.
 
-These remain separate Android applications and produce separate APKs. Their original package IDs and app-specific configuration are preserved during migration.
+Both remain separate Android apps and produce separate APKs. Original application IDs, source packages, manifests, resources, and tests are preserved.
 
 ## Repository layout
 
-- `apps/ShinKey/` — migrated ShinKeys Android project.
-- `apps/ShinLaunch/` — migrated ShinLaunch Android project.
-- `integrations/ToolsWeb/` — selected reusable ToolsWeb utilities and source references (added only after license and integration review).
-- `docs/` — architecture, migration notes, and build instructions.
+- `apps/ShinKey/` — keyboard project and offline lexicon data.
+- `apps/ShinLaunch/` — launcher project.
+- `integrations/ToolsWeb/` — selected QR, text, and utility browser modules as integration candidates.
+- `docs/` — migration and architecture notes.
 
 ## Build
 
-Each app has its own Gradle project:
+- ShinKey: `gradle -p apps/ShinKey testDebugUnitTest assembleDebug` (JDK 17, Gradle 8.7).
+- ShinLaunch: `cd apps/ShinLaunch && ./gradlew testDebugUnitTest assembleDebug` (JDK 17).
 
-```bash
-cd apps/ShinKey && ./gradlew test assembleDebug
-cd apps/ShinLaunch && ./gradlew test assembleDebug
-```
-
-See each app's README for app-specific setup and requirements.
-
-## Migration status
-
-Initial repository bootstrap. Source migration and CI validation are in progress.
+See the app-specific upstream READMEs and `docs/MIGRATION.md`.
 
 ## Licensing
 
-Each migrated component retains its original license and attribution. See the app-specific license/data notices and `THIRD_PARTY_NOTICES.md`.
+Original data and license notices are retained. See `apps/ShinKey/DATA_LICENSES.md`, `integrations/ToolsWeb/LICENSE`, and `THIRD_PARTY_NOTICES.md`.

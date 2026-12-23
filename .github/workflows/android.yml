@@ -1,0 +1,48 @@
+name: ShinOS Suite Android CI
+
+on:
+  push:
+    branches: [main, 'migration/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shinkey:
+    name: ShinKey tests and APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Test and build ShinKey
+        run: gradle -p apps/ShinKey testDebugUnitTest assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shinkey-debug-apk
+          path: apps/ShinKey/app/build/outputs/apk/debug/*.apk
+
+  shinlaunch:
+    name: ShinLaunch tests and APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test and build ShinLaunch
+        working-directory: apps/ShinLaunch
+        run: ./gradlew testDebugUnitTest assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shinlaunch-debug-apk
+          path: apps/ShinLaunch/app/build/outputs/apk/debug/*.apk
