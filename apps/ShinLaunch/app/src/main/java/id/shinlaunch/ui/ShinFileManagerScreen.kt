@@ -142,7 +142,9 @@ private fun createSafZip(context: android.content.Context, parent: DocumentFile,
 
 private fun safeZipSegments(rawName: String): List<String>? {
     if (rawName.startsWith("/") || rawName.startsWith("\\\\") || rawName.contains('\\')) return null
-    val segments = rawName.split('/')
+    val normalized = rawName.trimEnd('/')
+    if (normalized.isBlank()) return null
+    val segments = normalized.split('/')
     if (segments.any { it.isBlank() || it == "." || it == ".." || it.contains(':') }) return null
     return segments
 }
