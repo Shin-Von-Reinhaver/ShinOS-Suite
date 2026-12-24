@@ -1,0 +1,218 @@
+package com.shinmanager.app.feature.files
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.Paste
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** SAF-first browser: operates only inside the folder tree explicitly selected by the user. */
+@Composable
+fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val repository = remember(context) { SafStorageRepository(context) }
+    val scope = rememberCoroutineScope()
+    val preferences = remember(context) { context.getSharedPreferences("shinmanager_saf", 0) }
+    var treeUri by remember { mutableStateOf(preferences.getString("tree_uri", null)?.let(Uri::parse)) }
+    val path = remember(treeUri) { mutableStateListOf<Uri>().apply { treeUri?.let(::add) } }
+    var entries by remember { mutableStateOf<List<SafEntry>>(emptyList()) }
+    var selected by remember { mutableStateOf<Uri?>(null) }
+    var clipboard by remember { mutableStateOf<Uri?>(null) }
+    var cutClipboard by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var dialog by remember { mutableStateOf<String?>(null) }
+    var name by remember { mutableStateOf("") }
+    var refresh by remember { mutableStateOf(0) }
+
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, flags) }
+            treeUri = uri
+            preferences.edit().putString("tree_uri", uri.toString()).apply()
+            path.clear()
+            path.add(uri)
+            selected = null
+            message = "Folder berhasil dihubungkan."
+        }
+    }
+
+    val currentUri = path.lastOrNull()
+    LaunchedEffect(treeUri, currentUri, refresh) {
+        val root = treeUri
+        val current = currentUri
+        if (root != null && current != null) {
+            loading = true
+            val result = withContext(Dispatchers.IO) { repository.list(root, current) }
+            entries = when (result) {
+                is SafResult.Success -> result.value
+                is SafResult.Failure -> {
+                    message = when (result.reason) {
+                        SafFailure.ACCESS_REVOKED -> "Izin folder dicabut. Pilih folder kembali."
+                        SafFailure.NOT_DIRECTORY -> "Lokasi bukan folder."
+                        SafFailure.NOT_FOUND -> "Folder tidak ditemukan."
+                        else -> "Gagal membaca folder."
+                    }
+                    emptyList()
+                }
+            }
+            loading = false
+        } else entries = emptyList()
+    }
+
+    Column(modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            IconButton(onClick = {
+                if (path.size > 1) { path.removeAt(path.lastIndex); selected = null }
+            }, enabled = path.size > 1) { Icon(Icons.Default.ArrowBack, contentDescription = "Kembali") }
+            Column(Modifier.weight(1f)) {
+                Text("ShinManager • SAF", style = MaterialTheme.typography.titleLarge)
+                Text(currentUri?.lastPathSegment ?: "Belum ada folder dipilih", style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            }
+            IconButton(onClick = { dialog = "create"; name = "" }, enabled = treeUri != null) {
+                Icon(Icons.Default.CreateNewFolder, contentDescription = "Buat folder")
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { folderPicker.launch(treeUri) }) { Text(if (treeUri == null) "Pilih folder" else "Ganti folder") }
+            TextButton(onClick = onUseAdvancedManager) { Text("Mode lanjutan") }
+        }
+        if (treeUri != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                IconButton(onClick = { clipboard = selected; cutClipboard = false; message = "Disalin. Buka folder tujuan lalu tekan Tempel." }, enabled = selected != null) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = "Salin")
+                }
+                IconButton(onClick = { clipboard = selected; cutClipboard = true; message = "Dipilih untuk dipindahkan. Buka folder tujuan lalu tekan Tempel." }, enabled = selected != null) {
+                    Icon(Icons.Default.ContentCut, contentDescription = "Potong")
+                }
+                IconButton(onClick = { dialog = if (cutClipboard) "move" else "copy" }, enabled = clipboard != null && currentUri != null) {
+                    Icon(Icons.Default.Paste, contentDescription = "Tempel")
+                }
+                IconButton(onClick = { dialog = "rename"; name = entries.firstOrNull { it.uri == selected }?.name.orEmpty() }, enabled = selected != null) {
+                    Icon(Icons.Default.DriveFileRenameOutline, contentDescription = "Ganti nama")
+                }
+                IconButton(onClick = { dialog = "delete" }, enabled = selected != null) {
+                    Icon(Icons.Default.Delete, contentDescription = "Hapus")
+                }
+            }
+        }
+        message?.let { Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall) }
+        when {
+            loading -> CircularProgressIndicator()
+            treeUri == null -> Text("Pilih folder melalui SAF. ShinManager hanya mengakses folder yang kamu izinkan.")
+            entries.isEmpty() -> Text("Folder ini kosong.")
+            else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(entries, key = { it.uri.toString() }) { entry ->
+                    val isSelected = selected == entry.uri
+                    Card(modifier = Modifier.fillMaxWidth().clickable {
+                        if (entry.isDirectory) { path.add(entry.uri); selected = null }
+                        else selected = if (isSelected) null else entry.uri
+                    }) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(if (entry.isDirectory) Icons.Default.Folder else Icons.Default.InsertDriveFile, contentDescription = null)
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(entry.name, style = MaterialTheme.typography.bodyLarge)
+                                Text(if (entry.isDirectory) "Folder" else "${entry.size} byte", style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (isSelected) Text("Dipilih", color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    dialog?.let { action ->
+        AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text(when (action) {
+                "create" -> "Buat folder"; "rename" -> "Ganti nama"; "delete" -> "Hapus item?"
+                "copy" -> "Salin item"; "move" -> "Pindahkan item"; else -> "Konfirmasi"
+            }) },
+            text = {
+                when (action) {
+                    "create", "rename" -> OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nama") }, singleLine = true)
+                    "delete" -> Text("Item akan dihapus permanen dari folder yang dipilih.")
+                    "copy", "move" -> Text("Lanjutkan operasi pada folder tujuan saat ini?")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val root = treeUri
+                    val current = currentUri
+                    val target = selected
+                    dialog = null
+                    if (root == null || current == null) return@TextButton
+                    loading = true
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            when (action) {
+                                "create" -> repository.createDirectory(root, current, name)
+                                "rename" -> target?.let { repository.rename(root, it, name) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
+                                "delete" -> target?.let { repository.delete(root, it) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
+                                "copy" -> clipboard?.let { repository.copy(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
+                                "move" -> clipboard?.let { repository.move(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
+                                else -> SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+                            }
+                        }
+                        message = when (result) {
+                            is SafResult.Success -> {
+                                if (action == "copy" || action == "move") { clipboard = null; cutClipboard = false }
+                                if (action == "delete" || action == "rename") selected = null
+                                "Berhasil."
+                            }
+                            is SafResult.Failure -> "Gagal: ${result.reason}"
+                        }
+                        loading = false
+                        refresh++
+                    }
+                }) { Text("Lanjutkan") }
+            },
+            dismissButton = { TextButton(onClick = { dialog = null }) { Text("Batal") } },
+        )
+    }
+}
