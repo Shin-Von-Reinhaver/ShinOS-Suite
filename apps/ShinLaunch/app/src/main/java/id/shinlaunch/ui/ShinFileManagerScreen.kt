@@ -36,6 +36,9 @@ import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 private data class ShinFileEntry(
     val uri: Uri,
@@ -102,6 +105,104 @@ private fun copyDocumentInto(
         throw error
     }
     return target
+}
+
+
+
+private fun zipDocumentTree(context: android.content.Context, source: DocumentFile, zip: ZipOutputStream, entryPath: String) {
+    if (source.isDirectory) {
+        val directoryPath = if (entryPath.endsWith("/")) entryPath else entryPath + "/"
+        zip.putNextEntry(ZipEntry(directoryPath))
+        zip.closeEntry()
+        source.listFiles().forEach { child ->
+            val childName = child.name ?: error("Item tanpa nama tidak dapat diarsipkan.")
+            zipDocumentTree(context, child, zip, directoryPath + childName)
+        }
+    } else {
+        zip.putNextEntry(ZipEntry(entryPath))
+        val input = context.contentResolver.openInputStream(source.uri) ?: error("Tidak dapat membaca file sumber.")
+        input.use { it.copyTo(zip) }
+        zip.closeEntry()
+    }
+}
+
+private fun createSafZip(context: android.content.Context, parent: DocumentFile, source: DocumentFile): String {
+    val baseName = source.name ?: "Archive"
+    val zipName = uniqueDocumentName(parent, baseName + ".zip")
+    val target = parent.createFile("application/zip", zipName) ?: error("Tidak dapat membuat arsip ZIP.")
+    try {
+        val output = context.contentResolver.openOutputStream(target.uri, "w") ?: error("Tidak dapat membuka arsip untuk ditulis.")
+        output.use { stream -> ZipOutputStream(stream.buffered()).use { zip -> zipDocumentTree(context, source, zip, baseName) } }
+    } catch (error: Exception) {
+        target.delete()
+        throw error
+    }
+    return "Arsip berhasil dibuat: " + zipName
+}
+
+private fun safeZipSegments(rawName: String): List<String>? {
+    if (rawName.startsWith("/") || rawName.startsWith("\\\\") || rawName.contains('\\')) return null
+    val normalized = rawName.trimEnd('/')
+    if (normalized.isBlank()) return null
+    val segments = normalized.split('/')
+    if (segments.any { it.isBlank() || it == "." || it == ".." || it.contains(':') }) return null
+    return segments
+}
+
+private fun extractSafZip(context: android.content.Context, parent: DocumentFile, archive: DocumentFile): String {
+    val baseName = archive.name.orEmpty().substringBeforeLast('.').ifBlank { "Extracted" }
+    val folderName = uniqueDocumentName(parent, baseName)
+    val destination = parent.createDirectory(folderName) ?: error("Tidak dapat membuat folder ekstraksi.")
+    var count = 0
+    var totalBytes = 0L
+    try {
+        val input = context.contentResolver.openInputStream(archive.uri) ?: error("Tidak dapat membaca arsip ZIP.")
+        input.use { raw ->
+            ZipInputStream(raw.buffered()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    count++
+                    if (count > 10_000) error("Arsip berisi terlalu banyak item.")
+                    val segments = safeZipSegments(entry.name) ?: error("Arsip berisi jalur file yang tidak aman.")
+                    var folder = destination
+                    segments.dropLast(1).forEach { segment ->
+                        val existing = folder.findFile(segment)
+                        folder = existing?.takeIf { it.isDirectory }
+                            ?: if (existing == null) folder.createDirectory(segment) ?: error("Tidak dapat membuat folder.")
+                            else error("Struktur arsip bertabrakan dengan file yang sudah ada.")
+                    }
+                    val leaf = segments.last()
+                    if (entry.isDirectory || entry.name.endsWith("/")) {
+                        if (folder.findFile(leaf) == null && folder.createDirectory(leaf) == null) error("Tidak dapat membuat folder.")
+                    } else {
+                        val safeName = uniqueDocumentName(folder, leaf)
+                        val outputFile = folder.createFile("application/octet-stream", safeName) ?: error("Tidak dapat membuat file.")
+                        try {
+                            val output = context.contentResolver.openOutputStream(outputFile.uri, "w") ?: error("Tidak dapat menulis file.")
+                            output.use { stream ->
+                                val buffer = ByteArray(64 * 1024)
+                                while (true) {
+                                    val read = zip.read(buffer)
+                                    if (read < 0) break
+                                    totalBytes += read
+                                    if (totalBytes > 1_073_741_824L) error("Ukuran hasil ekstraksi melebihi batas 1 GiB.")
+                                    stream.write(buffer, 0, read)
+                                }
+                            }
+                        } catch (error: Exception) {
+                            outputFile.delete()
+                            throw error
+                        }
+                    }
+                    zip.closeEntry()
+                }
+            }
+        }
+    } catch (error: Exception) {
+        destination.delete()
+        throw error
+    }
+    return "Ekstraksi selesai: " + count + " item ke folder " + folderName + "."
 }
 
 private fun resolveShinFolder(context: android.content.Context, treeUri: Uri, path: List<String>): DocumentFile {
@@ -368,6 +469,46 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                                                         menuEntry = null
                                                     },
                                                 )
+                                                DropdownMenuItem(
+                                                    text = { Text("Kompres ke ZIP") },
+                                                    onClick = {
+                                                        menuEntry = null
+                                                        scope.launch {
+                                                            pasting = true
+                                                            val result = withContext(Dispatchers.IO) {
+                                                                runCatching {
+                                                                    val parent = resolveShinFolder(context, Uri.parse(treeUriText), pathNames)
+                                                                    val source = parent.findFile(entry.name) ?: error("Item sumber tidak ditemukan.")
+                                                                    createSafZip(context, parent, source)
+                                                                }
+                                                            }
+                                                            message = result.getOrElse { it.message ?: "Gagal membuat ZIP." }
+                                                            pasting = false
+                                                            refreshToken++
+                                                        }
+                                                    },
+                                                )
+                                                if (!entry.isDirectory && entry.name.substringAfterLast('.', "").equals("zip", ignoreCase = true)) {
+                                                    DropdownMenuItem(
+                                                        text = { Text("Ekstrak ZIP") },
+                                                        onClick = {
+                                                            menuEntry = null
+                                                            scope.launch {
+                                                                pasting = true
+                                                                val result = withContext(Dispatchers.IO) {
+                                                                    runCatching {
+                                                                        val parent = resolveShinFolder(context, Uri.parse(treeUriText), pathNames)
+                                                                        val archive = parent.findFile(entry.name) ?: error("Arsip tidak ditemukan.")
+                                                                        extractSafZip(context, parent, archive)
+                                                                    }
+                                                                }
+                                                                message = result.getOrElse { it.message ?: "Gagal mengekstrak ZIP." }
+                                                                pasting = false
+                                                                refreshToken++
+                                                            }
+                                                        },
+                                                    )
+                                                }
                                                 DropdownMenuItem(
                                                     text = { Text("Ganti nama") },
                                                     leadingIcon = { Icon(Icons.Default.DriveFileRenameOutline, null) },
