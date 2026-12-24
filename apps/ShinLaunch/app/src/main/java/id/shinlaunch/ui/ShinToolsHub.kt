@@ -8,6 +8,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,7 +23,7 @@ import java.security.SecureRandom
 import kotlin.math.roundToInt
 
 private enum class ToolTab(val title: String) {
-    PERCENT("Persentase"), TEXT("Analisis teks"), PASSWORD("Kata sandi")
+    PERCENT("Persentase"), TEXT("Analisis teks"), PASSWORD("Kata sandi"), JSON("JSON"), BASE64("Base64")
 }
 
 /** Hub utilitas native ShinOS: bekerja lokal, tanpa WebView atau koneksi jaringan. */
@@ -63,6 +66,8 @@ fun ShinToolsHub(onDismiss: () -> Unit) {
                     ToolTab.PERCENT -> PercentTool()
                     ToolTab.TEXT -> TextAnalysisTool()
                     ToolTab.PASSWORD -> PasswordTool()
+                    ToolTab.JSON -> JsonTool()
+                    ToolTab.BASE64 -> Base64Tool()
                 }
                 Text(
                     "Privasi: input tidak dikirim ke server dan tidak disimpan otomatis.",
@@ -148,6 +153,83 @@ private fun PasswordTool() {
             }
             OutlinedButton(onClick = { clipboard.setText(AnnotatedString(generated)) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text("Salin kata sandi")
+            }
+        }
+    }
+}
+
+@Composable
+private fun JsonTool() {
+    var source by rememberSaveable { mutableStateOf("") }
+    var formatted by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf("") }
+    val clipboard = LocalClipboardManager.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("JSON formatter & validator", style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(source, { source = it; error = ""; formatted = "" },
+            Modifier.fillMaxWidth().heightIn(min = 130.dp), label = { Text("Tempel JSON") }, minLines = 4)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                try {
+                    val trimmed = source.trim()
+                    require(trimmed.isNotEmpty()) { "JSON masih kosong." }
+                    formatted = when (trimmed.first()) {
+                        '{' -> JSONObject(trimmed).toString(2)
+                        '[' -> JSONArray(trimmed).toString(2)
+                        else -> throw IllegalArgumentException("JSON harus berupa object atau array.")
+                    }
+                    error = ""
+                } catch (e: Exception) {
+                    error = e.message ?: "Format JSON tidak valid."
+                    formatted = ""
+                }
+            }) { Text("Format & validasi") }
+            OutlinedButton(onClick = { source = ""; formatted = ""; error = "" }) { Text("Bersihkan") }
+        }
+        if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        if (formatted.isNotEmpty()) {
+            Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(16.dp)) {
+                Text(formatted, Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodySmall)
+            }
+            OutlinedButton(onClick = { clipboard.setText(AnnotatedString(formatted)) }) {
+                Icon(Icons.Default.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text("Salin JSON")
+            }
+        }
+    }
+}
+
+@Composable
+private fun Base64Tool() {
+    var source by rememberSaveable { mutableStateOf("") }
+    var result by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf("") }
+    val clipboard = LocalClipboardManager.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Encoder & decoder Base64", style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(source, { source = it; result = ""; error = "" },
+            Modifier.fillMaxWidth().heightIn(min = 110.dp), label = { Text("Teks atau Base64") }, minLines = 3)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                result = Base64.encodeToString(source.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+                error = ""
+            }, enabled = source.isNotEmpty()) { Text("Encode") }
+            OutlinedButton(onClick = {
+                try {
+                    result = String(Base64.decode(source.trim(), Base64.DEFAULT), Charsets.UTF_8)
+                    error = ""
+                } catch (_: IllegalArgumentException) {
+                    result = ""
+                    error = "Input Base64 tidak valid."
+                }
+            }, enabled = source.isNotBlank()) { Text("Decode") }
+        }
+        if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        if (result.isNotEmpty()) {
+            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(16.dp)) {
+                Text(result, Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+            }
+            OutlinedButton(onClick = { clipboard.setText(AnnotatedString(result)) }) {
+                Icon(Icons.Default.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text("Salin hasil")
             }
         }
     }
