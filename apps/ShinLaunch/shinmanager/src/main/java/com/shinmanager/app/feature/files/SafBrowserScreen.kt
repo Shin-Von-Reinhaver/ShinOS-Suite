@@ -60,11 +60,18 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     val bookmarkUris = remember(context) { mutableStateListOf<Uri>().apply { addAll(preferences.getStringSet("bookmarks", emptySet()).orEmpty().map(Uri::parse)) } }
     var showBookmarks by remember { mutableStateOf(false) }
     var treeUri by remember { mutableStateOf(preferences.getString("tree_uri", null)?.let(Uri::parse)) }
-    val path = remember(treeUri) { mutableStateListOf<Uri>().apply { treeUri?.let(::add) } }
+    val path = remember(treeUri) {
+        mutableStateListOf<Uri>().apply {
+            val storedTabs = preferences.getString("tabs", null)?.split("\\n").orEmpty()
+            val savedIndex = preferences.getInt("active_tab", 0).coerceIn(0, (storedTabs.size - 1).coerceAtLeast(0))
+            val savedPath = storedTabs.getOrNull(savedIndex)?.split("\\t")?.filter(String::isNotBlank)?.map(Uri::parse).orEmpty()
+            if (savedPath.firstOrNull() == treeUri) addAll(savedPath) else treeUri?.let(::add)
+        }
+    }
     val tabs = remember(treeUri) {
         mutableStateListOf<List<Uri>>().apply {
-            preferences.getString("tabs", null)?.split("\\n")?.forEach { encoded ->
-                val tabPath = encoded.split("\\t").filter(String::isNotBlank).map(Uri::parse)
+            preferences.getString("tabs", null)?.split("\n")?.forEach { encoded ->
+                val tabPath = encoded.split("\t").filter(String::isNotBlank).map(Uri::parse)
                 if (tabPath.isNotEmpty() && tabPath.first() == treeUri) add(tabPath)
             }
             if (isEmpty()) treeUri?.let { add(listOf(it)) }
@@ -75,7 +82,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     }
     fun persistTabs() {
         preferences.edit()
-            .putString("tabs", tabs.joinToString("\\n") { tab -> tab.joinToString("\\t") { it.toString() } })
+            .putString("tabs", tabs.joinToString("\n") { tab -> tab.joinToString("\t") { it.toString() } })
             .putInt("active_tab", activeTab)
             .apply()
     }
