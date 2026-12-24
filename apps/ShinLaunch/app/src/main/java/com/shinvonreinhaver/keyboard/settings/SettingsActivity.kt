@@ -552,37 +552,76 @@ class SettingsActivity : Activity() {
     // ---------- halaman utama: daftar kategori ----------
 
     private fun hub() {
-        appBar("ShinKey", back = false)
-        text("Keyboard cepat, ringkas, dan privat.")
+        appBar("Keyboard ShinKey", back = false)
+
+        // Hero: identitas, manfaat, dan status aktivasi dalam satu area yang jelas.
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpi(20f), dpi(20f), dpi(20f), dpi(18f))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(pal.accent, Themes.mix(pal.accent, 0xFF171D2B.toInt(), 0.42f))
+            ).apply { cornerRadius = dpi(24f).toFloat() }
+        }
+        hero.addView(TextView(this).apply {
+            text = "SHINOS  •  KEYBOARD"
+            textSize = 11f
+            letterSpacing = 0.14f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(withAlpha(pal.onAccent, 220))
+        })
+        hero.addView(TextView(this).apply {
+            text = "Mengetik lebih\nnyaman dan personal."
+            textSize = 25f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(pal.onAccent)
+            setPadding(0, dpi(10f), 0, dpi(6f))
+        })
+        hero.addView(TextView(this).apply {
+            text = "Atur pengalaman keyboard sesuai cara kamu bekerja."
+            textSize = 14f
+            setTextColor(withAlpha(pal.onAccent, 220))
+        })
+        root.addView(hero, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dpi(10f); bottomMargin = dpi(12f)
+        })
+
+        val status = linkRow("Periksa status keyboard", "Aktifkan ShinKey agar bisa mulai digunakan", icon = Icon.KEYBOARD, iconColor = pal.accent) {
+            statusAction?.invoke()
+        }
+        statusTitle = status
+        statusView = (status.parent as LinearLayout).getChildAt(1) as TextView
+        refreshStatus()
+
+        section("TEMUKAN PENGATURAN", "Cari fitur atau pilih kategori di bawah.")
         val search = EditText(this).apply {
-            hint = "Cari pengaturan\u2026"
+            hint = "Cari pengaturan…"
             textSize = 15f
             setSingleLine(true)
             setTextColor(pal.text)
             setHintTextColor(pal.text2)
-            background = roundedBg(withAlpha(pal.text, 18), dpi(28f).toFloat())
+            background = roundedBg(withAlpha(pal.text, 18), dpi(18f).toFloat())
             setPadding(dpi(18f), 0, dpi(18f), 0)
             setCompoundDrawablesRelativeWithIntrinsicBounds(IconDrawable(Icon.SEARCH, pal.text2, dpi(20f)), null, null, null)
             compoundDrawablePadding = dpi(12f)
             contentDescription = "Cari pengaturan"
         }
-        root.addView(search, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpi(52f)).apply { topMargin = dpi(8f); bottomMargin = dpi(8f) })
-        val title = linkRow("Aktifkan ShinKey", "x", icon = Icon.KEYBOARD, iconColor = pal.accent) { statusAction?.invoke() }
-        statusTitle = title
-        statusView = (title.parent as LinearLayout).getChildAt(1) as TextView
-        refreshStatus()
+        root.addView(search, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpi(54f)).apply {
+            topMargin = dpi(4f); bottomMargin = dpi(10f)
+        })
+
         val categories = listOf(
-            Triple("typing", "Mengetik", "Koreksi, huruf besar, spasi, input gerakan"),
-            Triple("predict", "Prediksi & saran", "Saran kata, kamus pribadi, pintasan teks"),
-            Triple("layout", "Tata letak & tombol", "Ukuran, susunan huruf, simbol, aksen"),
-            Triple("theme", "Tema", "Warna, foto latar, tampilan tombol"),
+            Triple("typing", "Mengetik", "Koreksi otomatis, huruf besar, spasi, dan input gerakan"),
+            Triple("predict", "Prediksi & saran", "Saran kata, kamus pribadi, dan pintasan teks"),
+            Triple("layout", "Tata letak & tombol", "Ukuran, susunan huruf, simbol, dan tombol"),
+            Triple("theme", "Tema & tampilan", "Warna, foto latar, dan bentuk tombol"),
             Triple("actions", "Toolbar & aksi", "Pilih tombol aksi dan atur urutannya"),
-            Triple("clipboard", "Papan klip", "Riwayat, penyimpanan, saran tempel"),
+            Triple("clipboard", "Papan klip", "Riwayat salin-tempel dan saran tempel"),
             Triple("emoji", "Emoji", "Prediksi emoji dan tombol emoji"),
             Triple("voice", "Input suara", "Pengetikan suara dan izin mikrofon"),
-            Triple("sound", "Suara & getar", "Getar dan suara ketukan"),
-            Triple("privacy", "Privasi & data", "Mode penyamaran, cadangan, hapus data"),
-            Triple("about", "Tentang", "Versi dan lisensi")
+            Triple("sound", "Suara & getar", "Getaran dan suara ketukan"),
+            Triple("privacy", "Privasi & data", "Mode penyamaran, cadangan, dan hapus data"),
+            Triple("about", "Tentang ShinKey", "Versi, informasi, dan lisensi")
         )
         val keywords = mapOf(
             "typing" to "ketik koreksi otomatis huruf besar kapital spasi titik gerakan swipe geser autocorrect",
@@ -598,9 +637,9 @@ class SettingsActivity : Activity() {
             "about" to "tentang versi lisensi"
         )
         val entries = ArrayList<Pair<View, String>>()
-        for ((id, t, d) in categories) {
-            val tv = linkRow(t, d, icon = categoryIcon(id), iconColor = categoryColor(id)) { open(id) }
-            entries += ((tv.parent as View).parent as View) to "$t $d ${keywords[id] ?: ""}".lowercase()
+        for ((id, title, desc) in categories) {
+            val tv = linkRow(title, desc, icon = categoryIcon(id), iconColor = categoryColor(id)) { open(id) }
+            entries += ((tv.parent as View).parent as View) to "$title $desc ${keywords[id] ?: ""}".lowercase()
         }
         val empty = text("Tidak ada pengaturan yang cocok.")
         empty.visibility = View.GONE
@@ -610,15 +649,14 @@ class SettingsActivity : Activity() {
             override fun afterTextChanged(s: android.text.Editable?) {
                 val words = s?.toString().orEmpty().trim().lowercase().split(' ').filter { it.isNotEmpty() }
                 var shown = 0
-                for ((v, hay) in entries) {
-                    val ok = words.all { hay.contains(it) }
-                    v.visibility = if (ok) View.VISIBLE else View.GONE
-                    if (ok) shown++
+                for ((view, haystack) in entries) {
+                    val visible = words.all { haystack.contains(it) }
+                    view.visibility = if (visible) View.VISIBLE else View.GONE
+                    if (visible) shown++
                 }
                 empty.visibility = if (shown == 0) View.VISIBLE else View.GONE
             }
         })
-        // jangan biarkan kolom pencarian merebut fokus (dan memunculkan keyboard) saat halaman dibuka
         root.isFocusableInTouchMode = true
         root.requestFocus()
     }
