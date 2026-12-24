@@ -30,7 +30,8 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
 
         with:
-          api-level: 35
+          # API 33 boots more reliably on hosted runners without KVM (TCG emulation).
+          api-level: 33
           emulator-boot-timeout: 900
           arch: x86_64
           profile: pixel_2
