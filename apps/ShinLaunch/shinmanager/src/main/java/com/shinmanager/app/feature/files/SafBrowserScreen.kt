@@ -27,6 +27,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -95,7 +96,9 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     }
     var entries by remember { mutableStateOf<List<SafEntry>>(emptyList()) }
     var selected by remember { mutableStateOf<Uri?>(null) }
+    val multiSelected = remember { mutableStateListOf<Uri>() }
     var clipboard by remember { mutableStateOf<Uri?>(null) }
+    var clipboardUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var cutClipboard by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -208,13 +211,13 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
         }
         if (treeUri != null) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                IconButton(onClick = { clipboard = selected; cutClipboard = false; message = "Disalin. Buka folder tujuan lalu tekan Tempel." }, enabled = selected != null) {
+                IconButton(onClick = { clipboard = selected; clipboardUris = if (multiSelected.isNotEmpty()) multiSelected.toList() else listOfNotNull(selected); cutClipboard = false; message = "Disalin ${clipboardUris.size} item. Buka folder tujuan lalu tekan Tempel." }, enabled = selected != null || multiSelected.isNotEmpty()) {
                     Icon(Icons.Default.ContentCopy, contentDescription = "Salin")
                 }
-                IconButton(onClick = { clipboard = selected; cutClipboard = true; message = "Dipilih untuk dipindahkan. Buka folder tujuan lalu tekan Tempel." }, enabled = selected != null) {
+                IconButton(onClick = { clipboard = selected; clipboardUris = if (multiSelected.isNotEmpty()) multiSelected.toList() else listOfNotNull(selected); cutClipboard = true; message = "Dipilih ${clipboardUris.size} item untuk dipindahkan." }, enabled = selected != null || multiSelected.isNotEmpty()) {
                     Icon(Icons.Default.ContentCut, contentDescription = "Potong")
                 }
-                IconButton(onClick = { dialog = if (cutClipboard) "move" else "copy" }, enabled = clipboard != null && currentUri != null) {
+                IconButton(onClick = { dialog = if (cutClipboard) "move" else "copy" }, enabled = clipboardUris.isNotEmpty() && currentUri != null) {
                     Text("Tempel")
                 }
                 IconButton(
@@ -259,7 +262,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 IconButton(onClick = { dialog = "rename"; name = entries.firstOrNull { it.uri == selected }?.name.orEmpty() }, enabled = selected != null) {
                     Icon(Icons.Default.DriveFileRenameOutline, contentDescription = "Ganti nama")
                 }
-                IconButton(onClick = { dialog = "delete" }, enabled = selected != null) {
+                IconButton(onClick = { dialog = if (multiSelected.isNotEmpty()) "batchDelete" else "delete" }, enabled = selected != null || multiSelected.isNotEmpty()) {
                     Icon(Icons.Default.Delete, contentDescription = "Hapus")
                 }
             }
@@ -282,6 +285,13 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                                 Text(entry.name, style = MaterialTheme.typography.bodyLarge)
                                 Text(if (entry.isDirectory) "Folder" else "${entry.size} byte", style = MaterialTheme.typography.bodySmall)
                             }
+                            Checkbox(
+                                checked = entry.uri in multiSelected,
+                                onCheckedChange = { checked ->
+                                    if (checked && entry.uri !in multiSelected) multiSelected.add(entry.uri)
+                                    else if (!checked) multiSelected.remove(entry.uri)
+                                },
+                            )
                             if (isSelected) Text("Dipilih", color = MaterialTheme.colorScheme.primary)
                         }
                     }
@@ -350,13 +360,15 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             onDismissRequest = { dialog = null },
             title = { Text(when (action) {
                 "create" -> "Buat folder"; "rename" -> "Ganti nama"; "delete" -> "Hapus item?"
-                "copy" -> "Salin item"; "move" -> "Pindahkan item"; "zip" -> "Buat arsip ZIP"; "unzip" -> "Ekstrak arsip ZIP"; else -> "Konfirmasi"
+                "copy" -> "Salin item"; "move" -> "Pindahkan item"; "batchCopy" -> "Salin banyak item"; "batchMove" -> "Pindahkan banyak item"; "batchDelete" -> "Hapus banyak item?"; "zip" -> "Buat arsip ZIP"; "unzip" -> "Ekstrak arsip ZIP"; else -> "Konfirmasi"
             }) },
             text = {
                 when (action) {
                     "create", "rename" -> OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nama") }, singleLine = true)
                     "delete" -> Text("Item akan dihapus permanen dari folder yang dipilih.")
                     "copy", "move" -> Text("Lanjutkan operasi pada folder tujuan saat ini?")
+                    "batchCopy", "batchMove" -> Text("${multiSelected.size} item akan ${if (action == "batchCopy") "disalin" else "dipindahkan"} ke folder ini.")
+                    "batchDelete" -> Text("${multiSelected.size} item terpilih akan dihapus permanen.")
                     "zip" -> Text("Item yang dipilih akan dikompres menjadi file ZIP di folder ini.")
                     "unzip" -> Text("Isi arsip akan diekstrak ke folder baru di lokasi ini. Jalur berbahaya akan ditolak.")
                 }
@@ -375,8 +387,22 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                                 "create" -> repository.createDirectory(root, current, name)
                                 "rename" -> target?.let { repository.rename(root, it, name) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
                                 "delete" -> target?.let { repository.delete(root, it) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
-                                "copy" -> clipboard?.let { repository.copy(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
-                                "move" -> clipboard?.let { repository.move(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
+                                "copy" -> clipboardUris.firstOrNull()?.let { repository.copy(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
+                                "move" -> clipboardUris.firstOrNull()?.let { repository.move(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
+                                "batchCopy", "batchMove" -> {
+                                    var completed = 0
+                                    var failed = false
+                                    multiSelected.toList().forEach { uri ->
+                                        val itemResult = if (action == "batchCopy") repository.copy(root, uri, current) else repository.move(root, uri, current)
+                                        if (itemResult is SafResult.Success) completed++ else failed = true
+                                    }
+                                    if (failed) SafResult.Failure(SafFailure.IO_ERROR) else SafResult.Success(completed)
+                                }
+                                "batchDelete" -> {
+                                    var failed = false
+                                    multiSelected.toList().forEach { uri -> if (repository.delete(root, uri) is SafResult.Failure) failed = true }
+                                    if (failed) SafResult.Failure(SafFailure.IO_ERROR) else SafResult.Success(multiSelected.size)
+                                }
                                 "zip" -> target?.let { repository.createZip(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
                                 "unzip" -> target?.let { repository.extractZip(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
                                 else -> SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
@@ -384,7 +410,8 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                         }
                         message = when (result) {
                             is SafResult.Success -> {
-                                if (action == "copy" || action == "move") { clipboard = null; cutClipboard = false }
+                                if (action == "copy" || action == "move") { clipboard = null; clipboardUris = emptyList(); cutClipboard = false }
+                                if (action == "batchCopy" || action == "batchMove" || action == "batchDelete") { multiSelected.clear(); selected = null }
                                 if (action == "delete" || action == "rename") selected = null
                                 "Berhasil."
                             }
