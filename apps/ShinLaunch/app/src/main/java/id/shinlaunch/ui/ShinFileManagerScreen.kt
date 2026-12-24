@@ -39,7 +39,8 @@ private data class ShinFileEntry(
 @Composable
 fun ShinFileManagerScreen(onClose: () -> Unit) {
     val context = LocalContext.current
-    var treeUriText by rememberSaveable { mutableStateOf("") }
+    var treeUriText by rememberSaveable { mutableStateOf(context.getSharedPreferences("shinos_files", android.content.Context.MODE_PRIVATE).getString("tree_uri", "").orEmpty()) }
+    var refreshToken by remember { mutableIntStateOf(0) }
     var entries by remember { mutableStateOf<List<ShinFileEntry>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Pilih folder untuk mulai menjelajahi file.") }
@@ -54,11 +55,12 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                 )
             }
             treeUriText = uri.toString()
+            context.getSharedPreferences("shinos_files", android.content.Context.MODE_PRIVATE).edit().putString("tree_uri", treeUriText).apply()
             message = ""
         }
     }
 
-    LaunchedEffect(treeUriText) {
+    LaunchedEffect(treeUriText, refreshToken) {
         if (treeUriText.isBlank()) {
             entries = emptyList()
             return@LaunchedEffect
@@ -103,13 +105,9 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
-                        if (treeUriText.isNotBlank()) {
-                            val current = treeUriText
-                            treeUriText = ""
-                            treeUriText = current
-                        }
-                    }) { Icon(Icons.Default.Refresh, contentDescription = "Muat ulang") }
+                    IconButton(onClick = { refreshToken++ }) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Muat ulang")
+                    }
                 },
             )
         },
