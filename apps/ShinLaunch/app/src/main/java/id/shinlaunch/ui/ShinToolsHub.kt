@@ -1,14 +1,12 @@
 package id.shinlaunch.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Password
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -49,12 +47,14 @@ fun ShinToolsHub(onDismiss: () -> Unit) {
                     }
                     TextButton(onClick = onDismiss) { Text("Tutup") }
                 }
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    ToolTab.entries.forEachIndexed { index, item ->
-                        SegmentedButton(
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ToolTab.values().forEach { item ->
+                        FilterChip(
                             selected = selected == item,
                             onClick = { tab = item.name },
-                            shape = SegmentedButtonDefaults.itemShape(index, ToolTab.entries.size),
                             label = { Text(item.title, maxLines = 1) },
                         )
                     }
