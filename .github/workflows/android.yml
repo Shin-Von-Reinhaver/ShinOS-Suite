@@ -48,7 +48,10 @@ jobs:
           echo no | avdmanager create avd --force -n shinos-ci --package 'system-images;android-33;default;x86_64' --device 'pixel_2'
           # Hosted runners have limited free disk space; cap userdata instead of
           # accepting the emulator image's 7+ GiB default partition.
-          printf '\ndisk.dataPartition.size=2048M\nhw.cpu.ncore=2\n' >> "$HOME/.android/avd/shinos-ci.avd/config.ini"
+          AVD_CONFIG="$HOME/.android/avd/shinos-ci.avd/config.ini"
+          mkdir -p "$(dirname "$AVD_CONFIG")"
+          touch "$AVD_CONFIG"
+          printf '\ndisk.dataPartition.size=2048M\nhw.cpu.ncore=2\n' >> "$AVD_CONFIG"
           emulator -port 5554 -avd shinos-ci -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off &
           EMULATOR_PID=$!
           cleanup() {
