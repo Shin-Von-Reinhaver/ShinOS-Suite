@@ -161,6 +161,11 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                     },
                     enabled = entries.any { it.uri == selected && isEditableText(it) && it.size <= 2L * 1024 * 1024 },
                 ) { Text("Edit teks") }
+                IconButton(onClick = { dialog = "zip" }, enabled = selected != null) { Text("ZIP") }
+                IconButton(
+                    onClick = { dialog = "unzip" },
+                    enabled = entries.any { it.uri == selected && !it.isDirectory && it.name.endsWith(".zip", ignoreCase = true) },
+                ) { Text("Ekstrak") }
                 IconButton(onClick = { dialog = "rename"; name = entries.firstOrNull { it.uri == selected }?.name.orEmpty() }, enabled = selected != null) {
                     Icon(Icons.Default.DriveFileRenameOutline, contentDescription = "Ganti nama")
                 }
@@ -213,13 +218,15 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             onDismissRequest = { dialog = null },
             title = { Text(when (action) {
                 "create" -> "Buat folder"; "rename" -> "Ganti nama"; "delete" -> "Hapus item?"
-                "copy" -> "Salin item"; "move" -> "Pindahkan item"; else -> "Konfirmasi"
+                "copy" -> "Salin item"; "move" -> "Pindahkan item"; "zip" -> "Buat arsip ZIP"; "unzip" -> "Ekstrak arsip ZIP"; else -> "Konfirmasi"
             }) },
             text = {
                 when (action) {
                     "create", "rename" -> OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nama") }, singleLine = true)
                     "delete" -> Text("Item akan dihapus permanen dari folder yang dipilih.")
                     "copy", "move" -> Text("Lanjutkan operasi pada folder tujuan saat ini?")
+                    "zip" -> Text("Item yang dipilih akan dikompres menjadi file ZIP di folder ini.")
+                    "unzip" -> Text("Isi arsip akan diekstrak ke folder baru di lokasi ini. Jalur berbahaya akan ditolak.")
                 }
             },
             confirmButton = {
@@ -238,6 +245,8 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                                 "delete" -> target?.let { repository.delete(root, it) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
                                 "copy" -> clipboard?.let { repository.copy(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
                                 "move" -> clipboard?.let { repository.move(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
+                                "zip" -> target?.let { repository.createZip(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
+                                "unzip" -> target?.let { repository.extractZip(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
                                 else -> SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
                             }
                         }
