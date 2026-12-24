@@ -57,6 +57,8 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     val repository = remember(context) { SafStorageRepository(context) }
     val scope = rememberCoroutineScope()
     val preferences = remember(context) { context.getSharedPreferences("shinmanager_saf", 0) }
+    val bookmarkUris = remember(context) { mutableStateListOf<Uri>().apply { addAll(preferences.getStringSet("bookmarks", emptySet()).orEmpty().map(Uri::parse)) } }
+    var showBookmarks by remember { mutableStateOf(false) }
     var treeUri by remember { mutableStateOf(preferences.getString("tree_uri", null)?.let(Uri::parse)) }
     val path = remember(treeUri) { mutableStateListOf<Uri>().apply { treeUri?.let(::add) } }
     var entries by remember { mutableStateOf<List<SafEntry>>(emptyList()) }
@@ -76,7 +78,8 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             runCatching { context.contentResolver.takePersistableUriPermission(uri, flags) }
             treeUri = uri
-            preferences.edit().putString("tree_uri", uri.toString()).apply()
+            bookmarkUris.clear()
+            preferences.edit().putString("tree_uri", uri.toString()).putStringSet("bookmarks", emptySet()).apply()
             path.clear()
             path.add(uri)
             selected = null
@@ -122,6 +125,14 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { folderPicker.launch(treeUri) }) { Text(if (treeUri == null) "Pilih folder" else "Ganti folder") }
+            TextButton(onClick = {
+                currentUri?.let { folder ->
+                    if (folder !in bookmarkUris) bookmarkUris.add(folder)
+                    preferences.edit().putStringSet("bookmarks", bookmarkUris.map(Uri::toString).toSet()).apply()
+                    message = "Folder ditambahkan ke bookmark."
+                }
+            }, enabled = currentUri != null && currentUri !in bookmarkUris) { Text("Bookmark") }
+            TextButton(onClick = { showBookmarks = true }, enabled = bookmarkUris.isNotEmpty()) { Text("Tersimpan (${bookmarkUris.size})") }
             TextButton(onClick = onUseAdvancedManager) { Text("Mode lanjutan") }
         }
         if (treeUri != null) {
@@ -200,6 +211,36 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 }
             }
         }
+    }
+
+    if (showBookmarks) {
+        AlertDialog(
+            onDismissRequest = { showBookmarks = false },
+            title = { Text("Bookmark folder") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    bookmarkUris.toList().forEach { bookmark ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = {
+                                path.clear()
+                                treeUri?.let(path::add)
+                                if (bookmark != treeUri) path.add(bookmark)
+                                selected = null
+                                showBookmarks = false
+                                refresh++
+                            }, modifier = Modifier.weight(1f)) {
+                                Text(bookmark.lastPathSegment ?: bookmark.toString(), maxLines = 1)
+                            }
+                            TextButton(onClick = {
+                                bookmarkUris.remove(bookmark)
+                                preferences.edit().putStringSet("bookmarks", bookmarkUris.map(Uri::toString).toSet()).apply()
+                            }) { Text("Hapus") }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showBookmarks = false }) { Text("Tutup") } },
+        )
     }
 
     editingUri?.let { uri ->
