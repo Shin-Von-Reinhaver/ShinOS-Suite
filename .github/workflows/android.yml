@@ -25,6 +25,8 @@ jobs:
         with:
           name: shinos-unified-debug-apk
           path: apps/ShinLaunch/app/build/outputs/apk/debug/*.apk
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
       - name: Emulator UI smoke test
         timeout-minutes: 20
         run: |
