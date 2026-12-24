@@ -1,0 +1,215 @@
+package com.shinmanager.app.feature.files
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Two independent SAF trees. Transfers use URI streams and never convert URIs to filesystem paths. */
+@Composable
+fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var leftRoot by remember { mutableStateOf<Uri?>(null) }
+    var rightRoot by remember { mutableStateOf<Uri?>(null) }
+    var leftPath by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var rightPath by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var leftEntries by remember { mutableStateOf<List<SafEntry>>(emptyList()) }
+    var rightEntries by remember { mutableStateOf<List<SafEntry>>(emptyList()) }
+    var leftSelected by remember { mutableStateOf<SafEntry?>(null) }
+    var rightSelected by remember { mutableStateOf<SafEntry?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("Pilih folder untuk panel kiri dan kanan.") }
+    var confirmMove by remember { mutableStateOf(false) }
+
+    val leftPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+            leftRoot = uri
+            leftPath = listOf(uri)
+            leftSelected = null
+        }
+    }
+    val rightPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+            rightRoot = uri
+            rightPath = listOf(uri)
+            rightSelected = null
+        }
+    }
+
+    LaunchedEffect(leftRoot, leftPath) {
+        val root = leftRoot
+        val folder = leftPath.lastOrNull()
+        leftEntries = if (root != null && folder != null) {
+            when (val result = withContext(Dispatchers.IO) { repository.list(root, folder) }) {
+                is SafResult.Success -> result.value
+                is SafResult.Failure -> { notice = "Panel kiri: ${result.reason}"; emptyList() }
+            }
+        } else emptyList()
+    }
+    LaunchedEffect(rightRoot, rightPath) {
+        val root = rightRoot
+        val folder = rightPath.lastOrNull()
+        rightEntries = if (root != null && folder != null) {
+            when (val result = withContext(Dispatchers.IO) { repository.list(root, folder) }) {
+                is SafResult.Success -> result.value
+                is SafResult.Failure -> { notice = "Panel kanan: ${result.reason}"; emptyList() }
+            }
+        } else emptyList()
+    }
+
+    fun transfer(move: Boolean, fromLeft: Boolean) {
+        val sourceRoot = if (fromLeft) leftRoot else rightRoot
+        val source = if (fromLeft) leftSelected else rightSelected
+        val targetRoot = if (fromLeft) rightRoot else leftRoot
+        val target = if (fromLeft) rightPath.lastOrNull() else leftPath.lastOrNull()
+        if (sourceRoot == null || source == null || targetRoot == null || target == null) {
+            notice = "Pilih item dan hubungkan kedua panel terlebih dahulu."
+            return
+        }
+        busy = true
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                if (move) repository.moveBetween(sourceRoot, source.uri, targetRoot, target)
+                else repository.copyBetween(sourceRoot, source.uri, targetRoot, target)
+            }
+            notice = when (result) {
+                is SafResult.Success -> if (move) "Berhasil dipindahkan." else "Berhasil disalin."
+                is SafResult.Failure -> "Transfer gagal: ${result.reason}. Sumber tetap dipertahankan jika penghapusan gagal."
+            }
+            busy = false
+            if (fromLeft) leftSelected = null else rightSelected = null
+            // Force both directory listings to refresh after a transfer.
+            leftPath = leftPath.toList()
+            rightPath = rightPath.toList()
+        }
+    }
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxWidth(0.98f).fillMaxHeight(0.92f),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surface,
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    Text("ShinManager • Dual-pane", style = MaterialTheme.typography.titleLarge)
+                    TextButton(onClick = onDismiss) { Text("Tutup") }
+                }
+                Text(notice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                BoxWithConstraints(Modifier.weight(1f)) {
+                    val wide = maxWidth >= 700.dp
+                    if (wide) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+                            DualSafPanel("Kiri", leftPath, leftEntries, leftSelected, { leftPicker.launch(leftRoot) }, { leftPath = it; leftSelected = null }, { leftSelected = it }, Modifier.weight(1f))
+                            DualSafPanel("Kanan", rightPath, rightEntries, rightSelected, { rightPicker.launch(rightRoot) }, { rightPath = it; rightSelected = null }, { rightSelected = it }, Modifier.weight(1f))
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+                            DualSafPanel("Kiri", leftPath, leftEntries, leftSelected, { leftPicker.launch(leftRoot) }, { leftPath = it; leftSelected = null }, { leftSelected = it }, Modifier.weight(1f))
+                            DualSafPanel("Kanan", rightPath, rightEntries, rightSelected, { rightPicker.launch(rightRoot) }, { rightPath = it; rightSelected = null }, { rightSelected = it }, Modifier.weight(1f))
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { transfer(false, true) }, enabled = !busy && leftSelected != null && rightRoot != null) { Text("Kiri → Kanan") }
+                    OutlinedButton(onClick = { transfer(false, false) }, enabled = !busy && rightSelected != null && leftRoot != null) { Text("Kanan → Kiri") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { confirmMove = true }, enabled = !busy && leftSelected != null && rightRoot != null) { Text("Pindah kiri → kanan") }
+                    TextButton(onClick = { confirmMove = true }, enabled = !busy && rightSelected != null && leftRoot != null) { Text("Pindah kanan → kiri") }
+                }
+                if (busy) Text("Memproses transfer…")
+            }
+        }
+    }
+    if (confirmMove) {
+        // A second confirmation prevents accidental cross-folder moves.
+        AlertDialog(
+            onDismissRequest = { confirmMove = false },
+            title = { Text("Konfirmasi pemindahan") },
+            text = { Text("Item terpilih akan disalin dahulu, lalu sumber dihapus hanya jika penyalinan berhasil. Pilih arah melalui tombol pindah di bawah.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmMove = false
+                    // Prefer the side with a current selection; if both are selected, move left to right.
+                    transfer(true, leftSelected != null)
+                }) { Text("Pindahkan") }
+            },
+            dismissButton = { TextButton(onClick = { confirmMove = false }) { Text("Batal") } },
+        )
+    }
+}
+
+@Composable
+private fun DualSafPanel(
+    title: String,
+    path: List<Uri>,
+    entries: List<SafEntry>,
+    selected: SafEntry?,
+    onPick: () -> Unit,
+    onPath: (List<Uri>) -> Unit,
+    onSelect: (SafEntry?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Panel $title", style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Button(onClick = onPick) { Text(if (path.isEmpty()) "Pilih folder" else "Ganti") }
+            OutlinedButton(onClick = { if (path.size > 1) onPath(path.dropLast(1)) }, enabled = path.size > 1) { Text("Naik") }
+        }
+        Text(path.lastOrNull()?.lastPathSegment ?: "Belum dipilih", style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            items(entries, key = { it.uri.toString() }) { entry ->
+                val active = selected?.uri == entry.uri
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        if (entry.isDirectory) onPath(path + entry.uri)
+                        else onSelect(if (active) null else entry)
+                    },
+                ) {
+                    Text(
+                        (if (active) "✓ " else "") + (if (entry.isDirectory) "📁 " else "📄 ") + entry.name,
+                        modifier = Modifier.padding(8.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+    }
+}
