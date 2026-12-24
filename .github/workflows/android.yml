@@ -29,6 +29,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: cd apps/ShinLaunch && bash scripts/ui_check.sh
+        env:
+          # Hosted Linux runners may expose no KVM; allow the emulator's TCG fallback.
+          ANDROID_I_WANT_MY_TCG: "yes"
       - name: Upload emulator screenshots and UI notes
         if: always()
         uses: actions/upload-artifact@v4
