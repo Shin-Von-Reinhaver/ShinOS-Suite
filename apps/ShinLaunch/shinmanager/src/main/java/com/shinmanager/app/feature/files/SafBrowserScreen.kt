@@ -61,9 +61,30 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     var showBookmarks by remember { mutableStateOf(false) }
     var treeUri by remember { mutableStateOf(preferences.getString("tree_uri", null)?.let(Uri::parse)) }
     val path = remember(treeUri) { mutableStateListOf<Uri>().apply { treeUri?.let(::add) } }
-    val tabs = remember(treeUri) { mutableStateListOf<List<Uri>>().apply { treeUri?.let { add(listOf(it)) } } }
-    var activeTab by remember(treeUri) { mutableStateOf(0) }
-    fun syncActiveTab() { if (tabs.isNotEmpty()) tabs[activeTab] = path.toList() }
+    val tabs = remember(treeUri) {
+        mutableStateListOf<List<Uri>>().apply {
+            preferences.getString("tabs", null)?.split("\\n")?.forEach { encoded ->
+                val tabPath = encoded.split("\\t").filter(String::isNotBlank).map(Uri::parse)
+                if (tabPath.isNotEmpty() && tabPath.first() == treeUri) add(tabPath)
+            }
+            if (isEmpty()) treeUri?.let { add(listOf(it)) }
+        }
+    }
+    var activeTab by remember(treeUri) {
+        mutableStateOf(preferences.getInt("active_tab", 0).coerceIn(0, (tabs.size - 1).coerceAtLeast(0)))
+    }
+    fun persistTabs() {
+        preferences.edit()
+            .putString("tabs", tabs.joinToString("\\n") { tab -> tab.joinToString("\\t") { it.toString() } })
+            .putInt("active_tab", activeTab)
+            .apply()
+    }
+    fun syncActiveTab() {
+        if (tabs.isNotEmpty()) {
+            tabs[activeTab] = path.toList()
+            persistTabs()
+        }
+    }
     var entries by remember { mutableStateOf<List<SafEntry>>(emptyList()) }
     var selected by remember { mutableStateOf<Uri?>(null) }
     var clipboard by remember { mutableStateOf<Uri?>(null) }
@@ -88,6 +109,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             tabs.clear()
             tabs.add(listOf(uri))
             activeTab = 0
+            persistTabs()
             selected = null
             message = "Folder berhasil dihubungkan."
         }
@@ -137,6 +159,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                         path.clear()
                         path.addAll(tabPath)
                         selected = null
+                        persistTabs()
                         refresh++
                     }) { Text(if (index == activeTab) "● Tab ${index + 1}" else "Tab ${index + 1}") }
                 }
@@ -144,6 +167,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                     tabs.add(path.toList())
                     activeTab = tabs.lastIndex
                     selected = null
+                    persistTabs()
                     refresh++
                 }, enabled = tabs.size < 8) { Text("+ Tab") }
                 TextButton(onClick = {
@@ -153,6 +177,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                         path.clear()
                         path.addAll(tabs[activeTab])
                         selected = null
+                        persistTabs()
                         refresh++
                     }
                 }, enabled = tabs.size > 1) { Text("Tutup tab") }
