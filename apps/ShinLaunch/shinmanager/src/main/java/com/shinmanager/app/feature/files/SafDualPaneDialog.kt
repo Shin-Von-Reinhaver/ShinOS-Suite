@@ -54,6 +54,7 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("Pilih folder untuk panel kiri dan kanan.") }
     var confirmMove by remember { mutableStateOf(false) }
+    var showComparison by remember { mutableStateOf(false) }
     var moveFromLeft by remember { mutableStateOf(true) }
     var leftRefresh by remember { mutableStateOf(0) }
     var rightRefresh by remember { mutableStateOf(0) }
@@ -94,6 +95,23 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
                 is SafResult.Failure -> { notice = "Panel kanan: ${result.reason}"; emptyList() }
             }
         } else emptyList()
+    }
+
+    val comparisonRows = buildList {
+        val rightByName = rightEntries.associateBy { it.name.lowercase() }
+        val leftNames = leftEntries.map { it.name.lowercase() }.toSet()
+        leftEntries.forEach { left ->
+            val right = rightByName[left.name.lowercase()]
+            when {
+                right == null -> add("Hanya di kiri • ${left.name}")
+                left.isDirectory != right.isDirectory -> add("Jenis berbeda • ${left.name}")
+                !left.isDirectory && (left.size != right.size || left.lastModified != right.lastModified) ->
+                    add("Metadata berbeda • ${left.name} (kiri ${left.size} B, kanan ${right.size} B)")
+            }
+        }
+        rightEntries.filter { it.name.lowercase() !in leftNames }.forEach {
+            add("Hanya di kanan • ${it.name}")
+        }
     }
 
     fun transfer(move: Boolean, fromLeft: Boolean) {
@@ -156,9 +174,33 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
                     TextButton(onClick = { moveFromLeft = true; confirmMove = true }, enabled = !busy && leftSelected != null && rightRoot != null) { Text("Pindah kiri → kanan") }
                     TextButton(onClick = { moveFromLeft = false; confirmMove = true }, enabled = !busy && rightSelected != null && leftRoot != null) { Text("Pindah kanan → kiri") }
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { showComparison = true }, enabled = leftRoot != null && rightRoot != null && !busy) { Text("Bandingkan folder") }
+                }
                 if (busy) Text("Memproses transfer…")
             }
         }
+    }
+    if (showComparison) {
+        AlertDialog(
+            onDismissRequest = { showComparison = false },
+            title = { Text("Hasil perbandingan folder") },
+            text = {
+                Column(Modifier.heightIn(max = 360.dp)) {
+                    if (comparisonRows.isEmpty()) {
+                        Text("Tidak ditemukan perbedaan berdasarkan nama, jenis, ukuran, dan waktu modifikasi.")
+                    } else {
+                        Text("${comparisonRows.size} perbedaan ditemukan.")
+                        LazyColumn {
+                            items(comparisonRows) { row ->
+                                Text(row, modifier = Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showComparison = false }) { Text("Tutup") } },
+        )
     }
     if (confirmMove) {
         // A second confirmation prevents accidental cross-folder moves.
