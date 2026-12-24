@@ -59,8 +59,10 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
     val bars = WindowInsets.systemBars.asPaddingValues()
     LaunchedEffect(Unit) { vm.refreshPanel() }
     val ids = PanelCards.visibleOrdered(cards)
+    var showShinTools by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
+        if (showShinTools) ShinToolsHub { showShinTools = false }
         // Peredam wallpaper agar teks dan kartu tetap terbaca (seperti feed di launcher produktivitas).
         Box(
             Modifier.fillMaxSize().background(
@@ -76,6 +78,26 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
         ) {
             item { PanelHero(vm, host, now, showGreeting = CardId.GREETING in ids) }
             item { SearchPill("Cari aplikasi, kontak, atau web", Modifier.fillMaxWidth()) { vm.openSearch() } }
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clickable { showShinTools = true },
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                    tonalElevation = 2.dp,
+                ) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Calculate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("ShinTools", style = MaterialTheme.typography.titleMedium)
+                            Text("Kalkulator, analisis teks, dan generator sandi offline", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text("Buka", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
             val cardIds = ids.filter { it != CardId.GREETING }
             items(cardIds, key = { it.name }) { id ->
                 when (id) {
