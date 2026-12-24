@@ -19,7 +19,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and build unified ShinOS APK
         working-directory: apps/ShinLaunch
-        run: ./gradlew testDebugUnitTest assembleDebug
+        run: ./gradlew :app:testDebugUnitTest :shinmanager:testDebugUnitTest :app:assembleDebug
       - name: Emulator UI smoke test
         uses: reactivecircus/android-emulator-runner@v2
         with:

@@ -1,0 +1,231 @@
+package com.shinmanager.app.feature.files.domain
+
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption
+
+/** Tidak ada opsi REPLACE: file yang sudah ada tidak pernah ditimpa diam-diam. */
+enum class ConflictPolicy { SKIP, KEEP_BOTH }
+
+enum class FailureReason {
+    INVALID_NAME,
+    ALREADY_EXISTS,
+    INTO_ITSELF,
+    NOT_FOUND,
+    IO_ERROR,
+    VERIFY_FAILED,
+    SYMLINK_UNSUPPORTED,
+}
+
+data class OpFailure(val path: String, val reason: FailureReason)
+
+data class OpReport(val succeeded: Int, val skipped: Int, val failures: List<OpFailure>) {
+    val failed: Int get() = failures.size
+}
+
+sealed interface OpResult {
+    data class Ok(val file: File) : OpResult
+    data class Failed(val reason: FailureReason) : OpResult
+}
+
+/**
+ * Operasi file lokal berbasis java.io/nio, tanpa dependensi Android.
+ * - Salinan ditulis ke berkas sementara lalu di-rename (atomik pada filesystem yang sama) dan ukurannya diverifikasi.
+ * - Move lintas volume = copy, verifikasi, baru hapus sumber; sumber tidak dihapus bila salinan gagal.
+ * - Symlink tidak diikuti dan tidak disalin (dilaporkan sebagai gagal).
+ * - Delete bersifat permanen; konfirmasi menjadi tanggung jawab UI. Tempat sampah internal belum ada.
+ */
+object FileOperations {
+    private const val MAX_NAME_BYTES = 255
+    private const val BUFFER_SIZE = 64 * 1024
+    private const val MAX_UNIQUE_TRIES = 100_000
+
+    /** Mengembalikan nama yang sudah di-trim, atau null bila tidak valid. */
+    fun validateName(raw: String): String? {
+        val name = raw.trim()
+        if (name.isEmpty() || name == "." || name == "..") return null
+        if (name.any { it == '/' || it == '\u0000' }) return null
+        if (name.toByteArray(Charsets.UTF_8).size > MAX_NAME_BYTES) return null
+        return name
+    }
+
+    fun createFolder(parent: File, rawName: String): OpResult {
+        val name = validateName(rawName) ?: return OpResult.Failed(FailureReason.INVALID_NAME)
+        if (!parent.isDirectory) return OpResult.Failed(FailureReason.NOT_FOUND)
+        val target = File(parent, name)
+        if (existsNoFollow(target)) return OpResult.Failed(FailureReason.ALREADY_EXISTS)
+        return if (target.mkdir()) OpResult.Ok(target) else OpResult.Failed(FailureReason.IO_ERROR)
+    }
+
+    fun rename(file: File, rawName: String): OpResult {
+        val name = validateName(rawName) ?: return OpResult.Failed(FailureReason.INVALID_NAME)
+        if (!existsNoFollow(file)) return OpResult.Failed(FailureReason.NOT_FOUND)
+        val parent = file.parentFile ?: return OpResult.Failed(FailureReason.IO_ERROR)
+        if (name == file.name) return OpResult.Ok(file)
+        val target = File(parent, name)
+        if (existsNoFollow(target)) return OpResult.Failed(FailureReason.ALREADY_EXISTS)
+        return if (file.renameTo(target)) OpResult.Ok(target) else OpResult.Failed(FailureReason.IO_ERROR)
+    }
+
+    /** Menyalin satu file dengan nama baru ke [destDir]; bila nama sudah ada diberi nomor, tidak pernah menimpa. */
+    fun copyAs(src: File, destDir: File, desiredName: String): OpResult {
+        val name = validateName(desiredName) ?: return OpResult.Failed(FailureReason.INVALID_NAME)
+        if (!existsNoFollow(src)) return OpResult.Failed(FailureReason.NOT_FOUND)
+        if (Files.isSymbolicLink(src.toPath()) || src.isDirectory) return OpResult.Failed(FailureReason.SYMLINK_UNSUPPORTED)
+        if (!destDir.isDirectory) return OpResult.Failed(FailureReason.NOT_FOUND)
+        val target = uniqueTarget(destDir, name, false) ?: return OpResult.Failed(FailureReason.IO_ERROR)
+        val reason = copyFile(src, target)
+        return if (reason == null) OpResult.Ok(target) else OpResult.Failed(reason)
+    }
+
+    fun copy(sources: List<File>, destDir: File, policy: ConflictPolicy): OpReport =
+        transfer(sources, destDir, policy, isMove = false)
+
+    fun move(sources: List<File>, destDir: File, policy: ConflictPolicy): OpReport =
+        transfer(sources, destDir, policy, isMove = true)
+
+    fun delete(files: List<File>): OpReport {
+        var ok = 0
+        val failures = mutableListOf<OpFailure>()
+        for (file in files) {
+            when {
+                !existsNoFollow(file) -> failures += OpFailure(file.path, FailureReason.NOT_FOUND)
+                deleteTree(file) -> ok++
+                else -> failures += OpFailure(file.path, FailureReason.IO_ERROR)
+            }
+        }
+        return OpReport(ok, 0, failures)
+    }
+
+    /** Nama unik "nama (1).ext" untuk KEEP_BOTH; folder tidak dipecah menjadi ekstensi. */
+    fun uniqueTarget(dir: File, name: String, isDirectory: Boolean): File? {
+        val first = File(dir, name)
+        if (!existsNoFollow(first)) return first
+        val dot = if (isDirectory) -1 else name.lastIndexOf('.')
+        val base = if (dot > 0) name.substring(0, dot) else name
+        val ext = if (dot > 0) name.substring(dot) else ""
+        for (i in 1..MAX_UNIQUE_TRIES) {
+            val candidate = File(dir, "$base ($i)$ext")
+            if (!existsNoFollow(candidate)) return candidate
+        }
+        return null
+    }
+
+    // ---- internal ----
+
+    private sealed interface Prepared {
+        data class Ready(val target: File) : Prepared
+        data object Skip : Prepared
+        data class Fail(val reason: FailureReason) : Prepared
+    }
+
+    private fun transfer(
+        sources: List<File>,
+        destDir: File,
+        policy: ConflictPolicy,
+        isMove: Boolean,
+    ): OpReport {
+        var ok = 0
+        var skipped = 0
+        val failures = mutableListOf<OpFailure>()
+        for (src in sources) {
+            when (val prepared = prepare(src, destDir, policy, isMove)) {
+                Prepared.Skip -> skipped++
+                is Prepared.Fail -> failures += OpFailure(src.path, prepared.reason)
+                is Prepared.Ready -> {
+                    val reason = if (isMove) moveOne(src, prepared.target) else copyTree(src, prepared.target)
+                    if (reason == null) ok++ else failures += OpFailure(src.path, reason)
+                }
+            }
+        }
+        return OpReport(ok, skipped, failures)
+    }
+
+    private fun prepare(src: File, destDir: File, policy: ConflictPolicy, isMove: Boolean): Prepared {
+        if (!existsNoFollow(src)) return Prepared.Fail(FailureReason.NOT_FOUND)
+        if (Files.isSymbolicLink(src.toPath())) return Prepared.Fail(FailureReason.SYMLINK_UNSUPPORTED)
+        if (!destDir.isDirectory) return Prepared.Fail(FailureReason.NOT_FOUND)
+        if (src.isDirectory && isSameOrInside(destDir, src)) return Prepared.Fail(FailureReason.INTO_ITSELF)
+        if (isMove && sameLocation(src.parentFile, destDir)) return Prepared.Skip
+        val direct = File(destDir, src.name)
+        if (!existsNoFollow(direct)) return Prepared.Ready(direct)
+        return when (policy) {
+            ConflictPolicy.SKIP -> Prepared.Skip
+            ConflictPolicy.KEEP_BOTH ->
+                uniqueTarget(destDir, src.name, src.isDirectory)?.let { Prepared.Ready(it) }
+                    ?: Prepared.Fail(FailureReason.IO_ERROR)
+        }
+    }
+
+    private fun moveOne(src: File, target: File): FailureReason? {
+        if (src.renameTo(target)) return null
+        val reason = copyTree(src, target)
+        if (reason != null) return reason
+        return if (deleteTree(src)) null else FailureReason.IO_ERROR
+    }
+
+    private fun copyTree(src: File, target: File): FailureReason? {
+        if (Files.isSymbolicLink(src.toPath())) return FailureReason.SYMLINK_UNSUPPORTED
+        return if (src.isDirectory) copyDirectory(src, target) else copyFile(src, target)
+    }
+
+    private fun copyDirectory(src: File, target: File): FailureReason? {
+        if (!target.mkdir()) return FailureReason.IO_ERROR
+        val children = src.listFiles() ?: return FailureReason.IO_ERROR
+        var firstFailure: FailureReason? = null
+        for (child in children) {
+            val reason = copyTree(child, File(target, child.name))
+            if (reason != null && firstFailure == null) firstFailure = reason
+        }
+        target.setLastModified(src.lastModified())
+        return firstFailure
+    }
+
+    private fun copyFile(src: File, target: File): FailureReason? {
+        val tmp = File(target.parentFile, ".${target.name}.shinpart")
+        return try {
+            src.inputStream().use { input ->
+                tmp.outputStream().use { output -> input.copyTo(output, BUFFER_SIZE) }
+            }
+            if (tmp.length() != src.length()) {
+                tmp.delete()
+                FailureReason.VERIFY_FAILED
+            } else {
+                tmp.setLastModified(src.lastModified())
+                if (tmp.renameTo(target)) {
+                    null
+                } else {
+                    tmp.delete()
+                    FailureReason.IO_ERROR
+                }
+            }
+        } catch (e: IOException) {
+            tmp.delete()
+            FailureReason.IO_ERROR
+        }
+    }
+
+    private fun deleteTree(file: File): Boolean {
+        val isLink = Files.isSymbolicLink(file.toPath())
+        if (!isLink && file.isDirectory) {
+            file.listFiles()?.forEach { child -> if (!deleteTree(child)) return false }
+        }
+        return file.delete()
+    }
+
+    private fun existsNoFollow(file: File): Boolean =
+        Files.exists(file.toPath(), LinkOption.NOFOLLOW_LINKS)
+
+    private fun isSameOrInside(candidate: File, ancestor: File): Boolean = try {
+        candidate.canonicalFile.toPath().startsWith(ancestor.canonicalFile.toPath())
+    } catch (e: IOException) {
+        true // tidak bisa dipastikan: anggap berbahaya
+    }
+
+    private fun sameLocation(a: File?, b: File): Boolean = try {
+        a != null && a.canonicalFile == b.canonicalFile
+    } catch (e: IOException) {
+        false
+    }
+}

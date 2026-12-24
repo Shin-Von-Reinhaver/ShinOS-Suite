@@ -1,0 +1,126 @@
+package com.shinmanager.app.feature.files.domain
+
+import com.android.apksig.ApkSigner
+import java.io.File
+import java.io.IOException
+import java.util.zip.ZipException
+import java.util.zip.ZipFile
+
+enum class CloneProblem {
+    NOT_AN_APK,
+    NO_MANIFEST,
+    MALFORMED_MANIFEST,
+    SPLIT_APK,
+    INVALID_PACKAGE,
+    SAME_PACKAGE,
+    IO_ERROR,
+    SIGN_FAILED,
+}
+
+data class ApkInfo(val packageName: String, val isSplit: Boolean)
+
+data class CloneRequest(
+    val source: File,
+    val outDir: File,
+    val newPackage: String,
+    val newLabel: String?,
+)
+
+sealed interface CloneResult {
+    data class Ok(val file: File, val oldPackage: String, val newPackage: String, val changedAttributes: Int) : CloneResult
+    data class Failed(val problem: CloneProblem, val detail: String? = null) : CloneResult
+}
+
+object ApkSigning {
+    /** Menandatangani dengan APK Signature Scheme v2 (perangkat ini minSdk 26, jadi v1 tidak diperlukan). */
+    fun sign(input: File, output: File, key: SigningKey) {
+        val config = ApkSigner.SignerConfig.Builder("shinmanager-clone", key.privateKey, listOf(key.certificate)).build()
+        ApkSigner.Builder(listOf(config))
+            .setInputApk(input)
+            .setOutputApk(output)
+            .setMinSdkVersion(26)
+            .setV1SigningEnabled(false)
+            .setV2SigningEnabled(true)
+            .setV3SigningEnabled(false)
+            .build()
+            .sign()
+    }
+}
+
+/**
+ * Kloning APK offline: ubah manifest (package, authority, permission, label), tulis ulang APK, tandatangani
+ * dengan kunci klon milik perangkat. Hanya mendukung APK tunggal (bukan split/App Bundle). Sumber tidak diubah.
+ * Hasil bisa gagal berjalan bila aplikasi memeriksa nama paket/tanda tangannya sendiri atau memakai layanan
+ * yang terikat paket (mis. login Google); ini batas pendekatan, bukan galat.
+ */
+object ApkCloner {
+
+    fun inspect(source: File): ApkInfo? {
+        val doc = readManifest(source) ?: return null
+        val pkg = ManifestCloner.readPackage(doc) ?: return null
+        return ApkInfo(pkg, ManifestCloner.hasSplitAttribute(doc))
+    }
+
+    fun clone(request: CloneRequest, key: SigningKey): CloneResult {
+        if (!PackageNames.isValid(request.newPackage)) return CloneResult.Failed(CloneProblem.INVALID_PACKAGE)
+
+        val manifestBytes = try {
+            ZipFile(request.source).use { zip ->
+                val entry = zip.getEntry("AndroidManifest.xml") ?: return CloneResult.Failed(CloneProblem.NO_MANIFEST)
+                zip.getInputStream(entry).readBytes()
+            }
+        } catch (e: ZipException) {
+            return CloneResult.Failed(CloneProblem.NOT_AN_APK)
+        } catch (e: IOException) {
+            return CloneResult.Failed(CloneProblem.IO_ERROR, e.message)
+        }
+
+        val doc = try {
+            AxmlDocument.parse(manifestBytes)
+        } catch (e: AxmlException) {
+            return CloneResult.Failed(CloneProblem.MALFORMED_MANIFEST, e.message)
+        }
+        if (ManifestCloner.hasSplitAttribute(doc)) return CloneResult.Failed(CloneProblem.SPLIT_APK)
+        val oldPackage = ManifestCloner.readPackage(doc) ?: return CloneResult.Failed(CloneProblem.MALFORMED_MANIFEST)
+        if (oldPackage == request.newPackage) return CloneResult.Failed(CloneProblem.SAME_PACKAGE)
+
+        val transformed = try {
+            ManifestCloner.transform(doc, request.newPackage, request.newLabel?.takeIf { it.isNotBlank() })
+        } catch (e: AxmlException) {
+            return CloneResult.Failed(CloneProblem.MALFORMED_MANIFEST, e.message)
+        }
+
+        val target = FileOperations.uniqueTarget(request.outDir, "${request.newPackage}.apk", false)
+            ?: return CloneResult.Failed(CloneProblem.IO_ERROR)
+        val repacked = File(request.outDir, ".${target.name}.repack")
+        val signed = File(request.outDir, ".${target.name}.shinpart")
+        try {
+            ApkRepack.repack(request.source, doc.toBytes(), repacked)
+            try {
+                ApkSigning.sign(repacked, signed, key)
+            } catch (e: Exception) {
+                return CloneResult.Failed(CloneProblem.SIGN_FAILED, e.message ?: e.javaClass.simpleName)
+            }
+            if (!signed.renameTo(target)) return CloneResult.Failed(CloneProblem.IO_ERROR)
+        } catch (e: IOException) {
+            return CloneResult.Failed(CloneProblem.IO_ERROR, e.message)
+        } finally {
+            repacked.delete()
+            signed.delete()
+        }
+        return CloneResult.Ok(target, transformed.oldPackage, request.newPackage, transformed.changedAttributes)
+    }
+
+    private fun readManifest(source: File): AxmlDocument? = try {
+        ZipFile(source).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml") ?: return null
+            AxmlDocument.parse(zip.getInputStream(entry).readBytes())
+        }
+    } catch (e: ZipException) {
+        null
+    } catch (e: IOException) {
+        null
+    } catch (e: AxmlException) {
+        null
+    }
+}
