@@ -124,10 +124,18 @@ class SafStorageRepository(private val context: Context) {
     fun openOutput(uri: Uri) = resolver.openOutputStream(uri, "wt") ?: throw IOException("No output stream from provider")
 
     private fun resolve(treeUri: Uri, documentUri: Uri): DocumentFile? {
-        val tree = DocumentFile.fromTreeUri(context, treeUri)
-        if (documentUri == treeUri) return tree
-        return DocumentFile.fromSingleUri(context, documentUri)
-            ?: tree?.findFile(documentUri.lastPathSegment.orEmpty())
+        val tree = DocumentFile.fromTreeUri(context, treeUri) ?: return null
+        if (documentUri == treeUri || tree.uri == documentUri) return tree
+        // Keep TreeDocumentFile instances while walking: SingleDocumentFile cannot enumerate children.
+        fun find(parent: DocumentFile, target: Uri, depth: Int): DocumentFile? {
+            if (depth > 128 || !parent.isDirectory) return null
+            for (child in parent.listFiles()) {
+                if (child.uri == target) return child
+                if (child.isDirectory) find(child, target, depth + 1)?.let { return it }
+            }
+            return null
+        }
+        return find(tree, documentUri, 0)
     }
 
     private fun copyDocument(source: DocumentFile, destination: DocumentFile, name: String): DocumentFile {
