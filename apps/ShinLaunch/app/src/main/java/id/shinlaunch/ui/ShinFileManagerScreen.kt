@@ -12,6 +12,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
@@ -42,6 +45,64 @@ private data class ShinFileEntry(
     val mimeType: String?,
 )
 
+private data class ShinClipboardEntry(
+    val uri: Uri,
+    val name: String,
+    val isDirectory: Boolean,
+    val mimeType: String?,
+    val sourcePath: List<String>,
+    val move: Boolean,
+)
+
+private fun uniqueDocumentName(folder: DocumentFile, requestedName: String): String {
+    if (folder.findFile(requestedName) == null) return requestedName
+    val dot = requestedName.lastIndexOf('.')
+    val stem = if (dot > 0) requestedName.substring(0, dot) else requestedName
+    val extension = if (dot > 0) requestedName.substring(dot) else ""
+    var index = 1
+    var candidate: String
+    do {
+        candidate = "$stem ($index)$extension"
+        index++
+    } while (folder.findFile(candidate) != null)
+    return candidate
+}
+
+private fun copyDocumentInto(
+    context: android.content.Context,
+    source: DocumentFile,
+    destination: DocumentFile,
+    requestedName: String,
+): DocumentFile {
+    val name = uniqueDocumentName(destination, requestedName)
+    if (source.isDirectory) {
+        val target = destination.createDirectory(name) ?: error("Tidak dapat membuat folder tujuan: $name")
+        try {
+            source.listFiles().forEach { child ->
+                copyDocumentInto(context, child, target, child.name ?: "Tanpa nama")
+            }
+        } catch (error: Exception) {
+            target.delete()
+            throw error
+        }
+        return target
+    }
+
+    val target = destination.createFile(source.type ?: "application/octet-stream", name)
+        ?: error("Tidak dapat membuat file tujuan: $name")
+    try {
+        val input = context.contentResolver.openInputStream(source.uri)
+            ?: error("Tidak dapat membaca file sumber: ${source.name}")
+        val output = context.contentResolver.openOutputStream(target.uri, "w")
+            ?: error("Tidak dapat menulis file tujuan: $name")
+        input.use { inputStream -> output.use { outputStream -> inputStream.copyTo(outputStream) } }
+    } catch (error: Exception) {
+        target.delete()
+        throw error
+    }
+    return target
+}
+
 private fun resolveShinFolder(context: android.content.Context, treeUri: Uri, path: List<String>): DocumentFile {
     val root = DocumentFile.fromTreeUri(context, treeUri) ?: error("Folder tidak dapat dibuka.")
     return path.fold(root) { folder, segment ->
@@ -67,6 +128,8 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
     var dialogName by remember { mutableStateOf("") }
     var targetEntry by remember { mutableStateOf<ShinFileEntry?>(null) }
     var pendingDelete by remember { mutableStateOf<ShinFileEntry?>(null) }
+    var clipboardEntry by remember { mutableStateOf<ShinClipboardEntry?>(null) }
+    var pasting by remember { mutableStateOf(false) }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -149,6 +212,43 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                             }
                         },
                         actions = {
+                            if (clipboardEntry != null) {
+                                IconButton(
+                                    onClick = {
+                                        val pending = clipboardEntry ?: return@IconButton
+                                        if (pending.move && pathNames == pending.sourcePath) {
+                                            message = "Item sudah berada di folder ini."
+                                        } else if (pending.isDirectory && pathNames.size > pending.sourcePath.size &&
+                                            pathNames.take(pending.sourcePath.size) == pending.sourcePath &&
+                                            pathNames[pending.sourcePath.size] == pending.name
+                                        ) {
+                                            message = "Folder tidak dapat ditempel ke dalam dirinya sendiri."
+                                        } else {
+                                            scope.launch {
+                                                pasting = true
+                                                val result = withContext(Dispatchers.IO) {
+                                                    runCatching {
+                                                        val sourceFolder = resolveShinFolder(context, Uri.parse(treeUriText), pending.sourcePath)
+                                                        val source = sourceFolder.findFile(pending.name) ?: error("File sumber tidak ditemukan.")
+                                                        val destination = resolveShinFolder(context, Uri.parse(treeUriText), pathNames)
+                                                        copyDocumentInto(context, source, destination, pending.name)
+                                                        if (pending.move && !source.delete()) {
+                                                            "Berhasil menyalin, tetapi sumber tidak dapat dihapus. Periksa kedua folder."
+                                                        } else {
+                                                            if (pending.move) "Item berhasil dipindahkan." else "Item berhasil disalin."
+                                                        }
+                                                    }
+                                                }
+                                                message = result.getOrElse { it.message ?: "Salin/pindah gagal." }
+                                                if (result.isSuccess) clipboardEntry = null
+                                                pasting = false
+                                                refreshToken++
+                                            }
+                                        }
+                                    },
+                                    enabled = !pasting && treeUriText.isNotBlank(),
+                                ) { Icon(Icons.Default.ContentPaste, contentDescription = "Tempel") }
+                            }
                             IconButton(
                                 onClick = {
                                     dialogName = ""
@@ -250,6 +350,24 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                                                 onDismissRequest = { menuEntry = null },
                                             ) {
                                                 DropdownMenuItem(
+                                                    text = { Text("Salin") },
+                                                    leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
+                                                    onClick = {
+                                                        clipboardEntry = ShinClipboardEntry(entry.uri, entry.name, entry.isDirectory, entry.mimeType, pathNames, move = false)
+                                                        message = "${entry.name} siap disalin. Buka folder tujuan lalu tekan Tempel."
+                                                        menuEntry = null
+                                                    },
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text("Pindahkan") },
+                                                    leadingIcon = { Icon(Icons.Default.ContentCut, null) },
+                                                    onClick = {
+                                                        clipboardEntry = ShinClipboardEntry(entry.uri, entry.name, entry.isDirectory, entry.mimeType, pathNames, move = true)
+                                                        message = "${entry.name} siap dipindahkan. Buka folder tujuan lalu tekan Tempel."
+                                                        menuEntry = null
+                                                    },
+                                                )
+                                                DropdownMenuItem(
                                                     text = { Text("Ganti nama") },
                                                     leadingIcon = { Icon(Icons.Default.DriveFileRenameOutline, null) },
                                                     onClick = {
@@ -288,6 +406,7 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                             }
                         }
                     }
+                    if (pasting) LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(
                         "Privasi: ShinOS tidak meminta izin penyimpanan penuh. Android hanya memberikan akses ke folder yang kamu pilih.",
                         style = MaterialTheme.typography.labelSmall,
