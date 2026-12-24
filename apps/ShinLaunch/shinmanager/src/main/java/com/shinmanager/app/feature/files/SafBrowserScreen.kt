@@ -59,6 +59,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     val preferences = remember(context) { context.getSharedPreferences("shinmanager_saf", 0) }
     val bookmarkUris = remember(context) { mutableStateListOf<Uri>().apply { addAll(preferences.getStringSet("bookmarks", emptySet()).orEmpty().map(Uri::parse)) } }
     var showBookmarks by remember { mutableStateOf(false) }
+    var showDualPane by remember { mutableStateOf(false) }
     var treeUri by remember { mutableStateOf(preferences.getString("tree_uri", null)?.let(Uri::parse)) }
     val path = remember(treeUri) {
         mutableStateListOf<Uri>().apply {
@@ -202,6 +203,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 }
             }, enabled = currentUri != null && currentUri !in bookmarkUris) { Text("Bookmark") }
             TextButton(onClick = { showBookmarks = true }, enabled = bookmarkUris.isNotEmpty()) { Text("Tersimpan (${bookmarkUris.size})") }
+            TextButton(onClick = { showDualPane = true }) { Text("Dual-pane") }
             TextButton(onClick = onUseAdvancedManager) { Text("Mode lanjutan") }
         }
         if (treeUri != null) {
@@ -318,6 +320,8 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             confirmButton = { TextButton(onClick = { showBookmarks = false }) { Text("Tutup") } },
         )
     }
+
+    if (showDualPane) SafDualPaneDialog(repository = repository, onDismiss = { showDualPane = false })
 
     hexUri?.let { uri ->
         SafHexViewerDialog(
