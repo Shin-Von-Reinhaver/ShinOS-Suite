@@ -62,7 +62,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     var treeUri by remember { mutableStateOf(preferences.getString("tree_uri", null)?.let(Uri::parse)) }
     val path = remember(treeUri) {
         mutableStateListOf<Uri>().apply {
-            val storedTabs = preferences.getString("tabs", null)?.split("\\n").orEmpty()
+            val storedTabs = preferences.getString("tabs", null)?.split("\n").orEmpty()
             val savedIndex = preferences.getInt("active_tab", 0).coerceIn(0, (storedTabs.size - 1).coerceAtLeast(0))
             val savedPath = storedTabs.getOrNull(savedIndex)?.split("\\t")?.filter(String::isNotBlank)?.map(Uri::parse).orEmpty()
             if (savedPath.firstOrNull() == treeUri) addAll(savedPath) else treeUri?.let(::add)
