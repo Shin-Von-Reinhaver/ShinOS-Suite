@@ -54,6 +54,9 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("Pilih folder untuk panel kiri dan kanan.") }
     var confirmMove by remember { mutableStateOf(false) }
+    var moveFromLeft by remember { mutableStateOf(true) }
+    var leftRefresh by remember { mutableStateOf(0) }
+    var rightRefresh by remember { mutableStateOf(0) }
 
     val leftPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -72,7 +75,7 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
         }
     }
 
-    LaunchedEffect(leftRoot, leftPath) {
+    LaunchedEffect(leftRoot, leftPath, leftRefresh) {
         val root = leftRoot
         val folder = leftPath.lastOrNull()
         leftEntries = if (root != null && folder != null) {
@@ -82,7 +85,7 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
             }
         } else emptyList()
     }
-    LaunchedEffect(rightRoot, rightPath) {
+    LaunchedEffect(rightRoot, rightPath, rightRefresh) {
         val root = rightRoot
         val folder = rightPath.lastOrNull()
         rightEntries = if (root != null && folder != null) {
@@ -114,9 +117,8 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
             }
             busy = false
             if (fromLeft) leftSelected = null else rightSelected = null
-            // Force both directory listings to refresh after a transfer.
-            leftPath = leftPath.toList()
-            rightPath = rightPath.toList()
+            leftRefresh++
+            rightRefresh++
         }
     }
 
@@ -151,8 +153,8 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
                     OutlinedButton(onClick = { transfer(false, false) }, enabled = !busy && rightSelected != null && leftRoot != null) { Text("Kanan → Kiri") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    TextButton(onClick = { confirmMove = true }, enabled = !busy && leftSelected != null && rightRoot != null) { Text("Pindah kiri → kanan") }
-                    TextButton(onClick = { confirmMove = true }, enabled = !busy && rightSelected != null && leftRoot != null) { Text("Pindah kanan → kiri") }
+                    TextButton(onClick = { moveFromLeft = true; confirmMove = true }, enabled = !busy && leftSelected != null && rightRoot != null) { Text("Pindah kiri → kanan") }
+                    TextButton(onClick = { moveFromLeft = false; confirmMove = true }, enabled = !busy && rightSelected != null && leftRoot != null) { Text("Pindah kanan → kiri") }
                 }
                 if (busy) Text("Memproses transfer…")
             }
@@ -167,8 +169,7 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     confirmMove = false
-                    // Prefer the side with a current selection; if both are selected, move left to right.
-                    transfer(true, leftSelected != null)
+                    transfer(true, moveFromLeft)
                 }) { Text("Pindahkan") }
             },
             dismissButton = { TextButton(onClick = { confirmMove = false }) { Text("Batal") } },
