@@ -108,7 +108,7 @@ private fun PercentTool() {
 private fun TextAnalysisTool() {
     var value by rememberSaveable { mutableStateOf("") }
     val words = remember(value) { Regex("\\S+").findAll(value).count() }
-    val lines = remember(value) { if (value.isEmpty()) 0 else value.count { it == '\\n' } + 1 }
+    val lines = remember(value) { if (value.isEmpty()) 0 else value.count { it == '\n' } + 1 }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Analisis teks", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(value, { value = it }, Modifier.fillMaxWidth().heightIn(min = 120.dp), label = { Text("Tempel atau ketik teks") })
