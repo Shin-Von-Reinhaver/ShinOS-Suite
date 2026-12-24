@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.Paste
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -130,7 +129,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                     Icon(Icons.Default.ContentCut, contentDescription = "Potong")
                 }
                 IconButton(onClick = { dialog = if (cutClipboard) "move" else "copy" }, enabled = clipboard != null && currentUri != null) {
-                    Icon(Icons.Default.Paste, contentDescription = "Tempel")
+                    Text("Tempel")
                 }
                 IconButton(onClick = { dialog = "rename"; name = entries.firstOrNull { it.uri == selected }?.name.orEmpty() }, enabled = selected != null) {
                     Icon(Icons.Default.DriveFileRenameOutline, contentDescription = "Ganti nama")
