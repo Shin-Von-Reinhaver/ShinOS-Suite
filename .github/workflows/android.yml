@@ -23,9 +23,10 @@ jobs:
       - name: Emulator UI smoke test
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 35
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: cd apps/ShinLaunch && bash scripts/ui_check.sh
       - name: Upload emulator screenshots and UI notes
