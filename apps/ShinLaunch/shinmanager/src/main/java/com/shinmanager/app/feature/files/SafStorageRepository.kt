@@ -224,14 +224,6 @@ class SafStorageRepository(private val context: Context) {
         }
     }
 
-    private fun safeZipSegments(rawName: String): List<String>? {
-        if (rawName.startsWith("/") || rawName.startsWith("\\") || rawName.contains('\\')) return null
-        val normalized = rawName.trimEnd('/')
-        if (normalized.isBlank()) return null
-        val segments = normalized.split('/')
-        if (segments.any { it.isBlank() || it == "." || it == ".." || it.contains(':') }) return null
-        return segments
-    }
     fun openInput(uri: Uri) = resolver.openInputStream(uri) ?: throw IOException("No input stream from provider")
     fun openOutput(uri: Uri) = resolver.openOutputStream(uri, "wt") ?: throw IOException("No output stream from provider")
 
@@ -305,4 +297,14 @@ class SafStorageRepository(private val context: Context) {
             name.isNotBlank() && name != "." && name != ".." && name.trim() == name &&
                 name.none { it == '/' || it == '\\' || it == '\u0000' }
     }
+}
+
+/** Validates ZIP entry paths before creating documents through SAF. */
+internal fun safeZipSegments(rawName: String): List<String>? {
+    if (rawName.startsWith("/") || rawName.startsWith("\\") || rawName.contains('\\')) return null
+    val normalized = rawName.trimEnd('/')
+    if (normalized.isBlank()) return null
+    val segments = normalized.split('/')
+    if (segments.any { it.isBlank() || it == "." || it == ".." || it.contains(':') }) return null
+    return segments
 }
