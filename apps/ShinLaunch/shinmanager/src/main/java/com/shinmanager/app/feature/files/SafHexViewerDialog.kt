@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,7 +48,7 @@ fun SafHexViewerDialog(
                     while (output.size() <= maxBytes) {
                         val remaining = maxBytes + 1 - output.size()
                         val count = input.read(buffer, 0, minOf(buffer.size, remaining))
-                        if (count < 0) break
+                        if (count <= 0) break
                         output.write(buffer, 0, count)
                     }
                     output.toByteArray()
