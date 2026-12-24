@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "ShinLaunch"
-include(":app")
+include(":app", ":shinmanager")

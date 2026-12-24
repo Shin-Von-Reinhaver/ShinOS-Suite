@@ -1,0 +1,56 @@
+package com.shinmanager.app.feature.files
+
+import android.graphics.Bitmap
+import com.shinmanager.app.feature.files.domain.SaveProblem
+import com.shinmanager.app.feature.files.domain.TextDocument
+import com.shinmanager.app.feature.files.domain.TextProblem
+import java.io.File
+
+enum class ViewerKind { TEXT, HEX, IMAGE, PDF }
+
+/** Status penampil yang sedang terbuka. Disimpan di ViewModel agar selamat dari rotasi layar. */
+sealed interface ViewerState {
+    val file: File
+
+    data class Text(
+        override val file: File,
+        val loading: Boolean = true,
+        val doc: TextDocument? = null,
+        val text: String = "",
+        val problem: TextProblem? = null,
+        val problemSize: Long = 0,
+        val saving: Boolean = false,
+        val saved: Boolean = false,
+        val saveProblem: SaveProblem? = null,
+        val confirmDiscard: Boolean = false,
+    ) : ViewerState {
+        val dirty: Boolean get() = doc != null && text != doc.text
+    }
+
+    data class Hex(
+        override val file: File,
+        val offset: Long = 0,
+        val size: Long = 0,
+        val lines: List<String> = emptyList(),
+        val loading: Boolean = true,
+        val failed: Boolean = false,
+    ) : ViewerState
+
+    data class Image(
+        override val file: File,
+        val bitmap: Bitmap? = null,
+        val meta: ImageMeta? = null,
+        val loading: Boolean = true,
+        val failed: Boolean = false,
+    ) : ViewerState
+}
+
+/** Satu halaman PDF dirender per waktu agar memori tetap kecil. */
+data class PdfViewer(
+    override val file: File,
+    val page: Int = 0,
+    val pageCount: Int = 0,
+    val bitmap: Bitmap? = null,
+    val loading: Boolean = true,
+    val failed: Boolean = false,
+) : ViewerState

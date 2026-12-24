@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt.android)
 }
 
 // Client ID Google (bukan rahasia) dibaca dari env / secrets.properties / gradle.properties. Kosong = login Google nonaktif.
@@ -20,7 +22,7 @@ fun secret(name: String): String =
 
 android {
     namespace = "id.shinlaunch"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "id.shinlaunch"
@@ -52,6 +54,9 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(project(":shinmanager"))
     implementation("androidx.documentfile:documentfile:1.0.1")
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

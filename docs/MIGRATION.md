@@ -21,3 +21,8 @@ ToolsWeb's MIT license is retained beside the selected modules. Unverified profi
 ## Validation
 
 CI is configured to run unit tests and debug APK builds for both applications. The migration is not considered verified until the workflow passes. Physical-device checks remain necessary for keyboard IME behavior, launcher replacement, widgets, services, and Android-version-specific permissions.
+
+
+## ShinManager
+
+The private `ShinManager` project is being incorporated as an Android library module under `apps/ShinLaunch/shinmanager/`, so its screens and file-domain tools are packaged into the same ShinOS application rather than shipped as a second APK. Keep the upstream `ShinManager` repository intact; sync future changes through reviewed imports. Integration is not considered complete until the app and module unit tests/build pass in CI and the workspace is checked on a physical Android device.
