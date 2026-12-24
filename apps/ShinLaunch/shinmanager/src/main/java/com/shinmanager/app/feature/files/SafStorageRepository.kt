@@ -225,7 +225,7 @@ class SafStorageRepository(private val context: Context) {
     }
 
     private fun safeZipSegments(rawName: String): List<String>? {
-        if (rawName.startsWith("/") || rawName.startsWith("\\\\") || rawName.contains('\\\\')) return null
+        if (rawName.startsWith("/") || rawName.startsWith("\\") || rawName.contains('\\')) return null
         val normalized = rawName.trimEnd('/')
         if (normalized.isBlank()) return null
         val segments = normalized.split('/')
