@@ -28,6 +28,8 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
+          # Hosted Linux runners may expose no KVM; allow the emulator's TCG fallback.
+          env: ANDROID_I_WANT_MY_TCG: "yes"
           script: cd apps/ShinLaunch && bash scripts/ui_check.sh
       - name: Upload emulator screenshots and UI notes
         if: always()
