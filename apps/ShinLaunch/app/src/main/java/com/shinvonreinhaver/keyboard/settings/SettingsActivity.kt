@@ -115,8 +115,8 @@ class SettingsActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dpi(20f), dpi(8f), dpi(20f), dpi(40f))
         }
-        val maxW = dpi(640f)
-        outer.addView(root, LinearLayout.LayoutParams(maxW, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.gravity = Gravity.CENTER_HORIZONTAL })
+        // Lebar mengikuti viewport agar tidak terpotong pada ponsel kecil.
+        outer.addView(root, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         scroll.addView(outer, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(scroll)
         build()
