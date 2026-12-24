@@ -26,21 +26,36 @@ jobs:
           name: shinos-unified-debug-apk
           path: apps/ShinLaunch/app/build/outputs/apk/debug/*.apk
       - name: Emulator UI smoke test
-        timeout-minutes: 30
-        uses: reactivecircus/android-emulator-runner@v2
-
-        with:
-          # API 33 boots more reliably on hosted runners without KVM (TCG emulation).
-          api-level: 33
-          emulator-boot-timeout: 900
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          disable-animations: true
-          script: cd apps/ShinLaunch && bash scripts/ui_check.sh
-        env:
-          # Hosted Linux runners may expose no KVM; allow the emulator's TCG fallback.
-          ANDROID_I_WANT_MY_TCG: "yes"
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'system-images;android-33;default;x86_64'
+          echo no | avdmanager create avd --force -n shinos-ci --package 'system-images;android-33;default;x86_64' --device 'pixel_2'
+          # Hosted runners have limited free disk space; cap userdata instead of
+          # accepting the emulator image's 7+ GiB default partition.
+          printf '\ndisk.dataPartition.size=2048M\nhw.cpu.ncore=2\n' >> "$HOME/.android/avd/shinos-ci.avd/config.ini"
+          emulator -port 5554 -avd shinos-ci -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off &
+          EMULATOR_PID=$!
+          cleanup() {
+            adb -s emulator-5554 emu kill >/dev/null 2>&1 || true
+            kill "$EMULATOR_PID" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          adb wait-for-device
+          booted=0
+          for attempt in $(seq 1 300); do
+            if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+              booted=1
+              break
+            fi
+            sleep 2
+          done
+          [ "$booted" = "1" ] || { adb devices -l; exit 1; }
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          cd apps/ShinLaunch
+          bash scripts/ui_check.sh
       - name: Upload emulator screenshots and UI notes
         if: always()
         uses: actions/upload-artifact@v4
