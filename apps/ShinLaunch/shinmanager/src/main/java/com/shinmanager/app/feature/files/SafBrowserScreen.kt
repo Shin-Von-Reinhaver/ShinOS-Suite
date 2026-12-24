@@ -66,6 +66,8 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     var dialog by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
     var refresh by remember { mutableStateOf(0) }
+    var editingUri by remember { mutableStateOf<Uri?>(null) }
+    var editingName by remember { mutableStateOf("") }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -150,6 +152,15 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                     },
                     enabled = entries.any { it.uri == selected && !it.isDirectory },
                 ) { Text("Buka") }
+                IconButton(
+                    onClick = {
+                        entries.firstOrNull { it.uri == selected }?.let {
+                            editingUri = it.uri
+                            editingName = it.name
+                        }
+                    },
+                    enabled = entries.any { it.uri == selected && isEditableText(it) && it.size <= 2L * 1024 * 1024 },
+                ) { Text("Edit teks") }
                 IconButton(onClick = { dialog = "rename"; name = entries.firstOrNull { it.uri == selected }?.name.orEmpty() }, enabled = selected != null) {
                     Icon(Icons.Default.DriveFileRenameOutline, contentDescription = "Ganti nama")
                 }
@@ -184,6 +195,19 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
         }
     }
 
+    editingUri?.let { uri ->
+        SafTextEditorDialog(
+            uri = uri,
+            displayName = editingName,
+            repository = repository,
+            onDismiss = { editingUri = null },
+            onSaved = {
+                editingUri = null
+                message = "File berhasil disimpan."
+                refresh++
+            },
+        )
+    }
     dialog?.let { action ->
         AlertDialog(
             onDismissRequest = { dialog = null },
@@ -233,4 +257,13 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             dismissButton = { TextButton(onClick = { dialog = null }) { Text("Batal") } },
         )
     }
+}
+
+private fun isEditableText(entry: SafEntry): Boolean {
+    if (entry.mimeType?.startsWith("text/") == true) return true
+    val extension = entry.name.substringAfterLast(".", "").lowercase()
+    return extension in setOf(
+        "txt", "md", "json", "xml", "html", "htm", "css", "js", "ts", "kt", "kts",
+        "java", "gradle", "properties", "yaml", "yml", "csv", "log", "sh", "py", "toml", "ini",
+    )
 }
