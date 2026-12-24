@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.PushPin
@@ -60,9 +61,11 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
     LaunchedEffect(Unit) { vm.refreshPanel() }
     val ids = PanelCards.visibleOrdered(cards)
     var showShinTools by remember { mutableStateOf(false) }
+    var showFileManager by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
         if (showShinTools) ShinToolsHub { showShinTools = false }
+        if (showFileManager) ShinFileManagerScreen { showFileManager = false }
         // Peredam wallpaper agar teks dan kartu tetap terbaca (seperti feed di launcher produktivitas).
         Box(
             Modifier.fillMaxSize().background(
@@ -78,6 +81,26 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
         ) {
             item { PanelHero(vm, host, now, showGreeting = CardId.GREETING in ids) }
             item { SearchPill("Cari aplikasi, kontak, atau web", Modifier.fillMaxWidth()) { vm.openSearch() } }
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clickable { showFileManager = true },
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                    tonalElevation = 2.dp,
+                ) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("ShinFile Manager", style = MaterialTheme.typography.titleMedium)
+                            Text("Jelajahi folder pilihan tanpa izin penyimpanan penuh", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text("Buka", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth().clickable { showShinTools = true },
