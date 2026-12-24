@@ -61,6 +61,9 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     var showBookmarks by remember { mutableStateOf(false) }
     var treeUri by remember { mutableStateOf(preferences.getString("tree_uri", null)?.let(Uri::parse)) }
     val path = remember(treeUri) { mutableStateListOf<Uri>().apply { treeUri?.let(::add) } }
+    val tabs = remember(treeUri) { mutableStateListOf<List<Uri>>().apply { treeUri?.let { add(listOf(it)) } } }
+    var activeTab by remember(treeUri) { mutableStateOf(0) }
+    fun syncActiveTab() { if (tabs.isNotEmpty()) tabs[activeTab] = path.toList() }
     var entries by remember { mutableStateOf<List<SafEntry>>(emptyList()) }
     var selected by remember { mutableStateOf<Uri?>(null) }
     var clipboard by remember { mutableStateOf<Uri?>(null) }
@@ -82,6 +85,9 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             preferences.edit().putString("tree_uri", uri.toString()).putStringSet("bookmarks", emptySet()).apply()
             path.clear()
             path.add(uri)
+            tabs.clear()
+            tabs.add(listOf(uri))
+            activeTab = 0
             selected = null
             message = "Folder berhasil dihubungkan."
         }
@@ -113,7 +119,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     Column(modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             IconButton(onClick = {
-                if (path.size > 1) { path.removeAt(path.lastIndex); selected = null }
+                if (path.size > 1) { path.removeAt(path.lastIndex); selected = null; syncActiveTab(); refresh++ }
             }, enabled = path.size > 1) { Icon(Icons.Default.ArrowBack, contentDescription = "Kembali") }
             Column(Modifier.weight(1f)) {
                 Text("ShinManager • SAF", style = MaterialTheme.typography.titleLarge)
@@ -121,6 +127,35 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             }
             IconButton(onClick = { dialog = "create"; name = "" }, enabled = treeUri != null) {
                 Icon(Icons.Default.CreateNewFolder, contentDescription = "Buat folder")
+            }
+        }
+        if (tabs.isNotEmpty()) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                tabs.forEachIndexed { index, tabPath ->
+                    TextButton(onClick = {
+                        activeTab = index
+                        path.clear()
+                        path.addAll(tabPath)
+                        selected = null
+                        refresh++
+                    }) { Text(if (index == activeTab) "● Tab ${index + 1}" else "Tab ${index + 1}") }
+                }
+                TextButton(onClick = {
+                    tabs.add(path.toList())
+                    activeTab = tabs.lastIndex
+                    selected = null
+                    refresh++
+                }, enabled = tabs.size < 8) { Text("+ Tab") }
+                TextButton(onClick = {
+                    if (tabs.size > 1) {
+                        tabs.removeAt(activeTab)
+                        activeTab = (activeTab - 1).coerceAtLeast(0)
+                        path.clear()
+                        path.addAll(tabs[activeTab])
+                        selected = null
+                        refresh++
+                    }
+                }, enabled = tabs.size > 1) { Text("Tutup tab") }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -196,7 +231,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 items(entries, key = { it.uri.toString() }) { entry ->
                     val isSelected = selected == entry.uri
                     Card(modifier = Modifier.fillMaxWidth().clickable {
-                        if (entry.isDirectory) { path.add(entry.uri); selected = null }
+                        if (entry.isDirectory) { path.add(entry.uri); selected = null; syncActiveTab(); refresh++ }
                         else selected = if (isSelected) null else entry.uri
                     }) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
