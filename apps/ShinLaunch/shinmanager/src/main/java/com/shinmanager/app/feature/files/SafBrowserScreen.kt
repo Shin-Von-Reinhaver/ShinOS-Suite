@@ -260,6 +260,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                                 path.clear()
                                 treeUri?.let(path::add)
                                 if (bookmark != treeUri) path.add(bookmark)
+                                syncActiveTab()
                                 selected = null
                                 showBookmarks = false
                                 refresh++
