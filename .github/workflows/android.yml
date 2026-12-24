@@ -21,6 +21,10 @@ jobs:
       - name: Test and build unified ShinOS APK
         working-directory: apps/ShinLaunch
         run: ./gradlew :app:testDebugUnitTest :shinmanager:testDebugUnitTest :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shinos-unified-debug-apk
+          path: apps/ShinLaunch/app/build/outputs/apk/debug/*.apk
       - name: Emulator UI smoke test
         timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
@@ -43,7 +47,3 @@ jobs:
           name: shinos-ui-smoke-evidence
           path: /tmp/shots/**
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shinos-unified-debug-apk
-          path: apps/ShinLaunch/app/build/outputs/apk/debug/*.apk
