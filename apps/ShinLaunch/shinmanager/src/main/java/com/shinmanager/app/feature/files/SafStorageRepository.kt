@@ -1,0 +1,185 @@
+package com.shinmanager.app.feature.files
+
+import android.content.Context
+import android.net.Uri
+import androidx.documentfile.provider.DocumentFile
+import java.io.IOException
+
+/** SAF backend: uses persisted document URIs, never assumes a URI is a filesystem path. */
+data class SafEntry(
+    val uri: Uri, val name: String, val isDirectory: Boolean,
+    val mimeType: String?, val size: Long, val lastModified: Long,
+)
+
+sealed interface SafResult<out T> {
+    data class Success<T>(val value: T) : SafResult<T>
+    data class Failure(val reason: SafFailure, val cause: Throwable? = null) : SafResult<Nothing>
+}
+
+enum class SafFailure {
+    ACCESS_REVOKED, NOT_FOUND, NOT_DIRECTORY, INVALID_NAME, ALREADY_EXISTS,
+    UNSUPPORTED_OPERATION, IO_ERROR
+}
+
+class SafStorageRepository(private val context: Context) {
+    private val resolver get() = context.contentResolver
+
+    fun list(treeUri: Uri, directoryUri: Uri = treeUri, showHidden: Boolean = false): SafResult<List<SafEntry>> {
+        val directory = resolve(treeUri, directoryUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        if (!directory.isDirectory) return SafResult.Failure(SafFailure.NOT_DIRECTORY)
+        return try {
+            val entries = directory.listFiles()
+                .filter { showHidden || !it.name.orEmpty().startsWith(".") }
+                .map { doc -> SafEntry(doc.uri, doc.name.orEmpty(), doc.isDirectory, doc.type,
+                    if (doc.isDirectory) 0L else doc.length().coerceAtLeast(0L), doc.lastModified().coerceAtLeast(0L)) }
+                .sortedWith(compareByDescending<SafEntry> { it.isDirectory }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+            SafResult.Success(entries)
+        } catch (error: SecurityException) {
+            SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+        } catch (error: Exception) {
+            SafResult.Failure(SafFailure.IO_ERROR, error)
+        }
+    }
+
+    fun createDirectory(treeUri: Uri, parentUri: Uri, name: String) =
+        create(treeUri, parentUri, name, true, null)
+
+    fun createFile(treeUri: Uri, parentUri: Uri, name: String, mimeType: String) =
+        create(treeUri, parentUri, name, false, mimeType)
+
+    private fun create(treeUri: Uri, parentUri: Uri, name: String, directory: Boolean, mimeType: String?): SafResult<Uri> {
+        if (!isValidName(name)) return SafResult.Failure(SafFailure.INVALID_NAME)
+        val parent = resolve(treeUri, parentUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        if (!parent.isDirectory) return SafResult.Failure(SafFailure.NOT_DIRECTORY)
+        if (parent.findFile(name) != null) return SafResult.Failure(SafFailure.ALREADY_EXISTS)
+        return try {
+            val created = if (directory) parent.createDirectory(name) else parent.createFile(mimeType!!, name)
+            if (created == null) SafResult.Failure(SafFailure.IO_ERROR) else SafResult.Success(created.uri)
+        } catch (error: SecurityException) {
+            SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+        } catch (error: Exception) {
+            SafResult.Failure(SafFailure.IO_ERROR, error)
+        }
+    }
+
+    fun rename(treeUri: Uri, documentUri: Uri, newName: String): SafResult<Uri> {
+        if (!isValidName(newName)) return SafResult.Failure(SafFailure.INVALID_NAME)
+        val document = resolve(treeUri, documentUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        return try {
+            if (document.name == newName) return SafResult.Success(document.uri)
+            if (document.parentFile?.findFile(newName) != null) return SafResult.Failure(SafFailure.ALREADY_EXISTS)
+            if (!document.renameTo(newName)) SafResult.Failure(SafFailure.IO_ERROR)
+            else SafResult.Success(document.uri)
+        } catch (error: SecurityException) {
+            SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+        } catch (error: Exception) {
+            SafResult.Failure(SafFailure.IO_ERROR, error)
+        }
+    }
+
+    fun delete(treeUri: Uri, documentUri: Uri): SafResult<Boolean> {
+        if (documentUri == treeUri) return SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+        val document = resolve(treeUri, documentUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        return try {
+            if (document.delete()) SafResult.Success(true) else SafResult.Failure(SafFailure.IO_ERROR)
+        } catch (error: SecurityException) {
+            SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+        } catch (error: Exception) {
+            SafResult.Failure(SafFailure.IO_ERROR, error)
+        }
+    }
+
+    fun copy(treeUri: Uri, sourceUri: Uri, destinationUri: Uri, conflictRename: Boolean = true): SafResult<Uri> {
+        val source = resolve(treeUri, sourceUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        val destination = resolve(treeUri, destinationUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        if (!destination.isDirectory) return SafResult.Failure(SafFailure.NOT_DIRECTORY)
+        if (sourceUri == destinationUri || isDescendant(destination, source)) {
+            return SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+        }
+        return try {
+            val name = availableName(destination, source.name.orEmpty(), conflictRename)
+                ?: return SafResult.Failure(SafFailure.ALREADY_EXISTS)
+            SafResult.Success(copyDocument(source, destination, name).uri)
+        } catch (error: SecurityException) {
+            SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+        } catch (error: Exception) {
+            SafResult.Failure(SafFailure.IO_ERROR, error)
+        }
+    }
+
+    /** Copy first, then delete. If deletion fails, the source is retained to prevent data loss. */
+    fun move(treeUri: Uri, sourceUri: Uri, destinationUri: Uri, conflictRename: Boolean = true): SafResult<Uri> {
+        val copied = when (val result = copy(treeUri, sourceUri, destinationUri, conflictRename)) {
+            is SafResult.Success -> result.value
+            is SafResult.Failure -> return result
+        }
+        return when (val removed = delete(treeUri, sourceUri)) {
+            is SafResult.Success -> SafResult.Success(copied)
+            is SafResult.Failure -> SafResult.Failure(removed.reason, removed.cause)
+        }
+    }
+
+    fun openInput(uri: Uri) = resolver.openInputStream(uri) ?: throw IOException("No input stream from provider")
+    fun openOutput(uri: Uri) = resolver.openOutputStream(uri, "wt") ?: throw IOException("No output stream from provider")
+
+    private fun resolve(treeUri: Uri, documentUri: Uri): DocumentFile? {
+        val tree = DocumentFile.fromTreeUri(context, treeUri)
+        if (documentUri == treeUri) return tree
+        return DocumentFile.fromSingleUri(context, documentUri)
+            ?: tree?.findFile(documentUri.lastPathSegment.orEmpty())
+    }
+
+    private fun copyDocument(source: DocumentFile, destination: DocumentFile, name: String): DocumentFile {
+        if (source.isDirectory) {
+            val target = destination.createDirectory(name) ?: throw IOException("Cannot create directory")
+            source.listFiles().forEach { child -> copyDocument(child, target, child.name.orEmpty()) }
+            return target
+        }
+        val target = destination.createFile(source.type ?: "application/octet-stream", name)
+            ?: throw IOException("Cannot create file")
+        try {
+            resolver.openInputStream(source.uri).use { input ->
+                if (input == null) throw IOException("Cannot read source")
+                resolver.openOutputStream(target.uri, "w").use { output ->
+                    if (output == null) throw IOException("Cannot write destination")
+                    input.copyTo(output)
+                }
+            }
+            return target
+        } catch (error: Exception) {
+            target.delete()
+            throw error
+        }
+    }
+
+    private fun availableName(parent: DocumentFile, requested: String, rename: Boolean): String? {
+        if (parent.findFile(requested) == null) return requested
+        if (!rename) return null
+        val dot = requested.lastIndexOf('.')
+        val stem = if (dot > 0) requested.substring(0, dot) else requested
+        val extension = if (dot > 0) requested.substring(dot) else ""
+        for (index in 1..9999) {
+            val candidate = "$stem ($index)$extension"
+            if (parent.findFile(candidate) == null) return candidate
+        }
+        return null
+    }
+
+    private fun isDescendant(candidate: DocumentFile, ancestor: DocumentFile): Boolean {
+        var current: DocumentFile? = candidate
+        repeat(128) {
+            if (current?.uri == ancestor.uri) return true
+            current = current?.parentFile
+            if (current == null) return false
+        }
+        return false
+    }
+
+    companion object {
+        /** A single display name only: reject separators, dot segments and surrounding whitespace. */
+        fun isValidName(name: String): Boolean =
+            name.isNotBlank() && name != "." && name != ".." && name.trim() == name &&
+                name.none { it == '/' || it == '\\' || it == '\u0000' }
+    }
+}
