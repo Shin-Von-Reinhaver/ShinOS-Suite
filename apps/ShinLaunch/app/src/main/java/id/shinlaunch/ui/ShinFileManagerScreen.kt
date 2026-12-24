@@ -51,6 +51,7 @@ private data class ShinClipboardEntry(
     val isDirectory: Boolean,
     val mimeType: String?,
     val sourcePath: List<String>,
+    val sourceTreeUri: Uri,
     val move: Boolean,
 )
 
@@ -228,7 +229,7 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                                                 pasting = true
                                                 val result = withContext(Dispatchers.IO) {
                                                     runCatching {
-                                                        val sourceFolder = resolveShinFolder(context, Uri.parse(treeUriText), pending.sourcePath)
+                                                        val sourceFolder = resolveShinFolder(context, pending.sourceTreeUri, pending.sourcePath)
                                                         val source = sourceFolder.findFile(pending.name) ?: error("File sumber tidak ditemukan.")
                                                         val destination = resolveShinFolder(context, Uri.parse(treeUriText), pathNames)
                                                         copyDocumentInto(context, source, destination, pending.name)
@@ -353,7 +354,7 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                                                     text = { Text("Salin") },
                                                     leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
                                                     onClick = {
-                                                        clipboardEntry = ShinClipboardEntry(entry.uri, entry.name, entry.isDirectory, entry.mimeType, pathNames, move = false)
+                                                        clipboardEntry = ShinClipboardEntry(entry.uri, entry.name, entry.isDirectory, entry.mimeType, pathNames, Uri.parse(treeUriText), move = false)
                                                         message = "${entry.name} siap disalin. Buka folder tujuan lalu tekan Tempel."
                                                         menuEntry = null
                                                     },
@@ -362,7 +363,7 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                                                     text = { Text("Pindahkan") },
                                                     leadingIcon = { Icon(Icons.Default.ContentCut, null) },
                                                     onClick = {
-                                                        clipboardEntry = ShinClipboardEntry(entry.uri, entry.name, entry.isDirectory, entry.mimeType, pathNames, move = true)
+                                                        clipboardEntry = ShinClipboardEntry(entry.uri, entry.name, entry.isDirectory, entry.mimeType, pathNames, Uri.parse(treeUriText), move = true)
                                                         message = "${entry.name} siap dipindahkan. Buka folder tujuan lalu tekan Tempel."
                                                         menuEntry = null
                                                     },
