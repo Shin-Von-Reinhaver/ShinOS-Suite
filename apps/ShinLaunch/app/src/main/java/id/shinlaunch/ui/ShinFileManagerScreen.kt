@@ -43,6 +43,7 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
     val context = LocalContext.current
     var treeUriText by rememberSaveable { mutableStateOf(context.getSharedPreferences("shinos_files", android.content.Context.MODE_PRIVATE).getString("tree_uri", "").orEmpty()) }
     var refreshToken by remember { mutableIntStateOf(0) }
+    var pathNames by remember { mutableStateOf<List<String>>(emptyList()) }
     var entries by remember { mutableStateOf<List<ShinFileEntry>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Pilih folder untuk mulai menjelajahi file.") }
@@ -57,12 +58,13 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                 )
             }
             treeUriText = uri.toString()
+            pathNames = emptyList()
             context.getSharedPreferences("shinos_files", android.content.Context.MODE_PRIVATE).edit().putString("tree_uri", treeUriText).apply()
             message = ""
         }
     }
 
-    LaunchedEffect(treeUriText, refreshToken) {
+    LaunchedEffect(treeUriText, pathNames, refreshToken) {
         if (treeUriText.isBlank()) {
             entries = emptyList()
             return@LaunchedEffect
@@ -72,7 +74,11 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
             runCatching {
                 val root = DocumentFile.fromTreeUri(context, Uri.parse(treeUriText))
                     ?: error("Folder tidak dapat dibuka.")
-                root.listFiles().map { file ->
+                val currentFolder = pathNames.fold(root) { folder, segment ->
+                    folder.findFile(segment)?.takeIf { it.isDirectory }
+                        ?: error("Subfolder tidak ditemukan: $segment")
+                }
+                currentFolder.listFiles().map { file ->
                     ShinFileEntry(
                         uri = file.uri,
                         name = file.name ?: "Tanpa nama",
@@ -109,9 +115,11 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("ShinFile Manager") },
+                title = { Text(pathNames.lastOrNull() ?: "ShinFile Manager", maxLines = 1) },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
+                    IconButton(onClick = {
+                        if (pathNames.isNotEmpty()) pathNames = pathNames.dropLast(1) else onClose()
+                    }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
                     }
                 },
@@ -209,7 +217,8 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                                     runCatching { context.startActivity(intent) }
                                         .onFailure { message = "Tidak ada aplikasi yang dapat membuka file ini." }
                                 } else {
-                                    message = "Navigasi subfolder akan ditambahkan pada tahap berikutnya."
+                                    pathNames = pathNames + entry.name
+                                    query = ""
                                 }
                             },
                         )
