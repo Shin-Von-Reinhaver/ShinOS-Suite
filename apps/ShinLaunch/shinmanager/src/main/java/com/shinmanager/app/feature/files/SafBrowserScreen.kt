@@ -103,6 +103,8 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     var refresh by remember { mutableStateOf(0) }
     var editingUri by remember { mutableStateOf<Uri?>(null) }
     var editingName by remember { mutableStateOf("") }
+    var hexUri by remember { mutableStateOf<Uri?>(null) }
+    var hexName by remember { mutableStateOf("") }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -241,6 +243,12 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                     },
                     enabled = entries.any { it.uri == selected && isEditableText(it) && it.size <= 2L * 1024 * 1024 },
                 ) { Text("Edit teks") }
+                IconButton(onClick = {
+                    entries.firstOrNull { it.uri == selected && !it.isDirectory }?.let {
+                        hexUri = it.uri
+                        hexName = it.name
+                    }
+                }, enabled = entries.any { it.uri == selected && !it.isDirectory }) { Text("Hex") }
                 IconButton(onClick = { dialog = "zip" }, enabled = selected != null) { Text("ZIP") }
                 IconButton(
                     onClick = { dialog = "unzip" },
@@ -308,6 +316,15 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 }
             },
             confirmButton = { TextButton(onClick = { showBookmarks = false }) { Text("Tutup") } },
+        )
+    }
+
+    hexUri?.let { uri ->
+        SafHexViewerDialog(
+            uri = uri,
+            displayName = hexName,
+            repository = repository,
+            onDismiss = { hexUri = null },
         )
     }
 
