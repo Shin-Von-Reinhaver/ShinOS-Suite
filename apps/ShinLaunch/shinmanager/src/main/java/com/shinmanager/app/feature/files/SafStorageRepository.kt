@@ -123,6 +123,45 @@ class SafStorageRepository(private val context: Context) {
         }
     }
 
+    /** Copy a document between two independently granted SAF trees. */
+    fun copyBetween(
+        sourceTreeUri: Uri, sourceUri: Uri,
+        destinationTreeUri: Uri, destinationUri: Uri,
+        conflictRename: Boolean = true,
+    ): SafResult<Uri> {
+        val source = resolve(sourceTreeUri, sourceUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        val destination = resolve(destinationTreeUri, destinationUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        if (!destination.isDirectory) return SafResult.Failure(SafFailure.NOT_DIRECTORY)
+        if (sourceUri == destinationUri || isDescendant(destination, source)) {
+            return SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+        }
+        return try {
+            val name = availableName(destination, source.name.orEmpty(), conflictRename)
+                ?: return SafResult.Failure(SafFailure.ALREADY_EXISTS)
+            SafResult.Success(copyDocument(source, destination, name).uri)
+        } catch (error: SecurityException) {
+            SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+        } catch (error: Exception) {
+            SafResult.Failure(SafFailure.IO_ERROR, error)
+        }
+    }
+
+    /** Cross-tree move is copy-then-delete; source is retained if deletion fails. */
+    fun moveBetween(
+        sourceTreeUri: Uri, sourceUri: Uri,
+        destinationTreeUri: Uri, destinationUri: Uri,
+        conflictRename: Boolean = true,
+    ): SafResult<Uri> {
+        val copied = when (val result = copyBetween(sourceTreeUri, sourceUri, destinationTreeUri, destinationUri, conflictRename)) {
+            is SafResult.Success -> result.value
+            is SafResult.Failure -> return result
+        }
+        return when (val removed = delete(sourceTreeUri, sourceUri)) {
+            is SafResult.Success -> SafResult.Success(copied)
+            is SafResult.Failure -> SafResult.Failure(removed.reason, removed.cause)
+        }
+    }
+
     fun createZip(treeUri: Uri, sourceUri: Uri, parentUri: Uri): SafResult<Uri> {
         val source = resolve(treeUri, sourceUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
         val parent = resolve(treeUri, parentUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
