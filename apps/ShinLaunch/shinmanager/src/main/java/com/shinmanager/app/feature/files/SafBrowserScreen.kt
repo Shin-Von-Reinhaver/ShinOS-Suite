@@ -217,7 +217,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 IconButton(onClick = { clipboard = selected; clipboardUris = if (multiSelected.isNotEmpty()) multiSelected.toList() else listOfNotNull(selected); cutClipboard = true; message = "Dipilih ${clipboardUris.size} item untuk dipindahkan." }, enabled = selected != null || multiSelected.isNotEmpty()) {
                     Icon(Icons.Default.ContentCut, contentDescription = "Potong")
                 }
-                IconButton(onClick = { dialog = if (cutClipboard) "move" else "copy" }, enabled = clipboardUris.isNotEmpty() && currentUri != null) {
+                IconButton(onClick = { dialog = if (clipboardUris.size > 1) { if (cutClipboard) "batchMove" else "batchCopy" } else if (cutClipboard) "move" else "copy" }, enabled = clipboardUris.isNotEmpty() && currentUri != null) {
                     Text("Tempel")
                 }
                 IconButton(
@@ -392,7 +392,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                                 "batchCopy", "batchMove" -> {
                                     var completed = 0
                                     var failed = false
-                                    multiSelected.toList().forEach { uri ->
+                                    clipboardUris.toList().forEach { uri ->
                                         val itemResult = if (action == "batchCopy") repository.copy(root, uri, current) else repository.move(root, uri, current)
                                         if (itemResult is SafResult.Success) completed++ else failed = true
                                     }
@@ -411,7 +411,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                         message = when (result) {
                             is SafResult.Success -> {
                                 if (action == "copy" || action == "move") { clipboard = null; clipboardUris = emptyList(); cutClipboard = false }
-                                if (action == "batchCopy" || action == "batchMove" || action == "batchDelete") { multiSelected.clear(); selected = null }
+                                if (action == "batchCopy" || action == "batchMove" || action == "batchDelete") { multiSelected.clear(); clipboardUris = emptyList(); selected = null }
                                 if (action == "delete" || action == "rename") selected = null
                                 "Berhasil."
                             }
