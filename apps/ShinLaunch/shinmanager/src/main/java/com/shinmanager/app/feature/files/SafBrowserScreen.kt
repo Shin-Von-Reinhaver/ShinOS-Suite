@@ -131,6 +131,25 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 IconButton(onClick = { dialog = if (cutClipboard) "move" else "copy" }, enabled = clipboard != null && currentUri != null) {
                     Text("Tempel")
                 }
+                IconButton(
+                    onClick = {
+                        val entry = entries.firstOrNull { it.uri == selected }
+                        if (entry != null && !entry.isDirectory) {
+                            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(entry.uri, entry.mimeType ?: "*/*")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            try {
+                                context.startActivity(Intent.createChooser(viewIntent, "Buka dengan"))
+                            } catch (_: android.content.ActivityNotFoundException) {
+                                message = "Tidak ada aplikasi yang dapat membuka file ini."
+                            } catch (_: SecurityException) {
+                                message = "Akses file ditolak oleh penyedia dokumen."
+                            }
+                        }
+                    },
+                    enabled = entries.any { it.uri == selected && !it.isDirectory },
+                ) { Text("Buka") }
                 IconButton(onClick = { dialog = "rename"; name = entries.firstOrNull { it.uri == selected }?.name.orEmpty() }, enabled = selected != null) {
                     Icon(Icons.Default.DriveFileRenameOutline, contentDescription = "Ganti nama")
                 }
