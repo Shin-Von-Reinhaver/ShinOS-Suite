@@ -167,13 +167,16 @@ class SafStorageRepository(private val context: Context) {
     }
 
     private fun isDescendant(candidate: DocumentFile, ancestor: DocumentFile): Boolean {
-        var current: DocumentFile? = candidate
-        repeat(128) {
-            if (current?.uri == ancestor.uri) return true
-            current = current?.parentFile
-            if (current == null) return false
+        // SAF providers do not consistently expose parentFile for child document URIs.
+        // Walk the selected tree instead of relying on filesystem-style parent paths.
+        fun contains(folder: DocumentFile, target: Uri, depth: Int): Boolean {
+            if (depth > 128) return false
+            return folder.listFiles().any { child ->
+                child.uri == target || (child.isDirectory && contains(child, target, depth + 1))
+            }
         }
-        return false
+        return candidate.uri == ancestor.uri ||
+            (ancestor.isDirectory && contains(ancestor, candidate.uri, 0))
     }
 
     companion object {
