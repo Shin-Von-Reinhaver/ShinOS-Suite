@@ -403,17 +403,31 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                                 "move" -> clipboardUris.firstOrNull()?.let { repository.move(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
                                 "batchCopy", "batchMove" -> {
                                     var completed = 0
-                                    var failed = false
+                                    val failedNames = mutableListOf<String>()
                                     clipboardUris.toList().forEach { uri ->
                                         val itemResult = if (action == "batchCopy") repository.copy(root, uri, current) else repository.move(root, uri, current)
-                                        if (itemResult is SafResult.Success) completed++ else failed = true
+                                        if (itemResult is SafResult.Success) completed++
+                                        else failedNames += entries.firstOrNull { it.uri == uri }?.name ?: uri.lastPathSegment.orEmpty()
                                     }
-                                    if (failed) SafResult.Failure(SafFailure.IO_ERROR) else SafResult.Success(completed)
+                                    SafResult.Success(
+                                        "Selesai: ${completed} berhasil, ${failedNames.size} gagal" +
+                                            if (failedNames.isEmpty()) "." else ". Gagal: ${failedNames.take(5).joinToString(", ")}" +
+                                                if (failedNames.size > 5) " dan ${failedNames.size - 5} lainnya." else "."
+                                    )
                                 }
                                 "batchDelete" -> {
-                                    var failed = false
-                                    multiSelected.toList().forEach { uri -> if (repository.delete(root, uri) is SafResult.Failure) failed = true }
-                                    if (failed) SafResult.Failure(SafFailure.IO_ERROR) else SafResult.Success(multiSelected.size)
+                                    val selectedUris = multiSelected.toList()
+                                    var completed = 0
+                                    val failedNames = mutableListOf<String>()
+                                    selectedUris.forEach { uri ->
+                                        if (repository.delete(root, uri) is SafResult.Success) completed++
+                                        else failedNames += entries.firstOrNull { it.uri == uri }?.name ?: uri.lastPathSegment.orEmpty()
+                                    }
+                                    SafResult.Success(
+                                        "Selesai: ${completed} berhasil, ${failedNames.size} gagal" +
+                                            if (failedNames.isEmpty()) "." else ". Gagal: ${failedNames.take(5).joinToString(", ")}" +
+                                                if (failedNames.size > 5) " dan ${failedNames.size - 5} lainnya." else "."
+                                    )
                                 }
                                 "zip" -> target?.let { repository.createZip(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
                                 "unzip" -> target?.let { repository.extractZip(root, it, current) } ?: SafResult.Failure(SafFailure.NOT_FOUND)
@@ -425,7 +439,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                                 if (action == "copy" || action == "move") { clipboard = null; clipboardUris = emptyList(); cutClipboard = false }
                                 if (action == "batchCopy" || action == "batchMove" || action == "batchDelete") { multiSelected.clear(); clipboardUris = emptyList(); selected = null }
                                 if (action == "delete" || action == "rename") selected = null
-                                "Berhasil."
+                                if (action == "batchCopy" || action == "batchMove" || action == "batchDelete") result.value.toString() else "Berhasil."
                             }
                             is SafResult.Failure -> "Gagal: ${result.reason}"
                         }
