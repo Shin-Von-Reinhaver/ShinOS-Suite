@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +29,7 @@ fun SafZipBrowserDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${entries.size} entri • hanya dibaca, tidak diekstrak", style = MaterialTheme.typography.bodySmall)
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(entries, key = { "${it.name}:${it.isDirectory}" }) { entry ->
+                    itemsIndexed(entries, key = { index, entry -> "$index:${entry.name}" }) { _, entry ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text((if (entry.isDirectory) "📁 " else "📄 ") + entry.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             if (!entry.isDirectory) {
