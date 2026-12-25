@@ -110,12 +110,22 @@ fun FilesScreen(
     viewModel: FilesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var useSafBrowser by remember { mutableStateOf(true) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshAccess() }
 
-    if (state.hasAccess) {
-        FilesContent(state = state, vm = viewModel, modifier = modifier)
-    } else {
-        StorageAccessPrompt(onChanged = viewModel::refreshAccess, modifier = modifier)
+    when {
+        useSafBrowser -> SafBrowserScreen(
+            onUseAdvancedManager = { useSafBrowser = false },
+            modifier = modifier,
+        )
+        state.hasAccess -> Column(modifier.fillMaxSize()) {
+            TextButton(onClick = { useSafBrowser = true }) { Text("Kembali ke mode SAF") }
+            FilesContent(state = state, vm = viewModel, modifier = Modifier.weight(1f))
+        }
+        else -> Column(modifier.fillMaxSize()) {
+            TextButton(onClick = { useSafBrowser = true }) { Text("Gunakan mode SAF tanpa izin semua file") }
+            StorageAccessPrompt(onChanged = viewModel::refreshAccess, modifier = Modifier.weight(1f))
+        }
     }
 }
 

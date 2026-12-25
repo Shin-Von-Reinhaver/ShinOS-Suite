@@ -4,6 +4,9 @@ import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import java.io.IOException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 /** SAF backend: uses persisted document URIs, never assumes a URI is a filesystem path. */
 data class SafEntry(
@@ -120,14 +123,162 @@ class SafStorageRepository(private val context: Context) {
         }
     }
 
+    /** Copy a document between two independently granted SAF trees. */
+    fun copyBetween(
+        sourceTreeUri: Uri, sourceUri: Uri,
+        destinationTreeUri: Uri, destinationUri: Uri,
+        conflictRename: Boolean = true,
+    ): SafResult<Uri> {
+        val source = resolve(sourceTreeUri, sourceUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        val destination = resolve(destinationTreeUri, destinationUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        if (!destination.isDirectory) return SafResult.Failure(SafFailure.NOT_DIRECTORY)
+        if (sourceUri == destinationUri || isDescendant(destination, source)) {
+            return SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+        }
+        return try {
+            val name = availableName(destination, source.name.orEmpty(), conflictRename)
+                ?: return SafResult.Failure(SafFailure.ALREADY_EXISTS)
+            SafResult.Success(copyDocument(source, destination, name).uri)
+        } catch (error: SecurityException) {
+            SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+        } catch (error: Exception) {
+            SafResult.Failure(SafFailure.IO_ERROR, error)
+        }
+    }
+
+    /** Cross-tree move is copy-then-delete; source is retained if deletion fails. */
+    fun moveBetween(
+        sourceTreeUri: Uri, sourceUri: Uri,
+        destinationTreeUri: Uri, destinationUri: Uri,
+        conflictRename: Boolean = true,
+    ): SafResult<Uri> {
+        val copied = when (val result = copyBetween(sourceTreeUri, sourceUri, destinationTreeUri, destinationUri, conflictRename)) {
+            is SafResult.Success -> result.value
+            is SafResult.Failure -> return result
+        }
+        return when (val removed = delete(sourceTreeUri, sourceUri)) {
+            is SafResult.Success -> SafResult.Success(copied)
+            is SafResult.Failure -> SafResult.Failure(removed.reason, removed.cause)
+        }
+    }
+
+    fun createZip(treeUri: Uri, sourceUri: Uri, parentUri: Uri): SafResult<Uri> {
+        val source = resolve(treeUri, sourceUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        val parent = resolve(treeUri, parentUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        if (!parent.isDirectory) return SafResult.Failure(SafFailure.NOT_DIRECTORY)
+        val baseName = source.name?.takeIf { it.isNotBlank() } ?: "Archive"
+        val zipName = availableName(parent, "$baseName.zip", true) ?: return SafResult.Failure(SafFailure.ALREADY_EXISTS)
+        val target = parent.createFile("application/zip", zipName) ?: return SafResult.Failure(SafFailure.IO_ERROR)
+        return try {
+            resolver.openOutputStream(target.uri, "w").use { raw ->
+                if (raw == null) throw IOException("Cannot open ZIP output")
+                ZipOutputStream(raw.buffered()).use { zip -> zipDocument(source, zip, baseName) }
+            }
+            SafResult.Success(target.uri)
+        } catch (error: Exception) {
+            target.delete()
+            SafResult.Failure(if (error is SecurityException) SafFailure.ACCESS_REVOKED else SafFailure.IO_ERROR, error)
+        }
+    }
+
+    fun extractZip(treeUri: Uri, archiveUri: Uri, parentUri: Uri): SafResult<Uri> {
+        val archive = resolve(treeUri, archiveUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        val parent = resolve(treeUri, parentUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
+        if (!parent.isDirectory) return SafResult.Failure(SafFailure.NOT_DIRECTORY)
+        val baseName = archive.name.orEmpty().substringBeforeLast('.').ifBlank { "Extracted" }
+        val folderName = availableName(parent, baseName, true) ?: return SafResult.Failure(SafFailure.ALREADY_EXISTS)
+        val destination = parent.createDirectory(folderName) ?: return SafResult.Failure(SafFailure.IO_ERROR)
+        return try {
+            var count = 0
+            var totalBytes = 0L
+            resolver.openInputStream(archive.uri).use { raw ->
+                if (raw == null) throw IOException("Cannot read ZIP archive")
+                ZipInputStream(raw.buffered()).use { zip ->
+                    while (true) {
+                        val entry = zip.nextEntry ?: break
+                        count++
+                        if (count > 10_000) throw IOException("ZIP contains too many entries")
+                        val segments = safeZipSegments(entry.name) ?: throw IOException("Unsafe ZIP entry path")
+                        var folder = destination
+                        segments.dropLast(1).forEach { segment ->
+                            val existing = folder.findFile(segment)
+                            folder = when {
+                                existing == null -> folder.createDirectory(segment) ?: throw IOException("Cannot create folder")
+                                existing.isDirectory -> existing
+                                else -> throw IOException("ZIP path conflicts with a file")
+                            }
+                        }
+                        val leaf = segments.last()
+                        if (entry.isDirectory || entry.name.endsWith("/")) {
+                            val existing = folder.findFile(leaf)
+                            if (existing == null) folder.createDirectory(leaf) ?: throw IOException("Cannot create folder")
+                            else if (!existing.isDirectory) throw IOException("ZIP path conflicts with a file")
+                        } else {
+                            val outputName = availableName(folder, leaf, true) ?: throw IOException("Cannot allocate output name")
+                            val outputFile = folder.createFile("application/octet-stream", outputName) ?: throw IOException("Cannot create output file")
+                            try {
+                                resolver.openOutputStream(outputFile.uri, "w").use { output ->
+                                    if (output == null) throw IOException("Cannot write extracted file")
+                                    val buffer = ByteArray(64 * 1024)
+                                    while (true) {
+                                        val read = zip.read(buffer)
+                                        if (read < 0) break
+                                        totalBytes += read
+                                        if (totalBytes > 1_073_741_824L) throw IOException("Extracted data exceeds 1 GiB limit")
+                                        output.write(buffer, 0, read)
+                                    }
+                                }
+                            } catch (error: Exception) {
+                                outputFile.delete()
+                                throw error
+                            }
+                        }
+                        zip.closeEntry()
+                    }
+                }
+            }
+            SafResult.Success(destination.uri)
+        } catch (error: Exception) {
+            destination.delete()
+            SafResult.Failure(if (error is SecurityException) SafFailure.ACCESS_REVOKED else SafFailure.IO_ERROR, error)
+        }
+    }
+
+    private fun zipDocument(source: DocumentFile, zip: ZipOutputStream, entryPath: String) {
+        if (source.isDirectory) {
+            val directoryPath = if (entryPath.endsWith("/")) entryPath else "$entryPath/"
+            zip.putNextEntry(ZipEntry(directoryPath))
+            zip.closeEntry()
+            source.listFiles().forEach { child ->
+                val childName = child.name ?: throw IOException("Document has no name")
+                zipDocument(child, zip, "$directoryPath$childName")
+            }
+        } else {
+            zip.putNextEntry(ZipEntry(entryPath))
+            resolver.openInputStream(source.uri).use { input ->
+                if (input == null) throw IOException("Cannot read source file")
+                input.copyTo(zip)
+            }
+            zip.closeEntry()
+        }
+    }
+
     fun openInput(uri: Uri) = resolver.openInputStream(uri) ?: throw IOException("No input stream from provider")
     fun openOutput(uri: Uri) = resolver.openOutputStream(uri, "wt") ?: throw IOException("No output stream from provider")
 
     private fun resolve(treeUri: Uri, documentUri: Uri): DocumentFile? {
-        val tree = DocumentFile.fromTreeUri(context, treeUri)
-        if (documentUri == treeUri) return tree
-        return DocumentFile.fromSingleUri(context, documentUri)
-            ?: tree?.findFile(documentUri.lastPathSegment.orEmpty())
+        val tree = DocumentFile.fromTreeUri(context, treeUri) ?: return null
+        if (documentUri == treeUri || tree.uri == documentUri) return tree
+        // Keep TreeDocumentFile instances while walking: SingleDocumentFile cannot enumerate children.
+        fun find(parent: DocumentFile, target: Uri, depth: Int): DocumentFile? {
+            if (depth > 128 || !parent.isDirectory) return null
+            for (child in parent.listFiles()) {
+                if (child.uri == target) return child
+                if (child.isDirectory) find(child, target, depth + 1)?.let { return it }
+            }
+            return null
+        }
+        return find(tree, documentUri, 0)
     }
 
     private fun copyDocument(source: DocumentFile, destination: DocumentFile, name: String): DocumentFile {
@@ -185,4 +336,14 @@ class SafStorageRepository(private val context: Context) {
             name.isNotBlank() && name != "." && name != ".." && name.trim() == name &&
                 name.none { it == '/' || it == '\\' || it == '\u0000' }
     }
+}
+
+/** Validates ZIP entry paths before creating documents through SAF. */
+internal fun safeZipSegments(rawName: String): List<String>? {
+    if (rawName.startsWith("/") || rawName.startsWith("\\") || rawName.contains('\\')) return null
+    val normalized = rawName.trimEnd('/')
+    if (normalized.isBlank()) return null
+    val segments = normalized.split('/')
+    if (segments.any { it.isBlank() || it == "." || it == ".." || it.contains(':') }) return null
+    return segments
 }

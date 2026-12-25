@@ -25,21 +25,81 @@ jobs:
         with:
           name: shinos-unified-debug-apk
           path: apps/ShinLaunch/app/build/outputs/apk/debug/*.apk
+      - name: Locate preinstalled Android SDK tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $ANDROID_HOME/cmdline-tools"
+            find "$ANDROID_HOME" -maxdepth 4 -type f \( -name sdkmanager -o -name emulator -o -name avdmanager \) -print
+            exit 1
+          fi
+          CMDLINE_TOOLS_DIR="$(dirname "$SDKMANAGER")"
+          echo "$CMDLINE_TOOLS_DIR" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          "$SDKMANAGER" --version
       - name: Emulator UI smoke test
-        timeout-minutes: 30
-        uses: reactivecircus/android-emulator-runner@v2
-
-        with:
-          api-level: 35
-          emulator-boot-timeout: 900
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          disable-animations: true
-          script: cd apps/ShinLaunch && bash scripts/ui_check.sh
-        env:
-          # Hosted Linux runners may expose no KVM; allow the emulator's TCG fallback.
-          ANDROID_I_WANT_MY_TCG: "yes"
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'system-images;android-33;default;x86_64'
+          # The APK is already built and uploaded. Reclaim Gradle intermediates/cache
+          # so the hosted runner has enough free space for the emulator userdata image.
+          rm -rf "$HOME/.gradle/caches" "$HOME/.gradle/wrapper/dists" "$HOME/.android/cache" \
+            apps/ShinLaunch/.gradle apps/ShinLaunch/app/build/intermediates apps/ShinLaunch/shinmanager/build
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost \
+            "$ANDROID_HOME/ndk" "$ANDROID_HOME/cmake"
+          df -h "$HOME"
+          # Keep avdmanager and emulator on the same explicit AVD home. Some
+          # hosted runner images export a different ANDROID_AVD_HOME.
+          AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$AVD_HOME"
+          export ANDROID_AVD_HOME="$AVD_HOME"
+          echo no | avdmanager create avd --force -n shinos-ci --package 'system-images;android-33;default;x86_64' --device 'pixel_2'
+          AVD_CONFIG="$AVD_HOME/shinos-ci.avd/config.ini"
+          test -f "$AVD_HOME/shinos-ci.ini"
+          test -f "$AVD_CONFIG"
+          # Replace the existing value instead of appending a duplicate key.
+          if grep -q '^disk.dataPartition.size=' "$AVD_CONFIG"; then
+            sed -i 's/^disk.dataPartition.size=.*/disk.dataPartition.size=1024M/' "$AVD_CONFIG"
+          else
+            echo 'disk.dataPartition.size=1024M' >> "$AVD_CONFIG"
+          fi
+          if grep -q '^hw.cpu.ncore=' "$AVD_CONFIG"; then
+            sed -i 's/^hw.cpu.ncore=.*/hw.cpu.ncore=2/' "$AVD_CONFIG"
+          else
+            echo 'hw.cpu.ncore=2' >> "$AVD_CONFIG"
+          fi
+          grep -E '^(disk.dataPartition.size|hw.cpu.ncore)=' "$AVD_CONFIG"
+          # Explicitly cap the writable userdata partition; the system image default
+          # otherwise requests ~7.3 GB even when config.ini is edited.
+          # GitHub-hosted Linux runners may not expose KVM. Explicitly permit
+          # the emulator's TCG software CPU fallback when acceleration is unavailable.
+          export ANDROID_I_WANT_MY_TCG=yes
+          emulator -port 5554 -avd shinos-ci -partition-size 1024 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off &
+          EMULATOR_PID=$!
+          cleanup() {
+            adb -s emulator-5554 emu kill >/dev/null 2>&1 || true
+            kill "$EMULATOR_PID" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          adb wait-for-device
+          booted=0
+          for attempt in $(seq 1 300); do
+            if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+              booted=1
+              break
+            fi
+            sleep 2
+          done
+          [ "$booted" = "1" ] || { adb devices -l; exit 1; }
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          cd apps/ShinLaunch
+          bash scripts/ui_check.sh
       - name: Upload emulator screenshots and UI notes
         if: always()
         uses: actions/upload-artifact@v4
