@@ -204,7 +204,7 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
                                     val rightHash = repository.sha256(right.uri)
                                     val status = if (leftHash is SafResult.Success && rightHash is SafResult.Success) {
                                         if (leftHash.value == rightHash.value) "Isi sama" else "Isi berbeda"
-                                    } else "Tidak dapat dibaca"
+                                    } else "Tidak dapat dibaca / melebihi batas 32 MiB"
                                     output += "$status • ${left.name}"
                                 }
                                 if (truncated) output += "Dibatasi hingga 50 file yang cocok."

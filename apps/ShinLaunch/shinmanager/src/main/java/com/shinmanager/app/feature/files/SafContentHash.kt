@@ -23,7 +23,7 @@ fun SafStorageRepository.sha256(
                 digest.update(buffer, 0, count)
             }
         }
-        SafResult.Success(digest.digest().joinToString("") { "%02x".format(it) })
+        SafResult.Success(digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) })
     } catch (error: SecurityException) {
         SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
     } catch (error: Exception) {
@@ -32,4 +32,4 @@ fun SafStorageRepository.sha256(
 }
 
 internal fun sha256Hex(content: ByteArray): String =
-    MessageDigest.getInstance("SHA-256").digest(content).joinToString("") { "%02x".format(it) }
+    MessageDigest.getInstance("SHA-256").digest(content).joinToString("") { "%02x".format(it.toInt() and 0xff) }

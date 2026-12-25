@@ -112,6 +112,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     var searchQuery by remember { mutableStateOf("") }
     var recursiveSearch by remember { mutableStateOf(false) }
     var recursiveMatches by remember { mutableStateOf<List<SafSearchMatch>>(emptyList()) }
+    var recursiveSummary by remember { mutableStateOf<SafSearchSummary?>(null) }
     var recursiveLoading by remember { mutableStateOf(false) }
     val visibleEntries = entries.filter { it.name.contains(searchQuery.trim(), ignoreCase = true) }
 
@@ -164,15 +165,17 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             recursiveLoading = true
             val result = withContext(Dispatchers.IO) { repository.searchRecursively(root, current, query) }
             when (result) {
-                is SafResult.Success -> recursiveMatches = result.value.matches
+                is SafResult.Success -> { recursiveMatches = result.value.matches; recursiveSummary = result.value }
                 is SafResult.Failure -> {
                     recursiveMatches = emptyList()
+                    recursiveSummary = null
                     message = "Pencarian gagal: ${result.reason}"
                 }
             }
             recursiveLoading = false
         } else {
             recursiveMatches = emptyList()
+            recursiveSummary = null
             recursiveLoading = false
         }
     }
@@ -314,8 +317,12 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             loading || recursiveLoading -> CircularProgressIndicator()
             treeUri == null -> Text("Pilih folder melalui SAF. ShinManager hanya mengakses folder yang kamu izinkan.")
             recursiveSearch && searchQuery.trim().length < 2 -> Text("Ketik minimal 2 karakter untuk mencari di seluruh subfolder.")
-            recursiveSearch && recursiveMatches.isEmpty() -> Text("Tidak ada hasil pencarian di folder dan subfolder.")
-            recursiveSearch -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            recursiveSearch && recursiveMatches.isEmpty() -> Text(if (recursiveSummary?.truncated == true) "Batas pencarian tercapai; tidak ada kecocokan pada bagian yang sempat dipindai." else "Tidak ada hasil pencarian di folder dan subfolder.")
+            recursiveSearch -> Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                recursiveSummary?.let { summary ->
+                    Text("Ditemukan ${summary.matches.size} • Dipindai ${summary.scannedEntries} • Folder tidak dapat diakses ${summary.inaccessibleDirectories}" + if (summary.truncated) " • Hasil dibatasi" else "", style = MaterialTheme.typography.bodySmall)
+                }
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(recursiveMatches, key = { it.entry.uri.toString() }) { match ->
                     Card(modifier = Modifier.fillMaxWidth().clickable {
                         path.clear()
@@ -333,6 +340,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                             Text(if (match.entry.isDirectory) "Folder" else "${match.entry.size} byte", style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                }
                 }
             }
             entries.isEmpty() -> Text("Folder ini kosong.")
