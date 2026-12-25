@@ -55,6 +55,8 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
     var notice by remember { mutableStateOf("Pilih folder untuk panel kiri dan kanan.") }
     var confirmMove by remember { mutableStateOf(false) }
     var showComparison by remember { mutableStateOf(false) }
+    var showContentComparison by remember { mutableStateOf(false) }
+    var contentComparisonRows by remember { mutableStateOf<List<String>>(emptyList()) }
     var moveFromLeft by remember { mutableStateOf(true) }
     var leftRefresh by remember { mutableStateOf(0) }
     var rightRefresh by remember { mutableStateOf(0) }
@@ -176,6 +178,44 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(onClick = { showComparison = true }, enabled = leftRoot != null && rightRoot != null && !busy) { Text("Bandingkan folder") }
+                    OutlinedButton(onClick = {
+                        val leftFiles = leftEntries.toList()
+                        val rightFiles = rightEntries.associateBy { it.name.lowercase() }
+                        busy = true
+                        scope.launch {
+                            val rows = withContext(Dispatchers.IO) {
+                                val output = mutableListOf<String>()
+                                var compared = 0
+                                var truncated = false
+                                for (left in leftFiles) {
+                                    if (left.isDirectory) continue
+                                    val right = rightFiles[left.name.lowercase()] ?: continue
+                                    if (right.isDirectory) continue
+                                    if (compared >= 50) {
+                                        truncated = true
+                                        break
+                                    }
+                                    if (left.size != right.size) {
+                                        output += "Ukuran berbeda • ${left.name} (kiri ${left.size} B, kanan ${right.size} B)"
+                                        continue
+                                    }
+                                    compared++
+                                    val leftHash = repository.sha256(left.uri)
+                                    val rightHash = repository.sha256(right.uri)
+                                    val status = if (leftHash is SafResult.Success && rightHash is SafResult.Success) {
+                                        if (leftHash.value == rightHash.value) "Isi sama" else "Isi berbeda"
+                                    } else "Tidak dapat dibaca / melebihi batas 32 MiB"
+                                    output += "$status • ${left.name}"
+                                }
+                                if (truncated) output += "Dibatasi hingga 50 file yang cocok."
+                                if (output.isEmpty()) output += "Tidak ada file bernama sama untuk dibandingkan."
+                                output
+                            }
+                            contentComparisonRows = rows
+                            showContentComparison = true
+                            busy = false
+                        }
+                    }, enabled = leftRoot != null && rightRoot != null && !busy) { Text("Bandingkan isi") }
                 }
                 if (busy) Text("Memproses transfer…")
             }
@@ -200,6 +240,23 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
                 }
             },
             confirmButton = { TextButton(onClick = { showComparison = false }) { Text("Tutup") } },
+        )
+    }
+    if (showContentComparison) {
+        AlertDialog(
+            onDismissRequest = { showContentComparison = false },
+            title = { Text("Perbandingan isi file • SHA-256") },
+            text = {
+                Column(Modifier.heightIn(max = 360.dp)) {
+                    Text("Membandingkan file dengan nama sama pada dua folder aktif; maksimal 50 file.")
+                    LazyColumn {
+                        items(contentComparisonRows) { row ->
+                            Text(row, modifier = Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showContentComparison = false }) { Text("Tutup") } },
         )
     }
     if (confirmMove) {
