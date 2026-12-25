@@ -281,11 +281,25 @@ class SafStorageRepository(private val context: Context) {
         return find(tree, documentUri, 0)
     }
 
-    private fun copyDocument(source: DocumentFile, destination: DocumentFile, name: String): DocumentFile {
+    private fun copyDocument(
+        source: DocumentFile,
+        destination: DocumentFile,
+        name: String,
+        guard: SafCopyGuard = SafCopyGuard(),
+        depth: Int = 0,
+    ): DocumentFile {
+        guard.enter(depth)
         if (source.isDirectory) {
             val target = destination.createDirectory(name) ?: throw IOException("Cannot create directory")
-            source.listFiles().forEach { child -> copyDocument(child, target, child.name.orEmpty()) }
-            return target
+            try {
+                source.listFiles().forEach { child ->
+                    copyDocument(child, target, child.name.orEmpty(), guard, depth + 1)
+                }
+                return target
+            } catch (error: Exception) {
+                target.delete()
+                throw error
+            }
         }
         val target = destination.createFile(source.type ?: "application/octet-stream", name)
             ?: throw IOException("Cannot create file")
@@ -294,7 +308,13 @@ class SafStorageRepository(private val context: Context) {
                 if (input == null) throw IOException("Cannot read source")
                 resolver.openOutputStream(target.uri, "w").use { output ->
                     if (output == null) throw IOException("Cannot write destination")
-                    input.copyTo(output)
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        guard.addBytes(count)
+                        output.write(buffer, 0, count)
+                    }
                 }
             }
             return target
