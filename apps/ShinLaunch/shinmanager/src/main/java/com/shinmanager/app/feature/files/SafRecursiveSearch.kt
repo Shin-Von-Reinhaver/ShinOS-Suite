@@ -1,6 +1,8 @@
 package com.shinmanager.app.feature.files
 
 import android.net.Uri
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 data class SafSearchMatch(val entry: SafEntry, val parentPath: List<Uri>)
 
@@ -12,7 +14,7 @@ data class SafSearchSummary(
 )
 
 /** Bounded recursive search. Invoke from Dispatchers.IO. */
-fun SafStorageRepository.searchRecursively(
+suspend fun SafStorageRepository.searchRecursively(
     treeUri: Uri,
     startUri: Uri,
     query: String,
@@ -31,7 +33,8 @@ fun SafStorageRepository.searchRecursively(
     var truncated = false
     var rootFailure: SafResult.Failure? = null
 
-    fun visit(directoryUri: Uri, parentPath: List<Uri>, depth: Int, isRoot: Boolean) {
+    suspend fun visit(directoryUri: Uri, parentPath: List<Uri>, depth: Int, isRoot: Boolean) {
+        currentCoroutineContext().ensureActive()
         if (depth > maxDepth || scanned >= maxEntries) {
             truncated = true
             return
