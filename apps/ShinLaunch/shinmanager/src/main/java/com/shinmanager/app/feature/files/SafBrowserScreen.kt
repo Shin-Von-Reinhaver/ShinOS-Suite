@@ -114,6 +114,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     var recursiveMatches by remember { mutableStateOf<List<SafSearchMatch>>(emptyList()) }
     var recursiveSummary by remember { mutableStateOf<SafSearchSummary?>(null) }
     var recursiveLoading by remember { mutableStateOf(false) }
+    var showHidden by remember { mutableStateOf(preferences.getBoolean("show_hidden", false)) }
     val visibleEntries = entries.filter { it.name.contains(searchQuery.trim(), ignoreCase = true) }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -135,12 +136,12 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     }
 
     val currentUri = path.lastOrNull()
-    LaunchedEffect(treeUri, currentUri, refresh) {
+    LaunchedEffect(treeUri, currentUri, refresh, showHidden) {
         val root = treeUri
         val current = currentUri
         if (root != null && current != null) {
             loading = true
-            val result = withContext(Dispatchers.IO) { repository.list(root, current) }
+            val result = withContext(Dispatchers.IO) { repository.list(root, current, showHidden) }
             entries = when (result) {
                 is SafResult.Success -> result.value
                 is SafResult.Failure -> {
@@ -157,13 +158,13 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
         } else entries = emptyList()
     }
 
-    LaunchedEffect(treeUri, currentUri, searchQuery, recursiveSearch, refresh) {
+    LaunchedEffect(treeUri, currentUri, searchQuery, recursiveSearch, refresh, showHidden) {
         val root = treeUri
         val current = currentUri
         val query = searchQuery.trim()
         if (recursiveSearch && root != null && current != null && query.length >= 2) {
             recursiveLoading = true
-            val result = withContext(Dispatchers.IO) { repository.searchRecursively(root, current, query) }
+            val result = withContext(Dispatchers.IO) { repository.searchRecursively(root, current, query, showHidden = showHidden) }
             when (result) {
                 is SafResult.Success -> { recursiveMatches = result.value.matches; recursiveSummary = result.value }
                 is SafResult.Failure -> {
@@ -311,6 +312,16 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                     Text(" • minimal 2 karakter", style = MaterialTheme.typography.bodySmall)
                 }
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = showHidden,
+                    onCheckedChange = {
+                        showHidden = it
+                        preferences.edit().putBoolean("show_hidden", it).apply()
+                    },
+                )
+                Text("Tampilkan file tersembunyi")
+            }
         }
         message?.let { Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall) }
         when {
@@ -356,7 +367,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                             Icon(if (entry.isDirectory) Icons.Default.Folder else Icons.Default.InsertDriveFile, contentDescription = null)
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(entry.name, style = MaterialTheme.typography.bodyLarge)
-                                Text(if (entry.isDirectory) "Folder" else "${entry.size} byte", style = MaterialTheme.typography.bodySmall)
+                                Text(if (entry.isDirectory) "Folder" else "${entry.size} byte • ${entry.mimeType ?: "tipe tidak diketahui"}", style = MaterialTheme.typography.bodySmall)
                             }
                             Checkbox(
                                 checked = entry.uri in multiSelected,
