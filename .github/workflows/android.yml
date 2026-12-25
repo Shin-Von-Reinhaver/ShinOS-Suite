@@ -45,12 +45,15 @@ jobs:
         run: |
           set -euo pipefail
           sdkmanager --install 'system-images;android-33;default;x86_64'
+          # Keep avdmanager and emulator on the same explicit AVD home. Some
+          # hosted runner images export a different ANDROID_AVD_HOME.
+          AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$AVD_HOME"
+          export ANDROID_AVD_HOME="$AVD_HOME"
           echo no | avdmanager create avd --force -n shinos-ci --package 'system-images;android-33;default;x86_64' --device 'pixel_2'
-          # Hosted runners have limited free disk space; cap userdata instead of
-          # accepting the emulator image's 7+ GiB default partition.
-          AVD_CONFIG="$HOME/.android/avd/shinos-ci.avd/config.ini"
-          mkdir -p "$(dirname "$AVD_CONFIG")"
-          touch "$AVD_CONFIG"
+          AVD_CONFIG="$AVD_HOME/shinos-ci.avd/config.ini"
+          test -f "$AVD_HOME/shinos-ci.ini"
+          test -f "$AVD_CONFIG"
           printf '\ndisk.dataPartition.size=2048M\nhw.cpu.ncore=2\n' >> "$AVD_CONFIG"
           emulator -port 5554 -avd shinos-ci -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off &
           EMULATOR_PID=$!
