@@ -110,6 +110,9 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     var hexUri by remember { mutableStateOf<Uri?>(null) }
     var hexName by remember { mutableStateOf("") }
     var searchQuery by remember { mutableStateOf("") }
+    var recursiveSearch by remember { mutableStateOf(false) }
+    var recursiveMatches by remember { mutableStateOf<List<SafSearchMatch>>(emptyList()) }
+    var recursiveLoading by remember { mutableStateOf(false) }
     val visibleEntries = entries.filter { it.name.contains(searchQuery.trim(), ignoreCase = true) }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -151,6 +154,27 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             }
             loading = false
         } else entries = emptyList()
+    }
+
+    LaunchedEffect(treeUri, currentUri, searchQuery, recursiveSearch, refresh) {
+        val root = treeUri
+        val current = currentUri
+        val query = searchQuery.trim()
+        if (recursiveSearch && root != null && current != null && query.length >= 2) {
+            recursiveLoading = true
+            val result = withContext(Dispatchers.IO) { repository.searchRecursively(root, current, query) }
+            when (result) {
+                is SafResult.Success -> recursiveMatches = result.value.matches
+                is SafResult.Failure -> {
+                    recursiveMatches = emptyList()
+                    message = "Pencarian gagal: ${result.reason}"
+                }
+            }
+            recursiveLoading = false
+        } else {
+            recursiveMatches = emptyList()
+            recursiveLoading = false
+        }
     }
 
     Column(modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -274,14 +298,43 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Cari di folder ini") },
+                label = { Text(if (recursiveSearch) "Cari di semua subfolder" else "Cari di folder ini") },
                 singleLine = true,
             )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = recursiveSearch, onCheckedChange = { recursiveSearch = it })
+                Text("Termasuk subfolder")
+                if (recursiveSearch && searchQuery.trim().length < 2) {
+                    Text(" • minimal 2 karakter", style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
         message?.let { Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall) }
         when {
-            loading -> CircularProgressIndicator()
+            loading || recursiveLoading -> CircularProgressIndicator()
             treeUri == null -> Text("Pilih folder melalui SAF. ShinManager hanya mengakses folder yang kamu izinkan.")
+            recursiveSearch && searchQuery.trim().length < 2 -> Text("Ketik minimal 2 karakter untuk mencari di seluruh subfolder.")
+            recursiveSearch && recursiveMatches.isEmpty() -> Text("Tidak ada hasil pencarian di folder dan subfolder.")
+            recursiveSearch -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(recursiveMatches, key = { it.entry.uri.toString() }) { match ->
+                    Card(modifier = Modifier.fillMaxWidth().clickable {
+                        path.clear()
+                        path.addAll(match.parentPath)
+                        if (match.entry.isDirectory) {
+                            path.add(match.entry.uri)
+                            selected = null
+                        } else selected = match.entry.uri
+                        syncActiveTab()
+                        refresh++
+                    }) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(match.entry.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(match.parentPath.joinToString("/") { it.lastPathSegment?.substringAfterLast(':') ?: "Folder" }, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                            Text(if (match.entry.isDirectory) "Folder" else "${match.entry.size} byte", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
             entries.isEmpty() -> Text("Folder ini kosong.")
             visibleEntries.isEmpty() -> Text("Tidak ada file atau folder yang cocok.")
             else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
