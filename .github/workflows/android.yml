@@ -48,8 +48,8 @@ jobs:
           # The APK is already built and uploaded. Reclaim Gradle intermediates/cache
           # so the hosted runner has enough free space for the emulator userdata image.
           rm -rf "$HOME/.gradle/caches" "$HOME/.gradle/wrapper/dists" "$HOME/.android/cache" \
-            apps/ShinLaunch/.gradle apps/ShinLaunch/app/build/intermediates apps/ShinLaunch/shinmanager/build \
-            /usr/share/dotnet /opt/ghc /usr/local/share/boost \
+            apps/ShinLaunch/.gradle apps/ShinLaunch/app/build/intermediates apps/ShinLaunch/shinmanager/build
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost \
             "$ANDROID_HOME/ndk" "$ANDROID_HOME/cmake"
           df -h "$HOME"
           # Keep avdmanager and emulator on the same explicit AVD home. Some
