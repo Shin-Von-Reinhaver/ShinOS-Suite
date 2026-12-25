@@ -47,10 +47,7 @@ jobs:
           sdkmanager --install 'system-images;android-33;default;x86_64'
           # The APK is already built and uploaded. Reclaim Gradle intermediates/cache
           # so the hosted runner has enough free space for the emulator userdata image.
-          rm -rf "$HOME/.gradle/caches" "$HOME/.gradle/wrapper/dists" \\
-            apps/ShinLaunch/.gradle \\
-            apps/ShinLaunch/app/build/intermediates \\
-            apps/ShinLaunch/shinmanager/build
+          rm -rf "$HOME/.gradle/caches" "$HOME/.gradle/wrapper/dists" apps/ShinLaunch/.gradle apps/ShinLaunch/app/build/intermediates apps/ShinLaunch/shinmanager/build
           df -h "$HOME"
           # Keep avdmanager and emulator on the same explicit AVD home. Some
           # hosted runner images export a different ANDROID_AVD_HOME.
