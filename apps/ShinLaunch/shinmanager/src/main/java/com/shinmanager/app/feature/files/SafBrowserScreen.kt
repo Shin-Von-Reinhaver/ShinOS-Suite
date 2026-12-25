@@ -109,6 +109,8 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     var editingName by remember { mutableStateOf("") }
     var hexUri by remember { mutableStateOf<Uri?>(null) }
     var hexName by remember { mutableStateOf("") }
+    var searchQuery by remember { mutableStateOf("") }
+    val visibleEntries = entries.filter { it.name.contains(searchQuery.trim(), ignoreCase = true) }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -267,13 +269,23 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 }
             }
         }
+        if (treeUri != null) {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Cari di folder ini") },
+                singleLine = true,
+            )
+        }
         message?.let { Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall) }
         when {
             loading -> CircularProgressIndicator()
             treeUri == null -> Text("Pilih folder melalui SAF. ShinManager hanya mengakses folder yang kamu izinkan.")
             entries.isEmpty() -> Text("Folder ini kosong.")
+            visibleEntries.isEmpty() -> Text("Tidak ada file atau folder yang cocok.")
             else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(entries, key = { it.uri.toString() }) { entry ->
+                items(visibleEntries, key = { it.uri.toString() }) { entry ->
                     val isSelected = selected == entry.uri
                     Card(modifier = Modifier.fillMaxWidth().clickable {
                         if (entry.isDirectory) { path.add(entry.uri); selected = null; syncActiveTab(); refresh++ }
