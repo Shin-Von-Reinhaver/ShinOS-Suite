@@ -342,6 +342,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                             path.add(match.entry.uri)
                             selected = null
                         } else selected = match.entry.uri
+                        recursiveSearch = false
                         syncActiveTab()
                         refresh++
                     }) {
