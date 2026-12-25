@@ -61,6 +61,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     val bookmarkUris = remember(context) { mutableStateListOf<Uri>().apply { addAll(preferences.getStringSet("bookmarks", emptySet()).orEmpty().map(Uri::parse)) } }
     var showBookmarks by remember { mutableStateOf(false) }
     var showDualPane by remember { mutableStateOf(false) }
+    var showFileInfo by remember { mutableStateOf(false) }
     var treeUri by remember { mutableStateOf(preferences.getString("tree_uri", null)?.let(Uri::parse)) }
     val path = remember(treeUri) {
         mutableStateListOf<Uri>().apply {
@@ -284,6 +285,9 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                         hexName = it.name
                     }
                 }, enabled = entries.any { it.uri == selected && !it.isDirectory }) { Text("Hex") }
+                IconButton(onClick = { showFileInfo = true }, enabled = entries.any { it.uri == selected }) {
+                    Text("Info")
+                }
                 IconButton(onClick = { dialog = "zip" }, enabled = selected != null) { Text("ZIP") }
                 IconButton(
                     onClick = { dialog = "unzip" },
@@ -414,6 +418,12 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             },
             confirmButton = { TextButton(onClick = { showBookmarks = false }) { Text("Tutup") } },
         )
+    }
+
+    if (showFileInfo) {
+        entries.firstOrNull { it.uri == selected }?.let { entry ->
+            SafFileInfoDialog(entry = entry, onDismiss = { showFileInfo = false })
+        } ?: run { showFileInfo = false }
     }
 
     if (showDualPane) SafDualPaneDialog(repository = repository, onDismiss = { showDualPane = false })
