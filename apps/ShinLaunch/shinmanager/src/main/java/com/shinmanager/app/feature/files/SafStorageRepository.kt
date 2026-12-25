@@ -162,6 +162,18 @@ class SafStorageRepository(private val context: Context) {
         }
     }
 
+    /** Lists archive entries without extracting them; expanded bytes are bounded against ZIP bombs. */
+    fun listZipEntries(archiveUri: Uri): SafResult<List<SafZipEntryInfo>> = try {
+        resolver.openInputStream(archiveUri).use { input ->
+            if (input == null) throw IOException("Cannot read ZIP archive")
+            SafResult.Success(SafZipListingReader.read(input))
+        }
+    } catch (error: SecurityException) {
+        SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+    } catch (error: Exception) {
+        SafResult.Failure(SafFailure.IO_ERROR, error)
+    }
+
     fun createZip(treeUri: Uri, sourceUri: Uri, parentUri: Uri): SafResult<Uri> {
         val source = resolve(treeUri, sourceUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
         val parent = resolve(treeUri, parentUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
