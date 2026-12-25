@@ -54,7 +54,18 @@ jobs:
           AVD_CONFIG="$AVD_HOME/shinos-ci.avd/config.ini"
           test -f "$AVD_HOME/shinos-ci.ini"
           test -f "$AVD_CONFIG"
-          printf '\ndisk.dataPartition.size=2048M\nhw.cpu.ncore=2\n' >> "$AVD_CONFIG"
+          # Replace the existing value instead of appending a duplicate key.
+          if grep -q '^disk.dataPartition.size=' "$AVD_CONFIG"; then
+            sed -i 's/^disk.dataPartition.size=.*/disk.dataPartition.size=1024M/' "$AVD_CONFIG"
+          else
+            echo 'disk.dataPartition.size=1024M' >> "$AVD_CONFIG"
+          fi
+          if grep -q '^hw.cpu.ncore=' "$AVD_CONFIG"; then
+            sed -i 's/^hw.cpu.ncore=.*/hw.cpu.ncore=2/' "$AVD_CONFIG"
+          else
+            echo 'hw.cpu.ncore=2' >> "$AVD_CONFIG"
+          fi
+          grep -E '^(disk.dataPartition.size|hw.cpu.ncore)=' "$AVD_CONFIG"
           emulator -port 5554 -avd shinos-ci -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off &
           EMULATOR_PID=$!
           cleanup() {
