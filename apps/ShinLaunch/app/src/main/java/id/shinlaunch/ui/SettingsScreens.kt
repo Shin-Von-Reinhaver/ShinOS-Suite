@@ -57,13 +57,17 @@ import kotlin.math.roundToInt
 fun SettingsHost(vm: LauncherViewModel, host: HostActions) {
     val screen by vm.screen.collectAsStateWithLifecycle()
     val s = screen ?: return
-    BackHandler { if (s == SettingsScreen.ROOT || s == SettingsScreen.SHINMANAGER || s == SettingsScreen.SHINTOOLS) vm.closeSettings() else vm.openSettings(SettingsScreen.ROOT) }
+    BackHandler { if (s == SettingsScreen.ROOT || s == SettingsScreen.SHINMANAGER || s == SettingsScreen.SHINTOOLS || s == SettingsScreen.SHINWEBTOOLS) vm.closeSettings() else vm.openSettings(SettingsScreen.ROOT) }
     if (s == SettingsScreen.SHINMANAGER) {
         ShinManagerRoot()
         return
     }
     if (s == SettingsScreen.SHINTOOLS) {
         ShinToolsHub(onDismiss = { vm.closeSettings() })
+        return
+    }
+    if (s == SettingsScreen.SHINWEBTOOLS) {
+        ToolsWebScreen(onClose = { vm.closeSettings() })
         return
     }
     val title = when (s) {
@@ -81,6 +85,7 @@ fun SettingsHost(vm: LauncherViewModel, host: HostActions) {
         SettingsScreen.ABOUT -> "Tentang dan batasan"
         SettingsScreen.SHINMANAGER -> "ShinManager"
         SettingsScreen.SHINTOOLS -> "ShinTools"
+        SettingsScreen.SHINWEBTOOLS -> "ToolsWeb"
     }
     SettingsTheme(vm) {
     Scaffold(
@@ -116,6 +121,7 @@ fun SettingsHost(vm: LauncherViewModel, host: HostActions) {
                 SettingsScreen.ABOUT -> AboutSettings(vm, host)
                 SettingsScreen.SHINMANAGER -> Unit
                 SettingsScreen.SHINTOOLS -> Unit
+                SettingsScreen.SHINWEBTOOLS -> Unit
             }
         }
     }
@@ -278,6 +284,7 @@ private fun RootSettings(vm: LauncherViewModel) {
         RootItem("Tentang dan batasan", "Fitur yang dibatasi Android", Icons.Default.Info, SettingsScreen.ABOUT, Color(0xFFB4B9C0), "tentang versi batasan"),
         RootItem("ShinManager", "Manajer file lanjutan, arsip, viewer, APK, dan alat sistem", Icons.Default.FolderOpen, SettingsScreen.SHINMANAGER, Color(0xFF7DD3FC), "file manager shinmanager arsip zip apk viewer hex tools sistem"),
         RootItem("ShinTools", "Kalkulator persentase, analisis teks, password, JSON, dan Base64", Icons.Default.Build, SettingsScreen.SHINTOOLS, Color(0xFF6BE0A8), "tools utilitas kalkulator teks password json base64"),
+        RootItem("ToolsWeb", "Paket alat web lokal: PDF, gambar, video, audio, QR, teks, utilitas, dan developer", Icons.Default.Build, SettingsScreen.SHINWEBTOOLS, Color(0xFF93C5FD), "toolsweb pdf gambar video audio qr teks utilitas developer 150 alat offline"),
     )
     var query by remember { mutableStateOf("") }
     val words = query.trim().lowercase().split(' ').filter { w -> w.isNotEmpty() }

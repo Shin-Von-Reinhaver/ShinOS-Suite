@@ -22,12 +22,14 @@
 - The SAF browser supports ZIP creation/extraction and listing archive contents without extraction. ZIP listing/extraction limits entry counts and expanded bytes; recursive copy and ZIP creation also use bounded entry/depth/byte guards.
 - Android restrictions and user consent still apply to package visibility, APK installation, app cloning/re-signing, system settings, and protected app data.
 
-## ToolsWeb selection
+## ToolsWeb integration
 
-The upstream ToolsWeb project contains a much larger browser suite (PDF, image, video, audio, QR, text, utility, and developer tools; its README describes about 150 tools) plus a WhatsApp bot. Only selected QR, text, and utility JavaScript modules are included under `integrations/ToolsWeb/` as source references; the full 150-tool suite is **not yet ported into ShinOS**. Those scripts depend on the browser hub/runtime and are not wired into the APK. A safe native port or a fully local, audited WebView package is still required; simply copying the scripts is insufficient.
-
-The upstream `ToolsWeb/android` Bot Manager is explicitly an experimental profile-management scaffold, not a working embedded WhatsApp runtime. Its own runtime decision requires a verified Node.js >=20 Android runtime and device compatibility tests before Start/QR/pairing can be enabled. It is therefore retained upstream and is not presented as a working ShinOS feature. The original MIT license for selected modules is retained beside them. Before any WebView integration, audit dependencies, offline behavior, validation, file access, and JavaScript/native bridge boundaries; never expose unrestricted native bridges to untrusted content.
-
+- The upstream ToolsWeb repository's eight app pages are bundled under `apps/ShinLaunch/app/src/main/assets/toolsweb/` and opened from **ShinOS Settings → ToolsWeb**. This brings the suite's roughly 150 browser tools into the same ShinOS APK rather than requiring a separate app or an online website.
+- The WebView loads only packaged assets through AndroidX WebViewAssetLoader. Network requests are blocked by default; external links open outside the WebView only when explicitly tapped.
+- File selection uses Android's document picker (SAF). Blob exports are routed to Android's Save As picker with a conservative 32 MiB limit.
+- Camera and microphone capture are disabled in this first embedded version. QR scanning can use an image or pasted content. Features requiring remote APIs/CDNs (for example live exchange rates or hosted OCR/formatter scripts) may be unavailable offline.
+- The upstream Android Bot Manager is not included as a working bot runtime. It remains an experimental profile-management scaffold pending a verified Node.js >=20 Android runtime and device compatibility tests.
+- The upstream MIT license is bundled beside the local pages. Keep the local HTML pages and vendor/runtime content synchronized with upstream only through reviewed updates.
 ## Validation status
 
 - GitHub Actions is configured to run unit tests, debug APK assembly, and emulator UI smoke checks.

@@ -58,6 +58,7 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(project(":shinmanager"))
     implementation("androidx.documentfile:documentfile:1.0.1")
+    implementation("androidx.webkit:webkit:1.12.1")
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
