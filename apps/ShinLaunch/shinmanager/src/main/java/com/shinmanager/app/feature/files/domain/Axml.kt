@@ -212,9 +212,12 @@ class AxmlDocument(
                     }
                     CHUNK_RESOURCE_MAP -> resourceMap = data.copyOfRange(pos, pos + size)
                     CHUNK_START_ELEMENT -> nodes += AxmlNode.Start(parseStart(buf, pos, size))
-                    CHUNK_END_ELEMENT -> nodes += AxmlNode.End(
-                        buf.getInt(pos + 8), buf.getInt(pos + 12), buf.getInt(pos + 16), buf.getInt(pos + 20),
-                    )
+                    CHUNK_END_ELEMENT -> {
+                        if (size < 24) throw AxmlException("chunk akhir elemen terlalu pendek")
+                        nodes += AxmlNode.End(
+                            buf.getInt(pos + 8), buf.getInt(pos + 12), buf.getInt(pos + 16), buf.getInt(pos + 20),
+                        )
+                    }
                     else -> nodes += AxmlNode.Raw(data.copyOfRange(pos, pos + size))
                 }
                 pos += size
@@ -286,7 +289,9 @@ class AxmlDocument(
             val idIndex = buf.getShort(start + 30).toInt() and 0xFFFF
             val classIndex = buf.getShort(start + 32).toInt() and 0xFFFF
             val styleIndex = buf.getShort(start + 34).toInt() and 0xFFFF
-            if (attrSize != 20) throw AxmlException("ukuran atribut tidak didukung")
+            if (attrSize != 20 || attrStart < 20 || 16L + attrStart + attrSize.toLong() * attrCount > size) {
+                throw AxmlException("rentang atribut tidak valid")
+            }
             val attrs = ArrayList<AxmlAttribute>(attrCount)
             for (i in 0 until attrCount) {
                 val base = start + 16 + attrStart + attrSize * i
