@@ -32,6 +32,8 @@ fun SafTextEditorDialog(
     onSaved: () -> Unit,
 ) {
     var content by remember(uri) { mutableStateOf("") }
+    var originalContent by remember(uri) { mutableStateOf("") }
+    var showDiscardConfirmation by remember(uri) { mutableStateOf(false) }
     var loading by remember(uri) { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
     var loadError by remember(uri) { mutableStateOf<String?>(null) }
@@ -44,13 +46,21 @@ fun SafTextEditorDialog(
         val result = withContext(Dispatchers.IO) {
             runCatching { repository.openInput(uri).use { readUtf8Bounded(it) } }
         }
-        result.onSuccess { content = it }
-            .onFailure { loadError = "Tidak dapat membaca file: ${it.message.orEmpty()}" }
+        result.onSuccess {
+            content = it
+            originalContent = it
+        }.onFailure { loadError = "Tidak dapat membaca file: ${it.message.orEmpty()}" }
         loading = false
     }
 
+    val requestDismiss = {
+        if (!saving) {
+            if (content != originalContent) showDiscardConfirmation = true else onDismiss()
+        }
+    }
+
     AlertDialog(
-        onDismissRequest = { if (!saving) onDismiss() },
+        onDismissRequest = requestDismiss,
         title = { Text("Edit • $displayName") },
         text = {
             Column {
@@ -88,6 +98,24 @@ fun SafTextEditorDialog(
                 }
             }) { Text(if (saving) "Menyimpan…" else "Simpan") }
         },
-        dismissButton = { TextButton(enabled = !saving, onClick = onDismiss) { Text("Tutup") } },
+        dismissButton = { TextButton(enabled = !saving, onClick = requestDismiss) { Text("Tutup") } },
     )
+
+    if (showDiscardConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDiscardConfirmation = false },
+            title = { Text(androidx.compose.ui.res.stringResource(R.string.discard_title)) },
+            text = { Text(androidx.compose.ui.res.stringResource(R.string.discard_body)) },
+            confirmButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(androidx.compose.ui.res.stringResource(R.string.discard_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardConfirmation = false }) {
+                    Text(androidx.compose.ui.res.stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
 }
