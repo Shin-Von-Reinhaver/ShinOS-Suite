@@ -18,7 +18,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.shinmanager.app.R
 
-/** 13 layar utama sesuai spesifikasi. Hanya Home dan Settings yang punya isi nyata di tahap 1. */
+/** Destinasi navigasi ShinManager. Rute yang belum tersedia memakai PlannedScreen secara eksplisit. */
 enum class Destination(
     val route: String,
     @StringRes val titleRes: Int,
