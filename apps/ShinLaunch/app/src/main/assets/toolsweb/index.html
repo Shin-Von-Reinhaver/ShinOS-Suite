@@ -792,6 +792,9 @@ async function startApp(x,force){const my=++tok;$('#diag').classList.remove('on'
  if(!force&&frame.dataset.id===x.id){setLoad(false);postOpen();return}
  setLoad(true,t('loadingApp'));const r=await probe(x,force);if(my!==tok||cur!==x)return;if(r.url&&!r.local)$('#vSub').textContent=r.url;
  if(r.problem&&r.problem!=='network'&&!r.force){setLoad(false);$('#frame').style.display='none';$('#diag').innerHTML=diagHtml(x,r);$('#diag').classList.add('on');return}
+ // User-selected HTML is untrusted: keep scripts for preview, but isolate its origin and capabilities.
+ if(r.local){frame.setAttribute('sandbox','allow-scripts');frame.removeAttribute('allow')}
+ else{frame.removeAttribute('sandbox');frame.setAttribute('allow','camera; microphone; clipboard-read; clipboard-write; fullscreen')}
  $('#frame').style.display='block';frame.dataset.id=x.id;let blobTried=false;
  frame.onload=()=>{clearTimeout(loadT);setLoad(false);if(frameHref()==='about:blank')return;postOpen();try{const d=frame.contentDocument;if(d&&d.body&&d.body.children.length===0&&r.text&&r.text.length>3000&&!blobTried){blobTried=true;navFrame(URL.createObjectURL(new Blob([r.text],{type:'text/html'})))}}catch(e){}};
  clearTimeout(loadT);loadT=setTimeout(()=>setLoad(false),9000);
