@@ -26,8 +26,8 @@ data class Feature(
 )
 
 /**
- * Sumber kebenaran status fitur untuk layar Beranda. Sampai tahap 2: tidak ada fitur yang DONE,
- * karena belum ada verifikasi pada perangkat (unit test domain lulus di CI, UI belum diuji manual).
+ * Sumber kebenaran status fitur untuk layar Beranda. Status DONE ditahan sampai build, unit test,
+ * dan pemeriksaan UI/perangkat selesai; static review saja tidak cukup untuk menyatakan fitur terverifikasi.
  */
 object FeatureManifest {
     val features: List<Feature> = listOf(
