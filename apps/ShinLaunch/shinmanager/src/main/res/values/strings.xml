@@ -46,11 +46,11 @@
     <string name="theme_dynamic">Material You (dynamic color)</string>
 
     <!-- Tahap 2: File Manager -->
-    <string name="files_perm_title">All files access needed</string>
-    <string name="files_perm_body">ShinManager needs All files access to browse and manage files in shared storage. You can change this any time in Android settings. Your files are never uploaded.</string>
+    <string name="files_perm_title">Optional advanced storage access</string>
+    <string name="files_perm_body">The default SAF file browser works without All files access. This optional permission is only for the legacy advanced file mode. Enable it only if you choose to use that mode.</string>
     <string name="files_perm_limits">Android still restricts some locations (such as Android/data, Android/obb, and other apps\' private folders), even with this access.</string>
-    <string name="files_perm_enable">Enable All files access</string>
-    <string name="files_perm_limited_note">A limited mode using the system folder picker is planned and not available yet. The rest of the app keeps working without this permission.</string>
+    <string name="files_perm_enable">Open advanced storage access settings</string>
+    <string name="files_perm_limited_note">SAF mode is available by default. Choose a folder with Android's system picker to browse it without granting broad storage access.</string>
     <string name="files_dual">Dual pane</string>
     <string name="files_hidden">Hidden files</string>
     <string name="files_sort">Sort</string>
