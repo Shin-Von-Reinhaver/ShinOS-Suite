@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import java.io.IOException
+import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -211,6 +212,9 @@ class SafStorageRepository(private val context: Context) {
                         count++
                         if (count > 10_000) throw IOException("ZIP contains too many entries")
                         val segments = safeZipSegments(entry.name) ?: throw IOException("Unsafe ZIP entry path")
+                        val isDirectory = entry.isDirectory || entry.name.endsWith("/")
+                        val depth = if (isDirectory) segments.size else segments.size - 1
+                        if (depth > SafCopyGuard.DEFAULT_MAX_DEPTH) throw IOException("ZIP folder nesting exceeds ${SafCopyGuard.DEFAULT_MAX_DEPTH} levels")
                         var folder = destination
                         segments.dropLast(1).forEach { segment ->
                             val existing = folder.findFile(segment)
@@ -221,24 +225,20 @@ class SafStorageRepository(private val context: Context) {
                             }
                         }
                         val leaf = segments.last()
-                        if (entry.isDirectory || entry.name.endsWith("/")) {
+                        if (isDirectory) {
                             val existing = folder.findFile(leaf)
                             if (existing == null) folder.createDirectory(leaf) ?: throw IOException("Cannot create folder")
                             else if (!existing.isDirectory) throw IOException("ZIP path conflicts with a file")
+                            // Malformed directory entries can contain expanded payload too. Drain and
+                            // count it rather than letting closeEntry() inflate unbounded data.
+                            totalBytes = drainZipEntryPayload(zip, null, totalBytes)
                         } else {
                             val outputName = availableName(folder, leaf, true) ?: throw IOException("Cannot allocate output name")
                             val outputFile = folder.createFile("application/octet-stream", outputName) ?: throw IOException("Cannot create output file")
                             try {
                                 resolver.openOutputStream(outputFile.uri, "w").use { output ->
                                     if (output == null) throw IOException("Cannot write extracted file")
-                                    val buffer = ByteArray(64 * 1024)
-                                    while (true) {
-                                        val read = zip.read(buffer)
-                                        if (read < 0) break
-                                        totalBytes += read
-                                        if (totalBytes > 1_073_741_824L) throw IOException("Extracted data exceeds 1 GiB limit")
-                                        output.write(buffer, 0, read)
-                                    }
+                                    totalBytes = drainZipEntryPayload(zip, output, totalBytes)
                                 }
                             } catch (error: Exception) {
                                 outputFile.delete()
@@ -389,6 +389,26 @@ internal fun safeZipSegments(rawName: String): List<String>? {
     val normalized = rawName.trimEnd('/')
     if (normalized.isBlank()) return null
     val segments = normalized.split('/')
-    if (segments.any { it.isBlank() || it == "." || it == ".." || it.contains(':') }) return null
+    if (segments.any { it.isBlank() || it == "." || it == ".." || it.contains(':') || it.contains('\u0000') }) return null
     return segments
+}
+
+
+/** Copies or drains one ZIP entry while counting actual expanded bytes (including directory payloads). */
+internal fun drainZipEntryPayload(
+    zip: ZipInputStream,
+    output: OutputStream?,
+    previousBytes: Long,
+    maxBytes: Long = 1_073_741_824L,
+): Long {
+    var totalBytes = previousBytes
+    val buffer = ByteArray(64 * 1024)
+    while (true) {
+        val count = zip.read(buffer)
+        if (count < 0) break
+        totalBytes += count.toLong()
+        if (totalBytes > maxBytes) throw IOException("Extracted data exceeds the configured limit")
+        output?.write(buffer, 0, count)
+    }
+    return totalBytes
 }

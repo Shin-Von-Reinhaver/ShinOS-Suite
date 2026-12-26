@@ -124,7 +124,16 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, flags) }
+            val persisted = try {
+                context.contentResolver.takePersistableUriPermission(uri, flags)
+                true
+            } catch (_: Exception) {
+                false
+            }
+            if (!persisted) {
+                message = "Android tidak memberikan izin folder permanen. Pilih folder lain atau coba lagi."
+                return@rememberLauncherForActivityResult
+            }
             treeUri = uri
             bookmarkUris.clear()
             preferences.edit().putString("tree_uri", uri.toString()).putStringSet("bookmarks", emptySet()).apply()

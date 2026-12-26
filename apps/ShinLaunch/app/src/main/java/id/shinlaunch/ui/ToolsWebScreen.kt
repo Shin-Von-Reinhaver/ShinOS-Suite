@@ -38,6 +38,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import java.io.ByteArrayInputStream
+import java.util.UUID
 
 private data class ToolsWebDownload(
     val name: String,
@@ -46,10 +47,13 @@ private data class ToolsWebDownload(
 )
 
 private class ToolsWebDownloadBridge(
+    private val token: String,
     private val onDownload: (String, String, String) -> Unit,
 ) {
     @JavascriptInterface
-    fun saveFile(name: String, mimeType: String, base64: String) {
+    fun saveFile(requestToken: String, name: String, mimeType: String, base64: String) {
+        // JavaScript interfaces are visible to child frames too; require the per-screen token.
+        if (requestToken != token) return
         onDownload(name, mimeType, base64)
     }
 }
@@ -66,6 +70,7 @@ fun ToolsWebScreen(onClose: () -> Unit) {
     var pendingChooser by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     var pendingDownload by remember { mutableStateOf<ToolsWebDownload?>(null) }
     var pendingMediaPermission by remember { mutableStateOf<PermissionRequest?>(null) }
+    val downloadToken = remember { UUID.randomUUID().toString() }
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         pendingChooser?.onReceiveValue(uris.toTypedArray())
@@ -169,7 +174,7 @@ fun ToolsWebScreen(onClose: () -> Unit) {
                     settings.safeBrowsingEnabled = true
 
                     addJavascriptInterface(
-                        ToolsWebDownloadBridge { name, mime, base64 ->
+                        ToolsWebDownloadBridge(downloadToken) { name, mime, base64 ->
                             android.os.Handler(android.os.Looper.getMainLooper()).post {
                                 // Keep a conservative cap because the JS bridge receives a base64 copy in memory.
                                 if (base64.length > 45 * 1024 * 1024) {
@@ -222,26 +227,53 @@ fun ToolsWebScreen(onClose: () -> Unit) {
                             view?.evaluateJavascript(
                                 """
                                 (function() {
-                                  if (window.__shinToolsDownloadHook) return;
-                                  window.__shinToolsDownloadHook = true;
-                                  document.addEventListener('click', function(event) {
-                                    var anchor = event.target && event.target.closest ? event.target.closest('a[download]') : null;
-                                    if (!anchor || !anchor.href || !anchor.href.startsWith('blob:')) return;
-                                    event.preventDefault();
-                                    event.stopImmediatePropagation();
-                                    fetch(anchor.href).then(function(response) { return response.blob(); }).then(function(blob) {
-                                      if (blob.size > 33554432) {
-                                        alert('File terlalu besar untuk disimpan melalui aplikasi ini (maks. 32 MiB).');
-                                        return;
+                                  var token = "$downloadToken";
+                                  function install(targetWindow) {
+                                    try {
+                                      // Only bundled tool pages receive the native download bridge.
+                                      // User-selected blob HTML remains isolated from the bridge.
+                                      if (targetWindow !== window) {
+                                        var frameUrl = new URL(targetWindow.location.href);
+                                        if (frameUrl.origin !== location.origin ||
+                                            !frameUrl.pathname.startsWith('/assets/toolsweb/tools/')) return;
                                       }
-                                      var reader = new FileReader();
-                                      reader.onload = function() {
-                                        var data = String(reader.result).split(',')[1] || '';
-                                        window.ShinToolsBridge.saveFile(anchor.download || 'tools-export.bin', blob.type || 'application/octet-stream', data);
+                                      var targetDocument = targetWindow.document;
+                                      if (targetWindow.__shinToolsDownloadHook) return;
+                                      targetWindow.__shinToolsDownloadHook = true;
+                                      targetDocument.addEventListener('click', function(event) {
+                                        var anchor = event.target && event.target.closest ? event.target.closest('a[download]') : null;
+                                        if (!anchor || !anchor.href || !anchor.href.startsWith('blob:')) return;
+                                        event.preventDefault();
+                                        event.stopImmediatePropagation();
+                                        targetWindow.fetch(anchor.href).then(function(response) { return response.blob(); }).then(function(blob) {
+                                          if (blob.size > 33554432) {
+                                            targetWindow.alert('File terlalu besar untuk disimpan melalui aplikasi ini (maks. 32 MiB).');
+                                            return;
+                                          }
+                                          var reader = new targetWindow.FileReader();
+                                          reader.onload = function() {
+                                            var data = String(reader.result).split(',')[1] || '';
+                                            targetWindow.ShinToolsBridge.saveFile(token, anchor.download || 'tools-export.bin', blob.type || 'application/octet-stream', data);
+                                          };
+                                          reader.readAsDataURL(blob);
+                                        }).catch(function() { targetWindow.alert('Gagal menyiapkan file untuk disimpan.'); });
+                                      }, true);
+                                      var installFrames = function() {
+                                        Array.prototype.forEach.call(targetDocument.querySelectorAll('iframe,frame'), function(frame) {
+                                          try {
+                                            if (!frame.__shinToolsFrameHook) {
+                                              frame.__shinToolsFrameHook = true;
+                                              frame.addEventListener('load', function() { install(frame.contentWindow); });
+                                            }
+                                            if (frame.contentDocument) install(frame.contentWindow);
+                                          } catch (ignored) {}
+                                        });
                                       };
-                                      reader.readAsDataURL(blob);
-                                    }).catch(function() { alert('Gagal menyiapkan file untuk disimpan.'); });
-                                  }, true);
+                                      installFrames();
+                                      new targetWindow.MutationObserver(installFrames).observe(targetDocument.documentElement, {childList:true,subtree:true});
+                                    } catch (ignored) {}
+                                  }
+                                  install(window);
                                 })();
                                 """.trimIndent(),
                                 null,

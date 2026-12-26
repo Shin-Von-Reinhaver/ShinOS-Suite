@@ -1,5 +1,11 @@
 package com.shinmanager.app.feature.files
 
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,7 +43,25 @@ class SafStorageRepositoryTest {
         assertFalse(safeZipSegments("C:/outside.txt") != null)
         assertFalse(safeZipSegments("./file.txt") != null)
         assertFalse(safeZipSegments("folder//file.txt") != null)
+        assertFalse(safeZipSegments("folder/\u0000name.txt") != null)
         assertFalse(safeZipSegments("/") != null)
+    }
+
+    @Test fun extractionCountsPayloadStoredInDirectoryEntries() {
+        val bytes = ByteArrayOutputStream().also { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("odd-directory/"))
+                zip.write("123456".toByteArray())
+                zip.closeEntry()
+            }
+        }.toByteArray()
+        val zip = ZipInputStream(ByteArrayInputStream(bytes))
+        zip.nextEntry
+        val error = runCatching {
+            drainZipEntryPayload(zip, null, previousBytes = 0L, maxBytes = 5L)
+        }.exceptionOrNull()
+        assertTrue(error is IOException)
+        zip.close()
     }
 
 }

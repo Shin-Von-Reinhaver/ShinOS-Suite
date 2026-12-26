@@ -17,16 +17,16 @@
 ## Storage access model
 
 - The default file browser uses Android Storage Access Framework (SAF), requiring the user to select the folder tree it may access.
-- Persistent URI grants are retained where Android's document provider supports them.
+- Persistent URI grants are retained where Android's document provider supports them. If Android refuses a persistent grant, ShinManager reports the failure and does not save a folder URI that would stop working after the temporary grant expires.
 - The legacy advanced file screen remains available as an optional mode and some of its capabilities require Android's `MANAGE_EXTERNAL_STORAGE` special access. It is not requested automatically.
-- The SAF browser supports ZIP creation/extraction and listing archive contents without extraction. ZIP listing/extraction limits entry counts and expanded bytes; recursive copy and ZIP creation also use bounded entry/depth/byte guards.
+- The SAF browser supports ZIP creation/extraction and listing archive contents without extraction. ZIP listing and extraction count actual expanded payload bytes (including malformed directory entries), cap entries at 10,000, and reject excessive extraction path depth; recursive copy and ZIP creation also use bounded entry/depth/byte guards.
 - Android restrictions and user consent still apply to package visibility, APK installation, app cloning/re-signing, system settings, and protected app data.
 
 ## ToolsWeb integration
 
 - The upstream ToolsWeb repository's eight app pages are bundled under `apps/ShinLaunch/app/src/main/assets/toolsweb/` and opened from **ShinOS Settings → ToolsWeb**. This brings the suite's roughly 150 browser tools into the same ShinOS APK rather than requiring a separate app or an online website.
 - The WebView loads only packaged assets through AndroidX WebViewAssetLoader. Network requests are blocked by default; external links open outside the WebView only when explicitly tapped. PWA service-worker registration is disabled because the content is already packaged in the APK.
-- File selection uses Android's document picker (SAF). Blob exports are routed to Android's Save As picker with a conservative 32 MiB limit.
+- File selection uses Android's document picker (SAF). Blob exports are routed to Android's Save As picker with a conservative 32 MiB limit. The native download bridge is limited to bundled tool pages; user-selected blob HTML previews are not given the bridge token.
 - Camera and microphone permissions are requested only when a ToolsWeb feature actually asks to use the camera or microphone; users can deny either request. QR scanning also supports image selection. Features requiring remote APIs/CDNs (for example live exchange rates or hosted OCR/formatter scripts) may be unavailable offline.
 - The upstream Android Bot Manager is not included as a working bot runtime. It remains an experimental profile-management scaffold pending a verified Node.js >=20 Android runtime and device compatibility tests.
 - The upstream MIT license is bundled beside the local pages. Keep the local HTML pages and vendor/runtime content synchronized with upstream only through reviewed updates.
