@@ -27,6 +27,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -84,6 +85,8 @@ fun ToolsWebScreen(onClose: () -> Unit) {
         }
     }
 
+    val currentWebView by rememberUpdatedState(webView)
+
     val assetLoader = remember(context) {
         WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
@@ -97,7 +100,7 @@ fun ToolsWebScreen(onClose: () -> Unit) {
 
     DisposableEffect(Unit) {
         onDispose {
-            webView?.apply {
+            currentWebView?.apply {
                 stopLoading()
                 removeJavascriptInterface("ShinToolsBridge")
                 destroy()
