@@ -48,4 +48,12 @@ class SafZipListingReaderTest {
         }.exceptionOrNull()
         assertTrue(error is IOException)
     }
+
+    @Test fun countsPayloadStoredInDirectoryEntriesAgainstExpansionLimit() {
+        val bytes = archive("odd-directory/" to "123456")
+        val error = runCatching {
+            SafZipListingReader.read(ByteArrayInputStream(bytes), maxExpandedBytes = 5)
+        }.exceptionOrNull()
+        assertTrue(error is IOException)
+    }
 }
