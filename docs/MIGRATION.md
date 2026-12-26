@@ -6,7 +6,7 @@
 - ShinLaunch is the host launcher application.
 - ShinKey's keyboard source, resources, and IME service are included in the host app source tree and registered in the host manifest. The separate `apps/ShinKey` project is retained as an upstream/source snapshot and is not the intended second APK for the unified distribution.
 - ShinManager is an Android library module at `apps/ShinLaunch/shinmanager/`. Its navigation root is reachable from **ShinOS Settings → ShinManager** and its files screen opens in SAF mode by default.
-- ShinTools and the SAF-first ShinFile Manager are surfaced in the host app UI. Some tools remain smaller native utilities rather than a full port of every upstream web tool.
+- ShinTools is surfaced from **ShinOS Settings → ShinTools** as a native offline utility hub. It currently includes percentage calculation, text analysis, password generation, JSON formatting/validation, and Base64 encode/decode; this is not yet a full port of every upstream web tool.
 
 ## Source preservation
 
