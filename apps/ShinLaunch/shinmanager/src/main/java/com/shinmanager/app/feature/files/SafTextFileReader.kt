@@ -21,7 +21,7 @@ internal fun readUtf8Bounded(
         }
         output.write(buffer, 0, count)
     }
-    return output.toByteArray().toString(Charsets.UTF_8)
+    return String(output.toByteArray(), Charsets.UTF_8)
 }
 
 internal const val DEFAULT_MAX_TEXT_BYTES = 2 * 1024 * 1024
