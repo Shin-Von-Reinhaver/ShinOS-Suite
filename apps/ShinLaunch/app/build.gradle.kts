@@ -28,8 +28,8 @@ android {
         applicationId = "id.shinlaunch"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.0.0"
+        versionCode = 7
+        versionName = "1.1.0"
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${secret("GOOGLE_WEB_CLIENT_ID")}\"")
     }
     // Use Android Gradle Plugin's generated debug keystore; never commit signing keys.
