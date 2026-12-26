@@ -184,7 +184,7 @@ class SafStorageRepository(private val context: Context) {
         return try {
             resolver.openOutputStream(target.uri, "w").use { raw ->
                 if (raw == null) throw IOException("Cannot open ZIP output")
-                ZipOutputStream(raw.buffered()).use { zip -> zipDocument(source, zip, baseName) }
+                ZipOutputStream(raw.buffered()).use { zip -> zipDocument(source, zip, baseName, SafCopyGuard(), 0) }
             }
             SafResult.Success(target.uri)
         } catch (error: Exception) {
@@ -256,20 +256,33 @@ class SafStorageRepository(private val context: Context) {
         }
     }
 
-    private fun zipDocument(source: DocumentFile, zip: ZipOutputStream, entryPath: String) {
+    private fun zipDocument(
+        source: DocumentFile,
+        zip: ZipOutputStream,
+        entryPath: String,
+        guard: SafCopyGuard,
+        depth: Int,
+    ) {
+        guard.enter(depth)
         if (source.isDirectory) {
             val directoryPath = if (entryPath.endsWith("/")) entryPath else "$entryPath/"
             zip.putNextEntry(ZipEntry(directoryPath))
             zip.closeEntry()
             source.listFiles().forEach { child ->
                 val childName = child.name ?: throw IOException("Document has no name")
-                zipDocument(child, zip, "$directoryPath$childName")
+                zipDocument(child, zip, "$directoryPath$childName", guard, depth + 1)
             }
         } else {
             zip.putNextEntry(ZipEntry(entryPath))
             resolver.openInputStream(source.uri).use { input ->
                 if (input == null) throw IOException("Cannot read source file")
-                input.copyTo(zip)
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    guard.addBytes(count)
+                    zip.write(buffer, 0, count)
+                }
             }
             zip.closeEntry()
         }
