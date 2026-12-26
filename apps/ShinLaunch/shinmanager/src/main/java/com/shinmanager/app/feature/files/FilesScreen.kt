@@ -879,6 +879,7 @@ private fun cloneProblemRes(problem: com.shinmanager.app.feature.files.domain.Cl
     com.shinmanager.app.feature.files.domain.CloneProblem.SAME_PACKAGE -> R.string.clone_p_same
     com.shinmanager.app.feature.files.domain.CloneProblem.IO_ERROR -> R.string.clone_p_io
     com.shinmanager.app.feature.files.domain.CloneProblem.SIGN_FAILED -> R.string.clone_p_sign
+    com.shinmanager.app.feature.files.domain.CloneProblem.MANIFEST_TOO_LARGE -> R.string.clone_p_manifest_too_large
 }
 
 @StringRes
