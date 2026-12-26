@@ -25,7 +25,7 @@
 ## ToolsWeb integration
 
 - The upstream ToolsWeb repository's eight app pages are bundled under `apps/ShinLaunch/app/src/main/assets/toolsweb/` and opened from **ShinOS Settings → ToolsWeb**. This brings the suite's roughly 150 browser tools into the same ShinOS APK rather than requiring a separate app or an online website.
-- The WebView loads only packaged assets through AndroidX WebViewAssetLoader. Network requests are blocked by default; external links open outside the WebView only when explicitly tapped.
+- The WebView loads only packaged assets through AndroidX WebViewAssetLoader. Network requests are blocked by default; external links open outside the WebView only when explicitly tapped. PWA service-worker registration is disabled because the content is already packaged in the APK.
 - File selection uses Android's document picker (SAF). Blob exports are routed to Android's Save As picker with a conservative 32 MiB limit.
 - Camera and microphone capture are disabled in this first embedded version. QR scanning can use an image or pasted content. Features requiring remote APIs/CDNs (for example live exchange rates or hosted OCR/formatter scripts) may be unavailable offline.
 - The upstream Android Bot Manager is not included as a working bot runtime. It remains an experimental profile-management scaffold pending a verified Node.js >=20 Android runtime and device compatibility tests.
