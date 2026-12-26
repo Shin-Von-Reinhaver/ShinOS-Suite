@@ -3,6 +3,7 @@ package com.shinmanager.app.feature.files.domain
 import com.android.apksig.ApkSigner
 import java.io.File
 import java.io.IOException
+import java.io.ByteArrayOutputStream
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
 
@@ -15,6 +16,7 @@ enum class CloneProblem {
     SAME_PACKAGE,
     IO_ERROR,
     SIGN_FAILED,
+    MANIFEST_TOO_LARGE,
 }
 
 data class ApkInfo(val packageName: String, val isSplit: Boolean)
@@ -54,6 +56,23 @@ object ApkSigning {
  * yang terikat paket (mis. login Google); ini batas pendekatan, bukan galat.
  */
 object ApkCloner {
+    private const val MAX_MANIFEST_BYTES = 4 * 1024 * 1024
+
+    private class ManifestTooLargeException : IOException("AndroidManifest.xml melebihi batas 4 MiB")
+
+    private fun readManifestBytes(input: java.io.InputStream): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > MAX_MANIFEST_BYTES) throw ManifestTooLargeException()
+            output.write(buffer, 0, read)
+        }
+        return output.toByteArray()
+    }
 
     fun inspect(source: File): ApkInfo? {
         val doc = readManifest(source) ?: return null
@@ -67,10 +86,12 @@ object ApkCloner {
         val manifestBytes = try {
             ZipFile(request.source).use { zip ->
                 val entry = zip.getEntry("AndroidManifest.xml") ?: return CloneResult.Failed(CloneProblem.NO_MANIFEST)
-                zip.getInputStream(entry).readBytes()
+                zip.getInputStream(entry).use(::readManifestBytes)
             }
         } catch (e: ZipException) {
             return CloneResult.Failed(CloneProblem.NOT_AN_APK)
+        } catch (e: ManifestTooLargeException) {
+            return CloneResult.Failed(CloneProblem.MANIFEST_TOO_LARGE, e.message)
         } catch (e: IOException) {
             return CloneResult.Failed(CloneProblem.IO_ERROR, e.message)
         }
@@ -114,7 +135,7 @@ object ApkCloner {
     private fun readManifest(source: File): AxmlDocument? = try {
         ZipFile(source).use { zip ->
             val entry = zip.getEntry("AndroidManifest.xml") ?: return null
-            AxmlDocument.parse(zip.getInputStream(entry).readBytes())
+            AxmlDocument.parse(zip.getInputStream(entry).use(::readManifestBytes))
         }
     } catch (e: ZipException) {
         null
