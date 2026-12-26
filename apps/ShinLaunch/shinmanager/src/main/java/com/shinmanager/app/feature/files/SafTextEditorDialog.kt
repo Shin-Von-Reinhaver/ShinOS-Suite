@@ -34,15 +34,18 @@ fun SafTextEditorDialog(
     var content by remember(uri) { mutableStateOf("") }
     var loading by remember(uri) { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var loadError by remember(uri) { mutableStateOf<String?>(null) }
+    var saveError by remember(uri) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(uri) {
         loading = true
+        loadError = null
         val result = withContext(Dispatchers.IO) {
-            runCatching { repository.openInput(uri).bufferedReader(Charsets.UTF_8).use { it.readText() } }
+            runCatching { repository.openInput(uri).use { readUtf8Bounded(it) } }
         }
-        result.onSuccess { content = it }.onFailure { error = "Tidak dapat membaca file: ${it.message.orEmpty()}" }
+        result.onSuccess { content = it }
+            .onFailure { loadError = "Tidak dapat membaca file: ${it.message.orEmpty()}" }
         loading = false
     }
 
@@ -52,19 +55,23 @@ fun SafTextEditorDialog(
         text = {
             Column {
                 if (loading) CircularProgressIndicator()
-                else OutlinedTextField(
+                else if (loadError == null) OutlinedTextField(
                     value = content,
-                    onValueChange = { content = it },
+                    onValueChange = {
+                        content = it
+                        saveError = null
+                    },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 420.dp),
-                    label = { Text("UTF-8") },
+                    label = { Text("UTF-8 (maks. 2 MiB)") },
                     minLines = 8,
                     maxLines = 18,
                 )
-                error?.let { Text(it) }
+                loadError?.let { Text(it) }
+                saveError?.let { Text(it) }
             }
         },
         confirmButton = {
-            TextButton(enabled = !loading && !saving && error == null, onClick = {
+            TextButton(enabled = !loading && !saving && loadError == null, onClick = {
                 saving = true
                 scope.launch {
                     val result = withContext(Dispatchers.IO) {
@@ -74,7 +81,7 @@ fun SafTextEditorDialog(
                     }
                     saving = false
                     result.onSuccess { onSaved() }
-                        .onFailure { error = "Gagal menyimpan file: ${it.message.orEmpty()}" }
+                        .onFailure { saveError = "Gagal menyimpan file: ${it.message.orEmpty()}" }
                 }
             }) { Text(if (saving) "Menyimpan…" else "Simpan") }
         },
