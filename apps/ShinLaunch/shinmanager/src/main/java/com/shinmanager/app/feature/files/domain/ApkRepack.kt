@@ -7,7 +7,6 @@ import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.util.Enumeration
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -39,7 +38,7 @@ object ApkRepack {
                 val counting = CountingOutputStream(BufferedOutputStream(FileOutputStream(out)))
                 ZipOutputStream(counting).use { zos ->
                     val budget = ApkRepackBudget()
-                    val entries: Enumeration<out ZipEntry> = zip.entries()
+                    val entries = zip.entries()
                     while (entries.hasMoreElements()) {
                         val entry = entries.nextElement()
                         budget.enterEntry()
