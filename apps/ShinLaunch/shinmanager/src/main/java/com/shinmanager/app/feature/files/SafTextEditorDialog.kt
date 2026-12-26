@@ -72,16 +72,19 @@ fun SafTextEditorDialog(
         },
         confirmButton = {
             TextButton(enabled = !loading && !saving && loadError == null, onClick = {
-                saving = true
-                scope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        runCatching {
-                            repository.openOutput(uri).bufferedWriter(Charsets.UTF_8).use { it.write(content) }
+                val bytes = content.toByteArray(Charsets.UTF_8)
+                if (bytes.size > DEFAULT_MAX_TEXT_BYTES) {
+                    saveError = "Teks melebihi batas editor 2 MiB"
+                } else {
+                    saving = true
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { repository.openOutput(uri).use { it.write(bytes) } }
                         }
+                        saving = false
+                        result.onSuccess { onSaved() }
+                            .onFailure { saveError = "Gagal menyimpan file: ${it.message.orEmpty()}" }
                     }
-                    saving = false
-                    result.onSuccess { onSaved() }
-                        .onFailure { saveError = "Gagal menyimpan file: ${it.message.orEmpty()}" }
                 }
             }) { Text(if (saving) "Menyimpan…" else "Simpan") }
         },
