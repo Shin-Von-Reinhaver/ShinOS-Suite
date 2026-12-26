@@ -62,6 +62,9 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     var showBookmarks by remember { mutableStateOf(false) }
     var showDualPane by remember { mutableStateOf(false) }
     var showFileInfo by remember { mutableStateOf(false) }
+    var zipBrowserName by remember { mutableStateOf("") }
+    var zipBrowserEntries by remember { mutableStateOf<List<SafZipEntryInfo>>(emptyList()) }
+    var showZipBrowser by remember { mutableStateOf(false) }
     var treeUri by remember { mutableStateOf(preferences.getString("tree_uri", null)?.let(Uri::parse)) }
     val path = remember(treeUri) {
         mutableStateListOf<Uri>().apply {
@@ -290,6 +293,27 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 }
                 IconButton(onClick = { dialog = "zip" }, enabled = selected != null) { Text("ZIP") }
                 IconButton(
+                    onClick = {
+                        val archive = entries.firstOrNull { it.uri == selected }
+                        if (archive != null) {
+                            loading = true
+                            scope.launch {
+                                val result = withContext(Dispatchers.IO) { repository.listZipEntries(archive.uri) }
+                                when (result) {
+                                    is SafResult.Success -> {
+                                        zipBrowserName = archive.name
+                                        zipBrowserEntries = result.value
+                                        showZipBrowser = true
+                                    }
+                                    is SafResult.Failure -> message = "Tidak dapat membaca isi ZIP: ${result.reason}. Arsip mungkin rusak atau melewati batas keamanan."
+                                }
+                                loading = false
+                            }
+                        }
+                    },
+                    enabled = entries.any { it.uri == selected && !it.isDirectory && it.name.endsWith(".zip", ignoreCase = true) },
+                ) { Text("Isi ZIP") }
+                IconButton(
                     onClick = { dialog = "unzip" },
                     enabled = entries.any { it.uri == selected && !it.isDirectory && it.name.endsWith(".zip", ignoreCase = true) },
                 ) { Text("Ekstrak") }
@@ -427,6 +451,14 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     }
 
     if (showDualPane) SafDualPaneDialog(repository = repository, onDismiss = { showDualPane = false })
+
+    if (showZipBrowser) {
+        SafZipBrowserDialog(
+            archiveName = zipBrowserName,
+            entries = zipBrowserEntries,
+            onDismiss = { showZipBrowser = false },
+        )
+    }
 
     hexUri?.let { uri ->
         SafHexViewerDialog(
