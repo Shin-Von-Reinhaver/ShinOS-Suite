@@ -241,38 +241,57 @@ class AxmlDocument(
             val list = ArrayList<String>(count)
             for (i in 0 until count) {
                 val offset = buf.getInt(start + headerSize + 4 * i)
-                val p = start + stringsStart + offset
-                if (p < start || p >= start + size) throw AxmlException("offset string di luar chunk")
-                list += if (utf8) readUtf8(buf, p) else readUtf16(buf, p)
+                val stringStart = start.toLong() + stringsStart + offset.toLong()
+                val chunkEnd = start.toLong() + size
+                if (stringStart < start.toLong() + stringsStart || stringStart >= chunkEnd) {
+                    throw AxmlException("offset string di luar chunk")
+                }
+                val p = stringStart.toInt()
+                list += if (utf8) readUtf8(buf, p, chunkEnd.toInt()) else readUtf16(buf, p, chunkEnd.toInt())
             }
             return list to utf8
         }
 
-        private fun readLen8(buf: ByteBuffer, p: Int): Pair<Int, Int> {
+        private fun readLen8(buf: ByteBuffer, p: Int, end: Int): Pair<Int, Int> {
+            if (p < 0 || p >= end) throw AxmlException("panjang string UTF-8 terpotong")
             val first = buf.get(p).toInt() and 0xFF
-            return if (first and 0x80 != 0) {
-                (((first and 0x7F) shl 8) or (buf.get(p + 1).toInt() and 0xFF)) to 2
-            } else {
-                first to 1
-            }
+            if (first and 0x80 == 0) return first to 1
+            if (p.toLong() + 2 > end) throw AxmlException("panjang string UTF-8 terpotong")
+            return (((first and 0x7F) shl 8) or (buf.get(p + 1).toInt() and 0xFF)) to 2
         }
 
-        private fun readUtf8(buf: ByteBuffer, start: Int): String {
-            val (_, n1) = readLen8(buf, start)
-            val (byteLen, n2) = readLen8(buf, start + n1)
+        private fun readUtf8(buf: ByteBuffer, start: Int, end: Int): String {
+            val (_, n1) = readLen8(buf, start, end)
+            val (byteLen, n2) = readLen8(buf, start + n1, end)
+            val payloadStart = start.toLong() + n1 + n2
+            val terminator = payloadStart + byteLen
+            if (byteLen < 0 || terminator >= end || buf.get(terminator.toInt()).toInt() != 0) {
+                throw AxmlException("isi string UTF-8 di luar chunk")
+            }
             val bytes = ByteArray(byteLen)
-            for (i in 0 until byteLen) bytes[i] = buf.get(start + n1 + n2 + i)
+            for (i in 0 until byteLen) bytes[i] = buf.get(payloadStart.toInt() + i)
             return String(bytes, Charsets.UTF_8)
         }
 
-        private fun readUtf16(buf: ByteBuffer, start: Int): String {
-            var len = buf.getShort(start).toInt() and 0xFFFF
+        private fun readUtf16(buf: ByteBuffer, start: Int, end: Int): String {
+            if (start.toLong() + 2 > end) throw AxmlException("panjang string UTF-16 terpotong")
+            val first = buf.getShort(start).toInt() and 0xFFFF
             var p = start + 2
-            if (len and 0x8000 != 0) {
-                len = ((len and 0x7FFF) shl 16) or (buf.getShort(p).toInt() and 0xFFFF)
-                p += 2
+            val length = if (first and 0x8000 != 0) {
+                if (p.toLong() + 2 > end) throw AxmlException("panjang string UTF-16 terpotong")
+                (((first and 0x7FFF).toLong() shl 16) or (buf.getShort(p).toInt() and 0xFFFF).toLong())
+                    .also { p += 2 }
+            } else {
+                first.toLong()
             }
-            val bytes = ByteArray(len * 2)
+            val byteLength = length * 2L
+            val terminator = p.toLong() + byteLength
+            if (byteLength > Int.MAX_VALUE || terminator + 2 > end ||
+                buf.getShort(terminator.toInt()).toInt() != 0
+            ) {
+                throw AxmlException("isi string UTF-16 di luar chunk")
+            }
+            val bytes = ByteArray(byteLength.toInt())
             for (i in bytes.indices) bytes[i] = buf.get(p + i)
             return String(bytes, Charsets.UTF_16LE)
         }
