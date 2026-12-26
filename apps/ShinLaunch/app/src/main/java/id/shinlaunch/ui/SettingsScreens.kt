@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Keyboard
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.shinlaunch.LauncherViewModel
+import com.shinmanager.app.navigation.ShinManagerRoot
 import id.shinlaunch.SettingsScreen
 import id.shinlaunch.domain.*
 import id.shinlaunch.platform.LockController
@@ -54,7 +56,11 @@ import kotlin.math.roundToInt
 fun SettingsHost(vm: LauncherViewModel, host: HostActions) {
     val screen by vm.screen.collectAsStateWithLifecycle()
     val s = screen ?: return
-    BackHandler { if (s == SettingsScreen.ROOT) vm.closeSettings() else vm.openSettings(SettingsScreen.ROOT) }
+    BackHandler { if (s == SettingsScreen.ROOT || s == SettingsScreen.SHINMANAGER) vm.closeSettings() else vm.openSettings(SettingsScreen.ROOT) }
+    if (s == SettingsScreen.SHINMANAGER) {
+        ShinManagerRoot()
+        return
+    }
     val title = when (s) {
         SettingsScreen.ROOT -> "Pengaturan ShinOS"
         SettingsScreen.PROFILE -> "Profil dan akun"
@@ -68,6 +74,7 @@ fun SettingsHost(vm: LauncherViewModel, host: HostActions) {
         SettingsScreen.PERMISSIONS -> "Izin dan akses"
         SettingsScreen.BACKUP -> "Backup dan reset"
         SettingsScreen.ABOUT -> "Tentang dan batasan"
+        SettingsScreen.SHINMANAGER -> "ShinManager"
     }
     SettingsTheme(vm) {
     Scaffold(
@@ -101,6 +108,7 @@ fun SettingsHost(vm: LauncherViewModel, host: HostActions) {
                 SettingsScreen.PERMISSIONS -> PermissionSettings(vm, host)
                 SettingsScreen.BACKUP -> BackupSettings(vm, host)
                 SettingsScreen.ABOUT -> AboutSettings(vm, host)
+                SettingsScreen.SHINMANAGER -> Unit
             }
         }
     }
@@ -261,6 +269,7 @@ private fun RootSettings(vm: LauncherViewModel) {
         RootItem("Izin dan akses", "Badge, panel notifikasi, kalender, kontak", Icons.Default.Security, SettingsScreen.PERMISSIONS, Color(0xFFFF8A8A), "izin akses notifikasi badge kalender kontak aksesibilitas"),
         RootItem("Backup dan reset", "Ekspor/impor file, kembalikan ke bawaan", Icons.Default.Backup, SettingsScreen.BACKUP, Color(0xFF6BC7F2), "backup cadangan ekspor impor reset"),
         RootItem("Tentang dan batasan", "Fitur yang dibatasi Android", Icons.Default.Info, SettingsScreen.ABOUT, Color(0xFFB4B9C0), "tentang versi batasan"),
+        RootItem("ShinManager", "Manajer file lanjutan, arsip, viewer, APK, dan alat sistem", Icons.Default.FolderOpen, SettingsScreen.SHINMANAGER, Color(0xFF7DD3FC), "file manager shinmanager arsip zip apk viewer hex tools sistem"),
     )
     var query by remember { mutableStateOf("") }
     val words = query.trim().lowercase().split(' ').filter { w -> w.isNotEmpty() }

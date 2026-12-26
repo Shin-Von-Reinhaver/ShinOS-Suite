@@ -1,28 +1,33 @@
-# Migration notes
+# Migration and integration status
 
-## Monorepo structure
+## Unified Android application
 
-ShinKey and ShinLaunch remain separate Android applications in this monorepo. This preserves their independent package IDs, source packages, manifests, permissions, lifecycle, and APK outputs while centralizing source control.
+- The distributable target is **one ShinOS APK** built from `apps/ShinLaunch`, with application ID `id.shinlaunch`.
+- ShinLaunch is the host launcher application.
+- ShinKey's keyboard source, resources, and IME service are included in the host app source tree and registered in the host manifest. The separate `apps/ShinKey` project is retained as an upstream/source snapshot and is not the intended second APK for the unified distribution.
+- ShinManager is an Android library module at `apps/ShinLaunch/shinmanager/`. Its navigation root is reachable from **ShinOS Settings → ShinManager** and its files screen opens in SAF mode by default.
+- ShinTools and the SAF-first ShinFile Manager are surfaced in the host app UI. Some tools remain smaller native utilities rather than a full port of every upstream web tool.
 
-## Imported source
+## Source preservation
 
-- ShinKey source, resources, tests, Gradle configuration, offline lexicon assets, and DATA_LICENSES.md were migrated from ShinKeys.
-- ShinLaunch source, resources, tests, Gradle configuration, wrapper, and Google setup guide were migrated from ShinLaunch.
-- Original READMEs are retained as UPSTREAM_README.md in each app directory.
-- Debug signing keystores were deliberately excluded. Use local debug signing or secure release signing configured outside this repository.
-- Original nested GitHub workflows were not copied; a root-level workflow now builds/tests both apps.
+- Original source repositories remain separate and intact as backups/upstream references.
+- Imported source snapshots and migration notes are kept in this monorepo.
+- Debug signing keystores and private credentials are not committed. Release signing must be configured locally or through a secure external signing process.
+
+## Storage access model
+
+- The default file browser uses Android Storage Access Framework (SAF), requiring the user to select the folder tree it may access.
+- Persistent URI grants are retained where Android's document provider supports them.
+- The legacy advanced file screen remains available as an optional mode and some of its capabilities require Android's `MANAGE_EXTERNAL_STORAGE` special access. It is not requested automatically.
+- Android restrictions and user consent still apply to package visibility, APK installation, app cloning/re-signing, system settings, and protected app data.
 
 ## ToolsWeb selection
 
-Selected QR, text, and utility JavaScript modules are included as integration candidates. They are browser-oriented scripts, not native Android screens and are not wired into either APK yet. Before enabling them in a WebView, audit dependencies, offline behavior, validation, file access, and JavaScript/native bridge boundaries. Never expose unrestricted native bridges to untrusted content.
+Selected QR, text, and utility JavaScript modules are included under `integrations/ToolsWeb/` as source references/integration candidates. They are not yet native Android screens and are not wired into the APK. Before enabling them in a WebView, audit dependencies, offline behavior, validation, file access, and JavaScript/native bridge boundaries. Never expose unrestricted native bridges to untrusted content. The original MIT license is retained beside the selected modules.
 
-ToolsWeb's MIT license is retained beside the selected modules. Unverified profile/media assets and third-party vendor bundles were intentionally excluded pending license review.
+## Validation status
 
-## Validation
-
-CI is configured to run unit tests and debug APK builds for both applications. The migration is not considered verified until the workflow passes. Physical-device checks remain necessary for keyboard IME behavior, launcher replacement, widgets, services, and Android-version-specific permissions.
-
-
-## ShinManager
-
-The private `ShinManager` project is being incorporated as an Android library module under `apps/ShinLaunch/shinmanager/`, so its screens and file-domain tools are packaged into the same ShinOS application rather than shipped as a second APK. Keep the upstream `ShinManager` repository intact; sync future changes through reviewed imports. Integration is not considered complete until the app and module unit tests/build pass in CI and the workspace is checked on a physical Android device.
+- GitHub Actions is configured to run unit tests, debug APK assembly, and emulator UI smoke checks.
+- The CI workflow is intentionally being held while the account's Actions billing/usage restriction is unresolved; no additional Actions jobs should be started until the user explicitly authorizes it.
+- Static source review can continue, but it does not replace Kotlin compilation, unit tests, APK installation, or physical-device checks.
+- The migration must not be described as fully verified until the unified APK builds, tests pass, and launcher, keyboard IME, ShinManager, widgets, and Android permission flows are checked on supported devices.
