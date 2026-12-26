@@ -8,7 +8,7 @@ ShinOS combines the ShinLaunch home experience, ShinKey keyboard, ShinTools, Shi
 - ShinTools: native offline percentage calculator, text statistics, secure password generation, JSON formatter/validator, and Base64 tools, opened from **Settings → ShinTools**.
 - ToolsWeb: bundled local suite of 8 tool pages (about 150 tools across PDF, image, video, audio, QR, text, utility, and developer categories), opened from **Settings → ToolsWeb**.
 - ShinFile Manager: SAF folder picker and persistent folder access without requesting broad all-files permission.
-- ShinManager: embedded advanced file workspace, opened from **Settings → ShinManager**, with SAF-first file browsing, tabs/dual-pane navigation, file operations, trash, ZIP tools, text/hex viewers, storage analysis, app inspection and APK utilities.
+- ShinManager: embedded advanced file workspace, opened from **Settings → ShinManager**, with SAF-first file browsing, tabs/dual-pane navigation, file operations, trash, ZIP tools, text/hex/PDF/image viewers, storage analysis, app inspection, APK export, and offline single-APK cloning with a local signing key. Split APK/App Bundle cloning and broader APK editing remain unsupported/planned.
 - One package: `id.shinlaunch`. Set ShinOS as the Android Home app and enable ShinOS Keyboard in Android keyboard settings.
 
 Keyboard preferences are reachable from **Settings → Keyboard ShinKey**. Android still requires the user to explicitly enable/select an input method in system settings.
@@ -21,13 +21,14 @@ JDK 17, from `apps/ShinLaunch`:
 APK: `apps/ShinLaunch/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Storage access notes
-ShinFile Manager uses Android's Storage Access Framework and only accesses folders the user selects. Some advanced ShinManager operations still rely on Android's all-files access capability; it is not requested automatically when opening the workspace. Android restrictions and user consent apply to APK installation, package visibility, and app-management actions.
+ShinFile Manager uses Android's Storage Access Framework and only accesses folders the user selects. Some advanced ShinManager operations still rely on Android's all-files access capability; it is not requested automatically when opening the workspace. SAF mode remains available without that broad permission. APK cloning only supports single APK files; split APK/App Bundle sets are not yet supported. Cloned APKs use a separate local signing key, and applications tied to their original signature or package identity may not work. Android's package installer and user consent still control installation.
 
 ## Source layout
 - `apps/ShinLaunch/` — unified Android app and primary build.
 - `apps/ShinKey/` — preserved upstream source snapshot and migration reference.
 - `apps/ShinLaunch/shinmanager/` — ShinManager integrated as an Android library module.
-- `integrations/ToolsWeb/` — selected browser utilities retained as integration candidates; further native migration remains ongoing.
+- `apps/ShinLaunch/app/src/main/assets/toolsweb/` — bundled local ToolsWeb suite (8 pages, roughly 150 browser tools).
+- `integrations/ToolsWeb/` — additional selected browser utilities retained as integration candidates; further native migration remains ongoing.
 - Original source repositories remain separate and intact.
 
 See `docs/MIGRATION.md` and `THIRD_PARTY_NOTICES.md`.
