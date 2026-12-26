@@ -14,7 +14,7 @@ object SafZipListingReader {
     const val DEFAULT_MAX_ENTRIES = 10_000
     const val DEFAULT_MAX_EXPANDED_BYTES = 1_073_741_824L
 
-    /** Reads metadata without creating files; actual expanded bytes are counted to limit ZIP bombs. */
+    /** Reads metadata without creating files; counts actual expanded bytes for every entry. */
     fun read(
         input: InputStream,
         maxEntries: Int = DEFAULT_MAX_ENTRIES,
@@ -28,17 +28,23 @@ object SafZipListingReader {
                 val entry = zip.nextEntry ?: break
                 if (result.size >= maxEntries) throw IOException("ZIP contains too many entries")
                 var entryBytes = 0L
-                if (!entry.isDirectory) {
-                    val buffer = ByteArray(32 * 1024)
-                    while (true) {
-                        val count = zip.read(buffer)
-                        if (count < 0) break
-                        entryBytes += count
-                        total += count
-                        if (total > maxExpandedBytes) throw IOException("ZIP expanded data exceeds the listing limit")
+                val buffer = ByteArray(32 * 1024)
+                // Drain directory entries too: malformed archives can store data in them.
+                // Counting only regular files would let such entries bypass the expansion cap.
+                while (true) {
+                    val count = zip.read(buffer)
+                    if (count < 0) break
+                    entryBytes += count
+                    total += count
+                    if (total > maxExpandedBytes) {
+                        throw IOException("ZIP expanded data exceeds the listing limit")
                     }
                 }
-                result += SafZipEntryInfo(entry.name, entry.isDirectory, entryBytes)
+                result += SafZipEntryInfo(
+                    name = entry.name,
+                    isDirectory = entry.isDirectory,
+                    size = if (entry.isDirectory) 0L else entryBytes,
+                )
                 zip.closeEntry()
             }
         }
