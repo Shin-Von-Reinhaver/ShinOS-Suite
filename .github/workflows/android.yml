@@ -1,8 +1,9 @@
 name: ShinOS Android CI
 on:
   push:
-    branches: [main, 'migration/**', 'integration/**']
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
