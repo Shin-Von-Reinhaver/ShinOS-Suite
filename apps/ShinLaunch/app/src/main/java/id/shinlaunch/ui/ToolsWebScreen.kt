@@ -63,8 +63,8 @@ fun ToolsWebScreen(onClose: () -> Unit) {
     var pendingChooser by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     var pendingDownload by remember { mutableStateOf<ToolsWebDownload?>(null) }
 
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        pendingChooser?.onReceiveValue(uri?.let { arrayOf(it) } ?: emptyArray())
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        pendingChooser?.onReceiveValue(uris.toTypedArray())
         pendingChooser = null
     }
     val createDocument = rememberLauncherForActivityResult(
