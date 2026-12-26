@@ -33,6 +33,18 @@ class SafTextFileReaderTest {
     }
 
     @Test
+    fun rejectsMalformedUtf8InsteadOfSilentlyReplacingBytes() {
+        val malformed = byteArrayOf(0xC3.toByte(), 0x28)
+
+        try {
+            readUtf8Bounded(ByteArrayInputStream(malformed))
+            fail("UTF-8 yang rusak harus ditolak agar file tidak berubah diam-diam")
+        } catch (_: IOException) {
+            // expected
+        }
+    }
+
+    @Test
     fun rejectsNegativeLimit() {
         try {
             readUtf8Bounded(ByteArrayInputStream(byteArrayOf()), maxBytes = -1)
