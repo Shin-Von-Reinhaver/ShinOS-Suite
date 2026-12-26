@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 enum class Overlay { NONE, DRAWER, SEARCH }
 
-enum class SettingsScreen { ROOT, PROFILE, GRID, THEME, GESTURES, DRAWER, SEARCH, PANEL, ANIMATION, PERMISSIONS, BACKUP, ABOUT, SHINMANAGER }
+enum class SettingsScreen { ROOT, PROFILE, GRID, THEME, GESTURES, DRAWER, SEARCH, PANEL, ANIMATION, PERMISSIONS, BACKUP, ABOUT, SHINMANAGER, SHINTOOLS }
 
 sealed interface UiEvent {
     data object GoHome : UiEvent
