@@ -5,7 +5,7 @@ ShinOS combines the ShinLaunch home experience, ShinKey keyboard, ShinTools, Shi
 ## Unified app
 - Home/launcher: home pages, app drawer, widgets, gestures, search, dashboard, backup and settings.
 - Keyboard: Android IME service, language dictionaries, suggestions, clipboard, shortcuts, voice input and preferences.
-- ShinTools: offline percentage calculator, text statistics, secure password generator, JSON formatter/validator, and Base64 tools.
+- ShinTools: offline percentage calculator, text statistics, secure password generator, JSON formatter/validator, and Base64 tools, opened from **Settings → ShinTools**.
 - ShinFile Manager: SAF folder picker and persistent folder access without requesting broad all-files permission.
 - ShinManager: embedded advanced file workspace, opened from **Settings → ShinManager**, with SAF-first file browsing, tabs/dual-pane navigation, file operations, trash, ZIP tools, text/hex viewers, storage analysis, app inspection and APK utilities.
 - One package: `id.shinlaunch`. Set ShinOS as the Android Home app and enable ShinOS Keyboard in Android keyboard settings.
