@@ -19,6 +19,7 @@
 - The default file browser uses Android Storage Access Framework (SAF), requiring the user to select the folder tree it may access.
 - Persistent URI grants are retained where Android's document provider supports them.
 - The legacy advanced file screen remains available as an optional mode and some of its capabilities require Android's `MANAGE_EXTERNAL_STORAGE` special access. It is not requested automatically.
+- The SAF browser supports ZIP creation/extraction and listing archive contents without extraction. ZIP listing/extraction limits entry counts and expanded bytes; recursive copy and ZIP creation also use bounded entry/depth/byte guards.
 - Android restrictions and user consent still apply to package visibility, APK installation, app cloning/re-signing, system settings, and protected app data.
 
 ## ToolsWeb selection
