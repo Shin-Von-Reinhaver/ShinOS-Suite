@@ -1,10 +1,13 @@
 package id.shinlaunch.ui
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.util.Base64
+import android.content.pm.PackageManager
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -62,6 +65,7 @@ fun ToolsWebScreen(onClose: () -> Unit) {
     var webView by remember { mutableStateOf<WebView?>(null) }
     var pendingChooser by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     var pendingDownload by remember { mutableStateOf<ToolsWebDownload?>(null) }
+    var pendingMediaPermission by remember { mutableStateOf<PermissionRequest?>(null) }
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         pendingChooser?.onReceiveValue(uris.toTypedArray())
@@ -85,6 +89,26 @@ fun ToolsWebScreen(onClose: () -> Unit) {
         }
     }
 
+    val mediaPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        val request = pendingMediaPermission
+        pendingMediaPermission = null
+        if (request != null) {
+            val grantedResources = request.resources.filter { resource ->
+                when (resource) {
+                    PermissionRequest.RESOURCE_VIDEO_CAPTURE ->
+                        context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                    PermissionRequest.RESOURCE_AUDIO_CAPTURE ->
+                        context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                    else -> false
+                }
+            }
+            if (grantedResources.isNotEmpty()) request.grant(grantedResources.toTypedArray())
+            else request.deny()
+        }
+    }
+
     val currentWebView = rememberUpdatedState(webView)
 
     val assetLoader = remember(context) {
@@ -103,6 +127,7 @@ fun ToolsWebScreen(onClose: () -> Unit) {
             currentWebView.value?.apply {
                 stopLoading()
                 removeJavascriptInterface("ShinToolsBridge")
+                pendingMediaPermission?.deny()
                 destroy()
             }
             webView = null
@@ -236,10 +261,38 @@ fun ToolsWebScreen(onClose: () -> Unit) {
                             return true
                         }
 
-                        override fun onPermissionRequest(request: android.webkit.PermissionRequest?) {
-                            // Camera/microphone capture is intentionally disabled in this first offline bundle.
-                            // The QR tool still supports scanning from an image or pasted content.
-                            request?.deny()
+                        override fun onPermissionRequest(request: PermissionRequest?) {
+                            if (request == null) return
+                            if (request.origin.scheme != "https" ||
+                                request.origin.host != "appassets.androidplatform.net"
+                            ) {
+                                request.deny()
+                                return
+                            }
+                            val resources = request.resources.toSet()
+                            val supported = setOf(
+                                PermissionRequest.RESOURCE_VIDEO_CAPTURE,
+                                PermissionRequest.RESOURCE_AUDIO_CAPTURE,
+                            )
+                            if (resources.isEmpty() || resources.any { it !in supported }) {
+                                request.deny()
+                                return
+                            }
+                            val needed = buildList {
+                                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE in resources &&
+                                    context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
+                                ) add(Manifest.permission.CAMERA)
+                                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE in resources &&
+                                    context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+                                ) add(Manifest.permission.RECORD_AUDIO)
+                            }
+                            if (needed.isEmpty()) {
+                                request.grant(request.resources)
+                            } else {
+                                pendingMediaPermission?.deny()
+                                pendingMediaPermission = request
+                                mediaPermissionLauncher.launch(needed.distinct().toTypedArray())
+                            }
                         }
                     }
 
