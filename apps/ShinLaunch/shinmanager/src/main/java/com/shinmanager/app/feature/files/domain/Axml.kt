@@ -178,7 +178,16 @@ class AxmlDocument(
 
         private fun le(size: Int): ByteBuffer = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
 
-        fun parse(data: ByteArray): AxmlDocument {
+        fun parse(data: ByteArray): AxmlDocument = try {
+            parseUnchecked(data)
+        } catch (e: AxmlException) {
+            throw e
+        } catch (e: RuntimeException) {
+            // ByteBuffer underflow/index errors from malformed chunks must be a controlled parse failure.
+            throw AxmlException("struktur AXML tidak valid")
+        }
+
+        private fun parseUnchecked(data: ByteArray): AxmlDocument {
             val buf = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
             if (data.size < 8 || (buf.getShort(0).toInt() and 0xFFFF) != CHUNK_XML) throw AxmlException("bukan XML biner")
             val total = buf.getInt(4)
@@ -219,9 +228,13 @@ class AxmlDocument(
             val flags = buf.getInt(start + 16)
             val stringsStart = buf.getInt(start + 20)
             if (styleCount != 0) throw AxmlException("string pool dengan style tidak didukung")
-            if (count < 0 || count > 1_000_000) throw AxmlException("jumlah string tidak wajar")
+            if (count < 0 || count > 200_000) throw AxmlException("jumlah string tidak wajar")
             val utf8 = (flags and FLAG_UTF8) != 0
             val headerSize = buf.getShort(start + 2).toInt() and 0xFFFF
+            val offsetsEnd = headerSize.toLong() + 4L * count
+            if (headerSize < 28 || offsetsEnd > size || stringsStart < offsetsEnd || stringsStart > size) {
+                throw AxmlException("header atau tabel offset string tidak valid")
+            }
             val list = ArrayList<String>(count)
             for (i in 0 until count) {
                 val offset = buf.getInt(start + headerSize + 4 * i)
@@ -269,6 +282,7 @@ class AxmlDocument(
             val attrStart = buf.getShort(start + 24).toInt() and 0xFFFF
             val attrSize = buf.getShort(start + 26).toInt() and 0xFFFF
             val attrCount = buf.getShort(start + 28).toInt() and 0xFFFF
+            if (size < 36) throw AxmlException("chunk elemen terlalu pendek")
             val idIndex = buf.getShort(start + 30).toInt() and 0xFFFF
             val classIndex = buf.getShort(start + 32).toInt() and 0xFFFF
             val styleIndex = buf.getShort(start + 34).toInt() and 0xFFFF
