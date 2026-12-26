@@ -3,6 +3,8 @@ package com.shinmanager.app.feature.files
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
 
 /** Reads UTF-8 text from a SAF provider while enforcing a limit on actual bytes returned. */
 internal fun readUtf8Bounded(
@@ -21,7 +23,11 @@ internal fun readUtf8Bounded(
         }
         output.write(buffer, 0, count)
     }
-    return String(output.toByteArray(), Charsets.UTF_8)
+    return Charsets.UTF_8.newDecoder()
+        .onMalformedInput(CodingErrorAction.REPORT)
+        .onUnmappableCharacter(CodingErrorAction.REPORT)
+        .decode(ByteBuffer.wrap(output.toByteArray()))
+        .toString()
 }
 
 internal const val DEFAULT_MAX_TEXT_BYTES = 2 * 1024 * 1024
