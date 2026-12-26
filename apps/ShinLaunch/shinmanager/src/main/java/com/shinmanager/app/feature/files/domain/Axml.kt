@@ -203,7 +203,7 @@ class AxmlDocument(
                 val type = buf.getShort(pos).toInt() and 0xFFFF
                 val headerSize = buf.getShort(pos + 2).toInt() and 0xFFFF
                 val size = buf.getInt(pos + 4)
-                if (size < 8 || pos + size > data.size) throw AxmlException("ukuran chunk tidak valid")
+                if (size < 8 || size.toLong() > data.size.toLong() - pos) throw AxmlException("ukuran chunk tidak valid")
                 when (type) {
                     CHUNK_STRING_POOL -> {
                         val (list, isUtf8) = parsePool(buf, pos, size)
@@ -275,6 +275,7 @@ class AxmlDocument(
         }
 
         private fun parseStart(buf: ByteBuffer, start: Int, size: Int): AxmlElement {
+            if (size < 36) throw AxmlException("chunk elemen terlalu pendek")
             val line = buf.getInt(start + 8)
             val comment = buf.getInt(start + 12)
             val ns = buf.getInt(start + 16)
@@ -282,7 +283,6 @@ class AxmlDocument(
             val attrStart = buf.getShort(start + 24).toInt() and 0xFFFF
             val attrSize = buf.getShort(start + 26).toInt() and 0xFFFF
             val attrCount = buf.getShort(start + 28).toInt() and 0xFFFF
-            if (size < 36) throw AxmlException("chunk elemen terlalu pendek")
             val idIndex = buf.getShort(start + 30).toInt() and 0xFFFF
             val classIndex = buf.getShort(start + 32).toInt() and 0xFFFF
             val styleIndex = buf.getShort(start + 34).toInt() and 0xFFFF
