@@ -153,6 +153,22 @@ class ApkClonerTest {
     }
 
     @Test
+    fun oversizedManifestIsRejectedBeforeParsing() {
+        val oversized = File(tmp.newFolder(), "oversized.apk")
+        ZipOutputStream(FileOutputStream(oversized)).use { z ->
+            z.putNextEntry(ZipEntry("AndroidManifest.xml"))
+            z.write(ByteArray(4 * 1024 * 1024 + 1))
+            z.closeEntry()
+        }
+
+        assertNull(ApkCloner.inspect(oversized))
+        assertEquals(
+            CloneResult.Failed(CloneProblem.MANIFEST_TOO_LARGE, "AndroidManifest.xml melebihi batas 4 MiB"),
+            ApkCloner.clone(request(source = oversized), key),
+        )
+    }
+
+    @Test
     fun splitApksAreRefused() {
         val doc = AxmlDocument.parse(manifest)
         val root = (doc.nodes.first { it is AxmlNode.Start } as AxmlNode.Start).element
