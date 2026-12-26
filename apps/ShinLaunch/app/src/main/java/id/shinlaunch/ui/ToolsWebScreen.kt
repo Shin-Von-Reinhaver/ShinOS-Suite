@@ -85,7 +85,7 @@ fun ToolsWebScreen(onClose: () -> Unit) {
         }
     }
 
-    val currentWebView by rememberUpdatedState(webView)
+    val currentWebView = rememberUpdatedState(webView)
 
     val assetLoader = remember(context) {
         WebViewAssetLoader.Builder()
@@ -100,7 +100,7 @@ fun ToolsWebScreen(onClose: () -> Unit) {
 
     DisposableEffect(Unit) {
         onDispose {
-            currentWebView?.apply {
+            currentWebView.value?.apply {
                 stopLoading()
                 removeJavascriptInterface("ShinToolsBridge")
                 destroy()
