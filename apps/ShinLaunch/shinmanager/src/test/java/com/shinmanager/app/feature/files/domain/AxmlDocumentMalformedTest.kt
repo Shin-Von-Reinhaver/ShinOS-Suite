@@ -55,6 +55,19 @@ class AxmlDocumentMalformedTest {
         assertMalformed(bytes)
     }
 
+    @Test
+    fun rejectsUtf16StringLengthThatOverflowsByteCount() {
+        val pool = ByteBuffer.allocate(36).order(ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0x0001); putShort(28); putInt(36)
+            putInt(1); putInt(0); putInt(0)
+            putInt(32); putInt(0)
+            putInt(0)
+            putShort(0x8000.toShort())
+            putShort(0x4000)
+        }.array()
+        assertMalformed(xml(pool))
+    }
+
     private fun assertMalformed(bytes: ByteArray) {
         try {
             AxmlDocument.parse(bytes)
