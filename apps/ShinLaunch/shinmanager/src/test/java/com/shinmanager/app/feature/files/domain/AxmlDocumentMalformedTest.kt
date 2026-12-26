@@ -16,6 +16,22 @@ class AxmlDocumentMalformedTest {
     }
 
     @Test
+    fun rejectsTruncatedStartElementChunk() {
+        val bytes = xml(byteArrayOf(
+            0x02, 0x01, 0x10, 0x00, 0x08, 0x00, 0x00, 0x00,
+        ))
+        assertMalformed(bytes)
+    }
+
+    @Test
+    fun rejectsTruncatedEndElementChunk() {
+        val bytes = xml(byteArrayOf(
+            0x03, 0x01, 0x10, 0x00, 0x08, 0x00, 0x00, 0x00,
+        ))
+        assertMalformed(bytes)
+    }
+
+    @Test
     fun rejectsStringPoolOffsetTableOutsideChunk() {
         val pool = ByteBuffer.allocate(32).order(ByteOrder.LITTLE_ENDIAN).apply {
             putShort(0x0001); putShort(28); putInt(32)
