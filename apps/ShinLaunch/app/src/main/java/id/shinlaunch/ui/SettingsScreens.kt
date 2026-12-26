@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.FolderOpen
@@ -56,9 +57,13 @@ import kotlin.math.roundToInt
 fun SettingsHost(vm: LauncherViewModel, host: HostActions) {
     val screen by vm.screen.collectAsStateWithLifecycle()
     val s = screen ?: return
-    BackHandler { if (s == SettingsScreen.ROOT || s == SettingsScreen.SHINMANAGER) vm.closeSettings() else vm.openSettings(SettingsScreen.ROOT) }
+    BackHandler { if (s == SettingsScreen.ROOT || s == SettingsScreen.SHINMANAGER || s == SettingsScreen.SHINTOOLS) vm.closeSettings() else vm.openSettings(SettingsScreen.ROOT) }
     if (s == SettingsScreen.SHINMANAGER) {
         ShinManagerRoot()
+        return
+    }
+    if (s == SettingsScreen.SHINTOOLS) {
+        ShinToolsHub(onDismiss = { vm.closeSettings() })
         return
     }
     val title = when (s) {
@@ -75,6 +80,7 @@ fun SettingsHost(vm: LauncherViewModel, host: HostActions) {
         SettingsScreen.BACKUP -> "Backup dan reset"
         SettingsScreen.ABOUT -> "Tentang dan batasan"
         SettingsScreen.SHINMANAGER -> "ShinManager"
+        SettingsScreen.SHINTOOLS -> "ShinTools"
     }
     SettingsTheme(vm) {
     Scaffold(
@@ -109,6 +115,7 @@ fun SettingsHost(vm: LauncherViewModel, host: HostActions) {
                 SettingsScreen.BACKUP -> BackupSettings(vm, host)
                 SettingsScreen.ABOUT -> AboutSettings(vm, host)
                 SettingsScreen.SHINMANAGER -> Unit
+                SettingsScreen.SHINTOOLS -> Unit
             }
         }
     }
@@ -270,6 +277,7 @@ private fun RootSettings(vm: LauncherViewModel) {
         RootItem("Backup dan reset", "Ekspor/impor file, kembalikan ke bawaan", Icons.Default.Backup, SettingsScreen.BACKUP, Color(0xFF6BC7F2), "backup cadangan ekspor impor reset"),
         RootItem("Tentang dan batasan", "Fitur yang dibatasi Android", Icons.Default.Info, SettingsScreen.ABOUT, Color(0xFFB4B9C0), "tentang versi batasan"),
         RootItem("ShinManager", "Manajer file lanjutan, arsip, viewer, APK, dan alat sistem", Icons.Default.FolderOpen, SettingsScreen.SHINMANAGER, Color(0xFF7DD3FC), "file manager shinmanager arsip zip apk viewer hex tools sistem"),
+        RootItem("ShinTools", "Kalkulator persentase, analisis teks, password, JSON, dan Base64", Icons.Default.Build, SettingsScreen.SHINTOOLS, Color(0xFF6BE0A8), "tools utilitas kalkulator teks password json base64"),
     )
     var query by remember { mutableStateOf("") }
     val words = query.trim().lowercase().split(' ').filter { w -> w.isNotEmpty() }
