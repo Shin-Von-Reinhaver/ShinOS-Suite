@@ -179,6 +179,10 @@ class SafStorageRepository(private val context: Context) {
         val source = resolve(treeUri, sourceUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
         val parent = resolve(treeUri, parentUri) ?: return SafResult.Failure(SafFailure.NOT_FOUND)
         if (!parent.isDirectory) return SafResult.Failure(SafFailure.NOT_DIRECTORY)
+        val parentInsideSource = source.isDirectory && isDescendant(parent, source)
+        if (!isSafeZipDestination(source.uri, parent.uri, source.isDirectory, parentInsideSource)) {
+            return SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+        }
         val baseName = source.name?.takeIf { it.isNotBlank() } ?: "Archive"
         val zipName = availableName(parent, "$baseName.zip", true) ?: return SafResult.Failure(SafFailure.ALREADY_EXISTS)
         val target = parent.createFile("application/zip", zipName) ?: return SafResult.Failure(SafFailure.IO_ERROR)
