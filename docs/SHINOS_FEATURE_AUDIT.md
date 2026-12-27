@@ -35,6 +35,16 @@ This report tracks selected Shizuku-related integration work for the unified Shi
 
 Status: `IN_PROGRESS` — code changes are committed to `next`; Gradle build, unit tests, device testing, and runtime permission-flow verification have not been run.
 
+## ToolsWeb — offline photo and PDF OCR
+
+- Replaced the blocked Tesseract CDN loading path with Google ML Kit Text Recognition v2 bundled Latin model (com.google.mlkit:text-recognition:16.0.1).
+- Photo and PDF OCR now share the native ShinOcrBridge and local shin-ocr.js client. The Android layer validates the per-screen token, request ID, image MIME type, Base64 length, decoded byte size, and bitmap dimensions before recognition.
+- The Latin recognizer handles Indonesian and English together; the old language dropdown was removed because this API selects script rather than language.
+- WebView network loads remain blocked. No API key, cloud endpoint, photo upload, or first-run model download is part of this implementation.
+- User-selected HTML preview frames do not receive the OCR token; the token is injected only into bundled local tool pages. The recognizer is closed when ToolsWeb is disposed.
+- Limitation: this change provides offline OCR only. A broader online OCR/font-recognition service is not implemented and would require a separately chosen provider and credentials.
+
+Status: IN_PROGRESS — source and contract tests have been added to next; tests, Gradle build, APK assembly, and device/runtime verification have not been run in this environment.
 ## Existing capabilities — do not duplicate
 
 | ShinOS area | Existing capability observed | Decision |
