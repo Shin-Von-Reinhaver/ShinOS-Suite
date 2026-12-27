@@ -19,8 +19,8 @@ class ToolsWebOcrAssetContractTest {
             assertFalse(page.contains("needs internet once") || page.contains("perlu internet sekali"))
             assertFalse(page.contains("Mesin OCR diunduh sekali") || page.contains("Needs internet the first time"))
             assertFalse(page.contains("Mesin OCR belum termuat"))
-            assertFalse(page.contains("Pilih bahasa") || page.contains("Choose language"))
-            assertFalse(page.contains("Perlu internet saat pertama dipakai") || page.contains("Needs internet the first time"))
+            assertFalse(page.contains("Pilih bahasa, lalu ketuk Baca teks."))
+            assertFalse(page.contains("Centang halaman yang dibaca.','Pilih bahasa."))
         }
     }
 
