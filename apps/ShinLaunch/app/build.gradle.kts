@@ -75,6 +75,8 @@ dependencies {
     implementation(libs.androidx.credentials.play)
     implementation(libs.googleid)
     implementation(libs.play.services.auth)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
     implementation("com.google.mlkit:translate:17.0.3")
     testImplementation("org.json:json:20240303")
     testImplementation("org.robolectric:robolectric:4.14.1")
