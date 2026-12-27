@@ -69,7 +69,7 @@ class TrashStore(
 
     fun list(): List<TrashItem> =
         (root.listFiles() ?: emptyArray())
-            .filter { it.isDirectory }
+            .filter { it.isDirectory && !Files.isSymbolicLink(it.toPath()) }
             .mapNotNull { readMeta(it) }
             .sortedWith(compareByDescending<TrashItem> { it.deletedAt }.thenBy { it.id })
 
@@ -115,7 +115,7 @@ class TrashStore(
 
     private fun itemDirOrNull(id: String): File? {
         if (id.isBlank() || id == "." || id == ".." || id.contains('/') || id.contains('\u0000')) return null
-        return File(root, id)
+        return File(root, id).takeUnless { Files.isSymbolicLink(it.toPath()) }
     }
 
     private fun isSafeEntryName(name: String): Boolean =
