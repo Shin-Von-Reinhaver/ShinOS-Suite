@@ -33,7 +33,10 @@ class ShizukuAccessMonitor : AutoCloseable {
         refresh("Koneksi Shizuku tersedia.")
     }
     private val binderDeadListener = Shizuku.OnBinderDeadListener {
-        mutableState.value = Snapshot(Status.DISCONNECTED, "Koneksi Shizuku terputus.")
+        mutableState.value = Snapshot(
+            statusFor(binderAlive = false, serverSupported = false, permissionGranted = false),
+            "Koneksi Shizuku terputus."
+        )
     }
     private val permissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
         if (requestCode == PERMISSION_REQUEST_CODE) {
@@ -59,26 +62,7 @@ class ShizukuAccessMonitor : AutoCloseable {
     }
 
     private fun refresh(detail: String) {
-        val alive = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
-        if (!alive) {
-            mutableState.value = Snapshot(Status.DISCONNECTED, detail)
-            return
-        }
-
-        val outdated = runCatching { Shizuku.isPreV11() }.getOrDefault(true)
-        if (outdated) {
-            mutableState.value = Snapshot(Status.SERVER_OUTDATED, detail)
-            return
-        }
-
-        val granted = runCatching {
-            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-        }.getOrDefault(false)
-
-        mutableState.value = Snapshot(
-            if (granted) Status.AUTHORIZED else Status.PERMISSION_REQUIRED,
-            detail
-        )
+        mutableState.value = readSnapshot(detail)
     }
 
     fun requestPermission(): Boolean {
@@ -101,16 +85,13 @@ class ShizukuAccessMonitor : AutoCloseable {
         Shizuku.removeRequestPermissionResultListener(permissionListener)
     }
 
-    private fun readSnapshot(): Snapshot {
+    private fun readSnapshot(detail: String = ""): Snapshot {
         val alive = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
-        if (!alive) return Snapshot(Status.DISCONNECTED)
-        if (runCatching { Shizuku.isPreV11() }.getOrDefault(true)) {
-            return Snapshot(Status.SERVER_OUTDATED)
-        }
-        val granted = runCatching {
+        val supported = alive && !runCatching { Shizuku.isPreV11() }.getOrDefault(true)
+        val granted = supported && runCatching {
             Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
         }.getOrDefault(false)
-        return Snapshot(if (granted) Status.AUTHORIZED else Status.PERMISSION_REQUIRED)
+        return Snapshot(statusFor(alive, supported, granted), detail)
     }
 
     companion object {
