@@ -14,8 +14,7 @@ import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import id.shinlaunch.access.ShizukuAccessMonitor
 import id.shinlaunch.access.ShizukuStatus
-import org.json.JSONArray
-import org.json.JSONObject
+import id.shinlaunch.tools.formatJsonDocument
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -177,13 +176,8 @@ private fun JsonTool() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
                 try {
-                    val trimmed = source.trim()
-                    require(trimmed.isNotEmpty()) { "JSON masih kosong." }
-                    formatted = when (trimmed.first()) {
-                        '{' -> JSONObject(trimmed).toString(2)
-                        '[' -> JSONArray(trimmed).toString(2)
-                        else -> throw IllegalArgumentException("JSON harus berupa object atau array.")
-                    }
+                    require(source.isNotBlank()) { "JSON masih kosong." }
+                    formatted = formatJsonDocument(source)
                     error = ""
                 } catch (e: Exception) {
                     error = e.message ?: "Format JSON tidak valid."
