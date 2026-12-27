@@ -17,6 +17,8 @@ class ToolsWebOcrAssetContractTest {
             assertFalse(page.contains("Tesseract.recognize"))
             assertFalse(page.contains("tesseract.js"))
             assertFalse(page.contains("needs internet once") || page.contains("perlu internet sekali"))
+            assertFalse(page.contains("Mesin OCR diunduh sekali") || page.contains("Needs internet the first time"))
+            assertFalse(page.contains("Mesin OCR belum termuat"))
         }
     }
 
