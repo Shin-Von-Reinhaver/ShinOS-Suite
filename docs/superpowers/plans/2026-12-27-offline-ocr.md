@@ -1,97 +1,60 @@
 # Offline OCR Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+**Goal:** Replace the currently broken CDN-based photo/PDF OCR with bundled offline ML Kit OCR.
 
-**Goal:** Make photo and PDF OCR work fully offline in ShinTools.
+**Architecture:** Android ML Kit Text Recognition v2 bundled Latin model, exposed through a token-protected and size-bounded bridge to trusted local ToolsWeb pages. Photo and PDF tools share a small JavaScript client.
 
-**Architecture:** Vendor the pinned Tesseract.js runtime, worker, v5 WebAssembly cores, and Indonesian/English trained data. A shared local helper initializes OCR from app assets; both existing tools use it without enabling network access.
-
-**Tech Stack:** Android assets, WebViewAssetLoader, HTML/JavaScript, Tesseract.js 5.1.0, Tesseract.js-core 5.1.0.
+**Dependency:** `com.google.mlkit:text-recognition:16.0.1` (bundled Latin model).
 
 **Spec:** docs/superpowers/specs/2026-12-27-offline-ocr-design.md
 
-## Global Constraints
-- Work only on next.
-- Keep settings.blockNetworkLoads = true.
-- Keep Indonesian and English OCR choices.
-- Do not add an API key, remote endpoint, or photo-upload behavior.
-- Do not use GitHub Actions.
+## Global constraints
+- Work only on `next`.
+- Keep `settings.blockNetworkLoads = true`.
+- No API key, remote OCR endpoint, photo upload, or broad storage permission.
+- User-selected HTML previews must not receive the OCR token.
+- Do not run GitHub Actions.
+- Do not claim tests/build/device success without actual execution.
 
-## Review Focus
-- Offline initialization when no network is available.
-- Indonesian and English language data path resolution.
-- PDF page loops reusing the worker without losing page order/progress.
-- Image/PDF errors when a vendor file is missing or corrupt.
-- Android WebView local asset URL resolution and worker cross-origin behavior.
+## Tasks
 
----
-### Task 1: Vendor the pinned OCR runtime
+### Task 1 — Update design and dependency
+- [ ] Replace the obsolete Tesseract design/plan with this ML Kit architecture.
+- [ ] Add the pinned bundled ML Kit text-recognition dependency.
+- [ ] Add bundled-model attribution/license information if required by upstream package metadata.
 
-**Files:**
-- Create: apps/ShinLaunch/app/src/main/assets/toolsweb/vendor/tesseract/tesseract.min.js
-- Create: apps/ShinLaunch/app/src/main/assets/toolsweb/vendor/tesseract/worker.min.js
-- Create: apps/ShinLaunch/app/src/main/assets/toolsweb/vendor/tesseract/core/*
-- Create: apps/ShinLaunch/app/src/main/assets/toolsweb/vendor/tesseract/lang/ind.traineddata.gz
-- Create: apps/ShinLaunch/app/src/main/assets/toolsweb/vendor/tesseract/lang/eng.traineddata.gz
-- Modify: THIRD_PARTY_NOTICES.md
+### Task 2 — Add native OCR bridge
+- [ ] Write tests first for OCR payload validation: token mismatch, malformed data URI, unsupported MIME, encoded size cap, invalid request ID.
+- [ ] Add a small validator with a hard maximum payload size and bounded decoded image dimensions.
+- [ ] Add a native bridge that decodes the image, invokes ML Kit Latin recognizer asynchronously, and returns text/errors to JavaScript.
+- [ ] Scope token injection to trusted local tool pages only; keep untrusted preview sandbox isolated.
+- [ ] Close recognizer and avoid retaining WebView after screen disposal.
 
-**Interfaces:**
-- Provides local runtime URLs rooted at /assets/toolsweb/vendor/tesseract/.
-- Pins both Tesseract.js and tesseract.js-core to 5.1.0.
+### Task 3 — Add shared JavaScript OCR client
+- [ ] Write static contract tests for bridge API and no Tesseract/CDN references.
+- [ ] Add a shared local helper that sends a canvas/image data URL and resolves text/errors.
+- [ ] Reject calls when native bridge is unavailable; no network fallback.
 
-- [ ] Fetch official npm package artifacts and verify package version, license, file sizes, and SHA-256 before committing.
-- [ ] Include all four core files required by v5.
-- [ ] Include ind and eng trained data.
-- [ ] Add upstream attribution/license notice.
-- [ ] Reject any download that is HTML/error content or does not match the expected artifact.
+### Task 4 — Migrate photo OCR
+- [ ] Remove Tesseract CDN loading and internet-required copy.
+- [ ] Preserve preprocessing, progress feedback, editable result, copy, and save.
+- [ ] State that Latin OCR recognizes Indonesian and English together.
 
-### Task 2: Add a shared local OCR loader
+### Task 5 — Migrate PDF OCR
+- [ ] Remove Tesseract CDN loading and internet-required copy.
+- [ ] Reuse the shared native bridge for each rendered selected page sequentially.
+- [ ] Preserve page order, page labels, progress, editable result, copy, and save.
 
-**Files:**
-- Create: apps/ShinLaunch/app/src/main/assets/toolsweb/vendor/tesseract/shin-ocr.js
-- Create: apps/ShinLaunch/app/src/test/.../OcrAssetContractTest.kt (use the repository's existing test package/layout)
+### Task 6 — Verify and document
+- [ ] Run focused tests and all locally available checks if execution environment permits.
+- [ ] Inspect the diff for token leakage, untrusted preview exposure, payload limits, licensing, and network use.
+- [ ] Update README and feature audit.
+- [ ] Record that Gradle build, APK, and device checks remain unverified if unavailable.
+- [ ] Commit only to `next`.
 
-**Interfaces:**
-- window.ShinOcr.createWorker(language, logger) returns a Tesseract worker promise.
-- It configures explicit local workerPath, corePath, and langPath.
-- It accepts only ind and eng; rejects unsupported language values.
-- No network fallback.
-
-- [ ] Write static contract tests for local paths, allowed languages, and no CDN references; verify they fail against current HTML/runtime.
-- [ ] Implement the shared loader with bounded, explicit local paths and clear initialization errors.
-- [ ] Run the focused test and repository-available static checks.
-
-### Task 3: Migrate photo OCR
-
-**Files:**
-- Modify: apps/ShinLaunch/app/src/main/assets/toolsweb/tools/image-tools.html
-- Test: extend OCR asset contract tests.
-
-- [ ] Remove the CDN script and load the local runtime/helper.
-- [ ] Replace direct Tesseract.recognize use with the shared worker API.
-- [ ] Preserve Indonesian/English selection, image preprocessing, confidence display, and copyable text.
-- [ ] Ensure worker termination on completion/error and no misleading internet-required message.
-- [ ] Verify local script references and language wiring.
-
-### Task 4: Migrate PDF OCR
-
-**Files:**
-- Modify: apps/ShinLaunch/app/src/main/assets/toolsweb/tools/pdf-tools.html
-- Test: extend OCR asset contract tests.
-
-- [ ] Remove the CDN script and load the local runtime/helper.
-- [ ] Reuse one worker across selected PDF pages; preserve page order and progress.
-- [ ] Preserve Indonesian/English selection and copy/save output.
-- [ ] Terminate the worker on completion/error and show actionable local-asset errors.
-- [ ] Verify no remote OCR dependencies remain.
-
-### Task 5: Verify and document
-
-**Files:**
-- Modify: docs/SHINOS_FEATURE_AUDIT.md
-- Modify: README.md if OCR behavior needs user-facing documentation.
-
-- [ ] Run the focused static tests and all locally available tests without Actions.
-- [ ] Inspect the final diff for licensing, asset integrity, accidental network use, and excessive APK growth.
-- [ ] Record any unavailable build/device checks explicitly; do not claim runtime verification without it.
-- [ ] Commit changes to next only.
+## Review focus
+- WebView bridge token must not be injected into untrusted preview frames.
+- Image payload validation must happen before expensive allocation/decoding.
+- ML Kit calls must not block the UI thread.
+- PDF page processing must remain sequential and preserve ordering.
+- WebView disposal must release recognizer and avoid callbacks into a destroyed view.
