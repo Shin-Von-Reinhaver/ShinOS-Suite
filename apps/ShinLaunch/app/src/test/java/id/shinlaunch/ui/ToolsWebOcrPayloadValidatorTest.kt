@@ -21,7 +21,7 @@ class ToolsWebOcrPayloadValidatorTest {
         )
 
         assertNotNull(result)
-        assertArrayEquals(bytes, result)
+        assertArrayEquals(bytes, result!!)
     }
 
     @Test
