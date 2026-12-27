@@ -18,7 +18,7 @@ This report tracks selected Shizuku-related integration work for the unified Shi
 
 - Source dependency: `dev.rikka.shizuku:api:13.1.5` and `dev.rikka.shizuku:provider:13.1.5`.
 - License: MIT. Attribution is recorded in `THIRD_PARTY_NOTICES.md`. The separate Sui project is GPL-3.0 and is not bundled or copied.
-- Integration: optional Shizuku tab in the native ShinTools hub; Shizuku API calls are isolated behind `id.shinlaunch.access.ShizukuAccessMonitor`.
+- Integration: optional Shizuku tab in the native ShinTools hub; Binder and permission calls are isolated behind `ShizukuAccessMonitor`, while pure authorization decisions live in `ShinAccessPolicy`. This is the first ShinAccess boundary, not yet a unified SAF/Shizuku/root provider registry; SAF remains implemented in ShinManager.
 - Implemented scope:
   - Detect whether the Shizuku/Sui Binder is connected.
   - Observe Binder connect/disconnect events.
