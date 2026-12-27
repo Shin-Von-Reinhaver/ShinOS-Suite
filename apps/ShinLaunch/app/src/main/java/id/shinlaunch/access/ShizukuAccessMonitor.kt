@@ -59,7 +59,7 @@ class ShizukuAccessMonitor : AutoCloseable {
     }
 
     fun requestPermission(): Boolean {
-        if (mutableState.value.status != Status.PERMISSION_REQUIRED) return false
+        if (mutableState.value.status != ShizukuStatus.PERMISSION_REQUIRED) return false
         return runCatching {
             Shizuku.requestPermission(PERMISSION_REQUEST_CODE)
             true
