@@ -264,6 +264,15 @@ private fun ShizukuTool() {
                 false
             }
         } else false
+        message = if (!binderAlive) {
+            "Server Shizuku belum terhubung."
+        } else if (Shizuku.isPreV11()) {
+            "Server Shizuku terlalu lama; perbarui server."
+        } else if (permissionGranted) {
+            "Status izin berhasil diperbarui."
+        } else {
+            "Izin ShinOS belum diberikan."
+        }
     }
 
     val receivedListener = remember {
@@ -309,6 +318,14 @@ private fun ShizukuTool() {
             style = MaterialTheme.typography.bodyMedium,
             color = if (binderAlive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        OutlinedButton(
+            onClick = { refreshPermission() },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Default.Refresh, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Perbarui status koneksi dan izin")
+        }
 
         if (binderAlive && Shizuku.isPreV11()) {
             Text("Versi server ini terlalu lama. Perbarui Shizuku untuk memakai integrasi API modern.")
