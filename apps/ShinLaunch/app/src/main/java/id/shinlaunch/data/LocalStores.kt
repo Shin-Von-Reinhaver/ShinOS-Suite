@@ -84,6 +84,17 @@ internal fun replaceFilePreservingOriginal(temporary: File, destination: File) {
     }
 }
 
+internal fun quarantineCorruptFile(file: File) {
+    val parent = file.absoluteFile.parentFile ?: throw IOException("Direktori file rusak tidak valid")
+    val backup = Files.createTempFile(parent.toPath(), file.name + ".corrupt.", ".bak").toFile()
+    try {
+        replaceFilePreservingOriginal(file, backup)
+    } catch (error: Exception) {
+        backup.delete()
+        throw error
+    }
+}
+
 /** Data terstruktur sebagai file JSON dengan penulisan atomik (tulis ke file sementara lalu rename). */
 class JsonFileStore<T>(
     private val file: File,
@@ -103,13 +114,9 @@ class JsonFileStore<T>(
         try {
             json.decodeFromString(serializer, content)
         } catch (_: SerializationException) {
-            val corruptFile = File(file.parentFile, file.name + ".corrupt")
-            val quarantineTarget = if (corruptFile.exists()) {
-                File(file.parentFile, file.name + ".corrupt.${System.currentTimeMillis()}")
-            } else {
-                corruptFile
-            }
-            file.renameTo(quarantineTarget)
+            // Reserve a unique same-directory backup so an earlier corrupt copy is never overwritten.
+            // If quarantine fails, propagate the I/O error instead of silently rereading the same bad file.
+            quarantineCorruptFile(file)
             default()
         }
     }
