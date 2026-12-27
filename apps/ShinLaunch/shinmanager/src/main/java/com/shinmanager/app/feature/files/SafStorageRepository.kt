@@ -12,6 +12,12 @@ import java.util.zip.ZipOutputStream
 /** SAF backend: uses persisted document URIs, never assumes a URI is a filesystem path. */
 internal fun isSafTreeRoot(treeRootDocumentUri: String?, documentUri: String): Boolean =
     treeRootDocumentUri != null && treeRootDocumentUri == documentUri
+internal fun isSafRenameConflict(
+    currentDocumentUri: String,
+    newName: String,
+    siblingDocuments: List<Pair<String, String?>>,
+): Boolean = siblingDocuments.any { (uri, name) -> uri != currentDocumentUri && name == newName }
+
 data class SafEntry(
     val uri: Uri, val name: String, val isDirectory: Boolean,
     val mimeType: String?, val size: Long, val lastModified: Long,
@@ -91,22 +97,26 @@ class SafStorageRepository(private val context: Context) {
 }
     }
 
-    fun rename(treeUri: Uri, documentUri: Uri, newName: String): SafResult<Uri> {
-        return safOperation {
-            if (!isValidName(newName)) return@safOperation SafResult.Failure(SafFailure.INVALID_NAME)
-            val document = resolve(treeUri, documentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-            return@safOperation try {
-                if (document.name == newName) return@safOperation SafResult.Success(document.uri)
-                if (document.parentFile?.findFile(newName) != null) return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
-                if (!document.renameTo(newName)) SafResult.Failure(SafFailure.IO_ERROR)
-                else SafResult.Success(document.uri)
-            } catch (error: SecurityException) {
-                SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
-            } catch (error: Exception) {
-                SafResult.Failure(SafFailure.IO_ERROR, error)
-            }
+    fun rename(treeUri: Uri, documentUri: Uri, newName: String): SafResult<Uri> = safOperation {
+        if (!isValidName(newName)) return@safOperation SafResult.Failure(SafFailure.INVALID_NAME)
+        val document = resolve(treeUri, documentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+        if (isTreeRoot(treeUri, document.uri)) {
+            return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+        }
+        if (document.name == newName) return@safOperation SafResult.Success(document.uri)
 
-}
+        val parent = findParent(treeUri, document.uri)
+            ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+        val siblings = parent.listFiles()
+        val siblingNames = siblings.map { it.uri.toString() to it.name }
+        if (isSafRenameConflict(document.uri.toString(), newName, siblingNames)) {
+            return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
+        }
+        if (!document.renameTo(newName)) return@safOperation SafResult.Failure(SafFailure.IO_ERROR)
+
+        // Some SAF providers return a new document URI after rename; refresh it from the parent.
+        val renamed = parent.listFiles().firstOrNull { it.name == newName }
+        SafResult.Success(renamed?.uri ?: document.uri)
     }
 
     fun delete(treeUri: Uri, documentUri: Uri): SafResult<Boolean> {
@@ -352,6 +362,21 @@ class SafStorageRepository(private val context: Context) {
     private fun isTreeRoot(treeUri: Uri, documentUri: Uri): Boolean {
         val rootDocumentUri = DocumentFile.fromTreeUri(context, treeUri)?.uri?.toString()
         return isSafTreeRoot(rootDocumentUri, documentUri.toString())
+    }
+
+    private fun findParent(treeUri: Uri, documentUri: Uri): DocumentFile? {
+        val tree = DocumentFile.fromTreeUri(context, treeUri) ?: return null
+        if (documentUri == treeUri || tree.uri == documentUri) return null
+
+        fun find(parent: DocumentFile, depth: Int): DocumentFile? {
+            if (depth > 128 || !parent.isDirectory) return null
+            for (child in parent.listFiles()) {
+                if (child.uri == documentUri) return parent
+                if (child.isDirectory) find(child, depth + 1)?.let { return it }
+            }
+            return null
+        }
+        return find(tree, 0)
     }
 
     private fun resolve(treeUri: Uri, documentUri: Uri): DocumentFile? {
