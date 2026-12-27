@@ -75,6 +75,9 @@ Status: IN_PROGRESS — source and contract tests have been added to next; tests
 - [2026-12-27] Added pure status-mapping unit tests for disconnected, outdated, permission-required, and authorized states. Tests are authored but NOT RUN.
 - NOT RUN: Gradle build, unit tests, emulator, real-device Shizuku/Sui permission flow.
 - CI: intentionally not triggered while Actions billing/usage is unresolved.
+- [2026-12-27] Offline OCR implementation: bundled ML Kit dependency, native token-protected bridge, bounded image payload/bitmap processing, shared local JS client, and image/PDF migrations committed to `next`.
+- [2026-12-27] OCR static checks: image/PDF helper wiring, absence of Tesseract/CDN references, no OCR network fallback, local-tool-only token injection, WebView network blocking, and sequential PDF progress all passed. Inline JavaScript syntax parsed successfully (3 image scripts, 8 PDF scripts, and shared helper).
+- NOT RUN: OCR JUnit tests, Gradle build, APK assembly, emulator/device OCR accuracy and offline runtime checks. No GitHub Actions workflow was triggered.
 
 ## Remaining work
 
