@@ -1,6 +1,7 @@
 package com.shinmanager.app.feature.files.domain
 
 import java.io.File
+import java.util.Properties
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -149,6 +150,28 @@ class TrashStoreTest {
         assertEquals(1, report.failed)
         assertTrue(outside.exists())
         assertEquals(1, store.restore(listOf("../work")).failed)
+    }
+
+
+    @Test
+    fun metadataCannotRestoreAFileOutsideItsTrashEntry() {
+        val outside = file("outside.txt", "keep", trashRoot)
+        val itemDir = File(trashRoot, "crafted").also { it.mkdirs() }
+        val metadata = Properties().apply {
+            setProperty("name", "../outside.txt")
+            setProperty("originalPath", File(work, "restored.txt").absolutePath)
+            setProperty("deletedAt", "1000")
+            setProperty("isDirectory", "false")
+            setProperty("sizeBytes", "4")
+        }
+        File(itemDir, "meta.properties").writer(Charsets.UTF_8).use { metadata.store(it, null) }
+
+        val report = store.restore(listOf("crafted"))
+
+        assertEquals(1, report.failed)
+        assertTrue(outside.exists())
+        assertEquals("keep", outside.readText())
+        assertTrue(store.list().isEmpty())
     }
 
     @Test
