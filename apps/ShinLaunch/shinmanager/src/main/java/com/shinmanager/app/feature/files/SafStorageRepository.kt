@@ -10,6 +10,7 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /** SAF backend: uses persisted document URIs, never assumes a URI is a filesystem path. */
+internal fun isSafTreeRoot(treeUri: String, documentUri: String): Boolean = treeUri == documentUri
 data class SafEntry(
     val uri: Uri, val name: String, val isDirectory: Boolean,
     val mimeType: String?, val size: Long, val lastModified: Long,
@@ -114,6 +115,8 @@ class SafStorageRepository(private val context: Context) {
 
     /** Copy first, then delete. If deletion fails, the source is retained to prevent data loss. */
     fun move(treeUri: Uri, sourceUri: Uri, destinationUri: Uri, conflictRename: Boolean = true): SafResult<Uri> {
+        // A selected SAF tree root is a permission boundary, not a movable child document.
+        if (isSafTreeRoot(treeUri.toString(), sourceUri.toString())) return SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
         val copied = when (val result = copy(treeUri, sourceUri, destinationUri, conflictRename)) {
             is SafResult.Success -> result.value
             is SafResult.Failure -> return result
@@ -153,6 +156,8 @@ class SafStorageRepository(private val context: Context) {
         destinationTreeUri: Uri, destinationUri: Uri,
         conflictRename: Boolean = true,
     ): SafResult<Uri> {
+        // Never copy a whole granted tree and then attempt an impossible root deletion.
+        if (isSafTreeRoot(sourceTreeUri.toString(), sourceUri.toString())) return SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
         val copied = when (val result = copyBetween(sourceTreeUri, sourceUri, destinationTreeUri, destinationUri, conflictRename)) {
             is SafResult.Success -> result.value
             is SafResult.Failure -> return result
