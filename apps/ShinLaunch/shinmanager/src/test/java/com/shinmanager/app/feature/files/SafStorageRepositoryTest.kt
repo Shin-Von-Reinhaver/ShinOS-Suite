@@ -74,4 +74,38 @@ class SafStorageRepositoryTest {
         zip.close()
     }
 
+
+    @Test fun safOperationMapsRevokedPermissionsToAccessRevoked() {
+        val cause = SecurityException("persisted grant revoked")
+        val result = safOperation<String> { throw cause }
+        assertTrue(result is SafResult.Failure)
+        result as SafResult.Failure
+        assertTrue(result.reason == SafFailure.ACCESS_REVOKED)
+        assertTrue(result.cause === cause)
+    }
+
+    @Test fun safOperationMapsIoAndProviderErrorsToIoError() {
+        val ioCause = IOException("provider read failed")
+        val ioResult = safOperation<String> { throw ioCause }
+        assertTrue(ioResult is SafResult.Failure)
+        ioResult as SafResult.Failure
+        assertTrue(ioResult.reason == SafFailure.IO_ERROR)
+        assertTrue(ioResult.cause === ioCause)
+
+        val providerCause = IllegalStateException("provider unavailable")
+        val providerResult = safOperation<String> { throw providerCause }
+        assertTrue(providerResult is SafResult.Failure)
+        providerResult as SafResult.Failure
+        assertTrue(providerResult.reason == SafFailure.IO_ERROR)
+        assertTrue(providerResult.cause === providerCause)
+    }
+
+    @Test fun safOperationPreservesExistingResults() {
+        val success = SafResult.Success("value")
+        assertTrue(safOperation { success } === success)
+
+        val failure = SafResult.Failure(SafFailure.NOT_FOUND)
+        assertTrue(safOperation { failure } === failure)
+    }
+
 }
