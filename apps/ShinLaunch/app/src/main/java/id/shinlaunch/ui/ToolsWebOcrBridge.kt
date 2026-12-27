@@ -72,13 +72,7 @@ internal class ToolsWebOcrBridge(
         val height = bounds.outHeight
         if (width <= 0 || height <= 0) return null
 
-        val sourcePixels = width.toLong() * height.toLong()
-        if (sourcePixels > MAX_SOURCE_PIXELS || maxOf(width, height) > MAX_SOURCE_DIMENSION) return null
-
-        var sampleSize = 1
-        while (sourcePixels / (sampleSize.toLong() * sampleSize) > MAX_DECODED_PIXELS) {
-            sampleSize *= 2
-        }
+        val sampleSize = ToolsWebOcrBitmapPolicy.sampleSize(width, height) ?: return null
         return BitmapFactory.decodeByteArray(
             bytes,
             0,
@@ -109,9 +103,4 @@ internal class ToolsWebOcrBridge(
         if (closed.compareAndSet(false, true)) recognizer.close()
     }
 
-    private companion object {
-        const val MAX_SOURCE_PIXELS = 50_000_000L
-        const val MAX_DECODED_PIXELS = 12_000_000L
-        const val MAX_SOURCE_DIMENSION = 16_000
-    }
 }
