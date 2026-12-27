@@ -33,11 +33,17 @@ class ShizukuAccessMonitor : AutoCloseable {
     }
     private val permissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
         if (requestCode == PERMISSION_REQUEST_CODE) {
-            mutableState.value = if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                Snapshot(ShizukuStatus.AUTHORIZED, "Izin Shizuku diberikan.")
-            } else {
-                Snapshot(ShizukuStatus.PERMISSION_REQUIRED, "Permintaan izin ditolak.")
+            val alive = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+            val supported = alive && !runCatching { Shizuku.isPreV11() }.getOrDefault(true)
+            val granted = grantResult == PackageManager.PERMISSION_GRANTED
+            val status = ShinAccessPolicy.statusFor(alive, supported, granted)
+            val detail = when (status) {
+                ShizukuStatus.AUTHORIZED -> "Izin Shizuku diberikan."
+                ShizukuStatus.PERMISSION_REQUIRED -> "Permintaan izin ditolak."
+                ShizukuStatus.DISCONNECTED -> "Server terputus saat permintaan izin diproses."
+                ShizukuStatus.SERVER_OUTDATED -> "Server terlalu lama untuk memberikan izin."
             }
+            mutableState.value = Snapshot(status, detail)
         }
     }
 
