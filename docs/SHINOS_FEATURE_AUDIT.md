@@ -45,6 +45,15 @@ Status: `IN_PROGRESS` — code changes are committed to `next`; Gradle build, un
 
 Status: `IN_PROGRESS` — source changes are committed to `next`; Gradle/JUnit execution and Android runtime behavior remain unverified.
 
+## ShinTools — native JSON formatter
+
+- The native JSON tool now uses the bundled Kotlin serialization JSON parser instead of limiting accepted roots to objects and arrays.
+- Valid JSON objects, arrays, strings, numbers, booleans, and `null` are formatted locally with two-space indentation for compound values.
+- Parsing is strict; trailing non-JSON content is rejected. No network access or additional dependency is required.
+- Regression tests cover object/array formatting, primitive roots, and trailing content. Tests are authored but NOT RUN.
+
+Status: `IN_PROGRESS` — source and test changes are committed to `next`; Gradle/JUnit execution and UI runtime behavior remain unverified.
+
 ## ToolsWeb — offline photo and PDF OCR
 
 - Replaced the blocked Tesseract CDN loading path with Google ML Kit Text Recognition v2 bundled Latin model (com.google.mlkit:text-recognition:16.0.1).
