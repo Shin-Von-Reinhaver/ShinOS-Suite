@@ -13,6 +13,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import id.shinlaunch.access.ShizukuAccessMonitor
+import id.shinlaunch.access.ShizukuStatus
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.material3.*
@@ -261,7 +262,7 @@ private fun ShizukuTool() {
         Text(
             state.status.label,
             style = MaterialTheme.typography.bodyMedium,
-            color = if (state.status == ShizukuAccessMonitor.Status.AUTHORIZED)
+            color = if (state.status == ShizukuStatus.AUTHORIZED)
                 MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -275,7 +276,7 @@ private fun ShizukuTool() {
         }
 
         when (state.status) {
-            ShizukuAccessMonitor.Status.PERMISSION_REQUIRED -> {
+            ShizukuStatus.PERMISSION_REQUIRED -> {
                 Button(
                     onClick = {
                         if (!monitor.requestPermission()) {
@@ -286,8 +287,8 @@ private fun ShizukuTool() {
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Minta izin Shizuku") }
             }
-            ShizukuAccessMonitor.Status.DISCONNECTED,
-            ShizukuAccessMonitor.Status.SERVER_OUTDATED -> {
+            ShizukuStatus.DISCONNECTED,
+            ShizukuStatus.SERVER_OUTDATED -> {
                 Text(
                     "Pasang dan jalankan Shizuku atau Sui secara terpisah. Pada mode ADB, server perlu dijalankan kembali setelah reboot.",
                     style = MaterialTheme.typography.bodySmall,
@@ -301,7 +302,7 @@ private fun ShizukuTool() {
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Panduan dan unduhan Shizuku") }
             }
-            ShizukuAccessMonitor.Status.AUTHORIZED -> {
+            ShizukuStatus.AUTHORIZED -> {
                 Text("Izin ShinOS diberikan. Belum ada operasi sistem istimewa yang diaktifkan.", style = MaterialTheme.typography.bodySmall)
             }
         }
