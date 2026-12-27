@@ -12,9 +12,13 @@ import org.junit.Test
 
 class SafStorageRepositoryTest {
     @Test fun moveGuardsRejectMovingTheGrantedTreeRoot() {
-        val tree = "content://provider/tree/primary%3ADocuments"
-        assertTrue(isSafTreeRoot(tree, tree))
-        assertFalse(isSafTreeRoot(tree, "content://provider/document/primary%3ADocuments%2Fnotes.txt"))
+        val treeUri = "content://provider/tree/primary%3ADocuments"
+        val rootDocumentUri = "$treeUri/document/primary%3ADocuments"
+        val childDocumentUri = "$treeUri/document/primary%3ADocuments%2Fnotes.txt"
+        assertTrue(isSafTreeRoot(rootDocumentUri, rootDocumentUri))
+        assertFalse(isSafTreeRoot(rootDocumentUri, childDocumentUri))
+        assertFalse(isSafTreeRoot(treeUri, rootDocumentUri))
+        assertFalse(isSafTreeRoot(null, rootDocumentUri))
     }
 
     @Test fun acceptsOrdinaryFileAndFolderNames() {
