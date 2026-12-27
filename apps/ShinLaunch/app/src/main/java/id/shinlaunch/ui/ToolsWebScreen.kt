@@ -70,7 +70,9 @@ fun ToolsWebScreen(onClose: () -> Unit) {
     var pendingChooser by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     var pendingDownload by remember { mutableStateOf<ToolsWebDownload?>(null) }
     var pendingMediaPermission by remember { mutableStateOf<PermissionRequest?>(null) }
+    var ocrBridge by remember { mutableStateOf<ToolsWebOcrBridge?>(null) }
     val downloadToken = remember { UUID.randomUUID().toString() }
+    val ocrToken = remember { UUID.randomUUID().toString() }
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         pendingChooser?.onReceiveValue(uris.toTypedArray())
@@ -115,6 +117,7 @@ fun ToolsWebScreen(onClose: () -> Unit) {
     }
 
     val currentWebView = rememberUpdatedState(webView)
+    val currentOcrBridge = rememberUpdatedState(ocrBridge)
 
     val assetLoader = remember(context) {
         WebViewAssetLoader.Builder()
@@ -132,9 +135,12 @@ fun ToolsWebScreen(onClose: () -> Unit) {
             currentWebView.value?.apply {
                 stopLoading()
                 removeJavascriptInterface("ShinToolsBridge")
+                removeJavascriptInterface("ShinOcrBridge")
                 pendingMediaPermission?.deny()
                 destroy()
             }
+            currentOcrBridge.value?.close()
+            ocrBridge = null
             webView = null
         }
     }
@@ -159,6 +165,7 @@ fun ToolsWebScreen(onClose: () -> Unit) {
             factory = {
                 WebView(context).apply {
                     webView = this
+                    ToolsWebOcrBridge(ocrToken, this).also { ocrBridge = it }
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.databaseEnabled = true
@@ -191,6 +198,7 @@ fun ToolsWebScreen(onClose: () -> Unit) {
                         },
                         "ShinToolsBridge",
                     )
+                    addJavascriptInterface(ocrBridge!!, "ShinOcrBridge")
 
                     webViewClient = object : WebViewClientCompat() {
                         override fun shouldInterceptRequest(
@@ -228,15 +236,16 @@ fun ToolsWebScreen(onClose: () -> Unit) {
                                 """
                                 (function() {
                                   var token = "$downloadToken";
+                                  var ocrToken = "$ocrToken";
                                   function install(targetWindow) {
                                     try {
-                                      // Only bundled tool pages receive the native download bridge.
-                                      // User-selected blob HTML remains isolated from the bridge.
-                                      if (targetWindow !== window) {
-                                        var frameUrl = new URL(targetWindow.location.href);
-                                        if (frameUrl.origin !== location.origin ||
-                                            !frameUrl.pathname.startsWith('/assets/toolsweb/tools/')) return;
-                                      }
+                                      // Only bundled tool pages receive the OCR token; preview frames stay isolated.
+                                      var frameUrl = new URL(targetWindow.location.href);
+                                      if (frameUrl.origin !== location.origin) return;
+                                      var trustedTool = frameUrl.pathname.startsWith('/assets/toolsweb/tools/');
+                                      if (targetWindow !== window && !trustedTool) return;
+                                      if (trustedTool) targetWindow.__shinOcrToken = ocrToken;
+                                      // Download handling remains available to the local ToolsWeb shell and its trusted tools.
                                       var targetDocument = targetWindow.document;
                                       if (targetWindow.__shinToolsDownloadHook) return;
                                       targetWindow.__shinToolsDownloadHook = true;
