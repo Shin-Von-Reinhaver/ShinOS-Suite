@@ -36,7 +36,7 @@ class ShizukuAccessMonitor : AutoCloseable {
             mutableState.value = if (grantResult == PackageManager.PERMISSION_GRANTED) {
                 Snapshot(ShizukuStatus.AUTHORIZED, "Izin Shizuku diberikan.")
             } else {
-                Snapshot(ShizukuStatus.PERMISSION_REQUIRED, "Permintaan izin ditolak.")
+                Snapshot(ShizukuShizukuStatus.PERMISSION_REQUIRED, "Permintaan izin ditolak.")
             }
         }
     }
