@@ -31,4 +31,13 @@ class ToolsWebOcrAssetContractTest {
         assertFalse(helper.contains("XMLHttpRequest"))
         assertFalse(helper.contains("tesseract"))
     }
+    @Test
+    fun nativeOcrTokenIsInjectedOnlyIntoBundledToolPages() {
+        val screen = File("src/main/java/id/shinlaunch/ui/ToolsWebScreen.kt").readText()
+
+        assertTrue(screen.contains("settings.blockNetworkLoads = true"))
+        assertTrue(screen.contains("frameUrl.pathname.startsWith('/assets/toolsweb/tools/')"))
+        assertTrue(screen.contains("if (trustedTool) targetWindow.__shinOcrToken = ocrToken"))
+    }
+
 }
