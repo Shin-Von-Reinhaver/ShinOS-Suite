@@ -118,6 +118,10 @@ class TrashStore(
         return File(root, id)
     }
 
+    private fun isSafeEntryName(name: String): Boolean =
+        name.isNotBlank() && name != "." && name != ".." &&
+            '/' !in name && '\\' !in name && '\u0000' !in name
+
     private fun writeMeta(itemDir: File, item: TrashItem): Boolean = try {
         val props = Properties().apply {
             setProperty("name", item.name)
@@ -137,7 +141,12 @@ class TrashStore(
         File(itemDir, META).reader(Charsets.UTF_8).use { props.load(it) }
         val name = props.getProperty("name")
         val original = props.getProperty("originalPath")
-        if (name == null || original == null || !File(itemDir, name).exists()) {
+        val payload = name?.let { File(itemDir, it) }
+        if (
+            name == null || original == null || !isSafeEntryName(name) ||
+            payload == null || !Files.exists(payload.toPath(), LinkOption.NOFOLLOW_LINKS) ||
+            Files.isSymbolicLink(payload.toPath())
+        ) {
             null
         } else {
             TrashItem(
