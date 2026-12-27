@@ -78,9 +78,19 @@ class AppRepository @Inject constructor(
         return sourcePaths(appInfo).map { File(it) }
     }
 
+    @Suppress("DEPRECATION")
     fun versionOf(packageName: String): Pair<String?, Long>? {
-        val entry = loadInstalled().firstOrNull { it.packageName == packageName } ?: return null
-        return entry.versionName to entry.versionCode
+        val info = try {
+            pm.getPackageInfo(packageName, 0)
+        } catch (e: PackageManager.NameNotFoundException) {
+            return null
+        }
+        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            info.versionCode.toLong()
+        }
+        return info.versionName to versionCode
     }
 
     // ---- internal ----
