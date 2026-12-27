@@ -50,13 +50,19 @@ class SafStorageRepository(private val context: Context) {
         return safOperation {
             val directory = resolve(treeUri, directoryUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
             if (!directory.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
-                            val entries = directory.listFiles()
+            return@safOperation try {
+                val entries = directory.listFiles()
                     .filter { showHidden || !it.name.orEmpty().startsWith(".") }
                     .map { doc -> SafEntry(doc.uri, doc.name.orEmpty(), doc.isDirectory, doc.type,
                         if (doc.isDirectory) 0L else doc.length().coerceAtLeast(0L), doc.lastModified().coerceAtLeast(0L)) }
                     .sortedWith(compareByDescending<SafEntry> { it.isDirectory }
                         .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
                 SafResult.Success(entries)
+            } catch (error: SecurityException) {
+                SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+            } catch (error: Exception) {
+                SafResult.Failure(SafFailure.IO_ERROR, error)
+            }
 
 }
     }
@@ -73,8 +79,14 @@ class SafStorageRepository(private val context: Context) {
             val parent = resolve(treeUri, parentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
             if (!parent.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
             if (parent.findFile(name) != null) return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
-                            val created = if (directory) parent.createDirectory(name) else parent.createFile(mimeType!!, name)
+            return@safOperation try {
+                val created = if (directory) parent.createDirectory(name) else parent.createFile(mimeType!!, name)
                 if (created == null) SafResult.Failure(SafFailure.IO_ERROR) else SafResult.Success(created.uri)
+            } catch (error: SecurityException) {
+                SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+            } catch (error: Exception) {
+                SafResult.Failure(SafFailure.IO_ERROR, error)
+            }
 
 }
     }
@@ -83,10 +95,16 @@ class SafStorageRepository(private val context: Context) {
         return safOperation {
             if (!isValidName(newName)) return@safOperation SafResult.Failure(SafFailure.INVALID_NAME)
             val document = resolve(treeUri, documentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-                            if (document.name == newName) return@safOperation SafResult.Success(document.uri)
+            return@safOperation try {
+                if (document.name == newName) return@safOperation SafResult.Success(document.uri)
                 if (document.parentFile?.findFile(newName) != null) return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
                 if (!document.renameTo(newName)) SafResult.Failure(SafFailure.IO_ERROR)
                 else SafResult.Success(document.uri)
+            } catch (error: SecurityException) {
+                SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+            } catch (error: Exception) {
+                SafResult.Failure(SafFailure.IO_ERROR, error)
+            }
 
 }
     }
@@ -95,7 +113,13 @@ class SafStorageRepository(private val context: Context) {
         return safOperation {
             val document = resolve(treeUri, documentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
             if (isTreeRoot(treeUri, document.uri)) return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
-                            if (document.delete()) SafResult.Success(true) else SafResult.Failure(SafFailure.IO_ERROR)
+            return@safOperation try {
+                if (document.delete()) SafResult.Success(true) else SafResult.Failure(SafFailure.IO_ERROR)
+            } catch (error: SecurityException) {
+                SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+            } catch (error: Exception) {
+                SafResult.Failure(SafFailure.IO_ERROR, error)
+            }
 
 }
     }
@@ -108,9 +132,15 @@ class SafStorageRepository(private val context: Context) {
             if (sourceUri == destinationUri || isDescendant(destination, source)) {
                 return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
             }
-                            val name = availableName(destination, source.name.orEmpty(), conflictRename)
+            return@safOperation try {
+                val name = availableName(destination, source.name.orEmpty(), conflictRename)
                     ?: return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
                 SafResult.Success(copyDocument(source, destination, name).uri)
+            } catch (error: SecurityException) {
+                SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+            } catch (error: Exception) {
+                SafResult.Failure(SafFailure.IO_ERROR, error)
+            }
 
 }
     }
@@ -146,9 +176,15 @@ class SafStorageRepository(private val context: Context) {
             if (sourceUri == destinationUri || isDescendant(destination, source)) {
                 return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
             }
-                            val name = availableName(destination, source.name.orEmpty(), conflictRename)
+            return@safOperation try {
+                val name = availableName(destination, source.name.orEmpty(), conflictRename)
                     ?: return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
                 SafResult.Success(copyDocument(source, destination, name).uri)
+            } catch (error: SecurityException) {
+                SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+            } catch (error: Exception) {
+                SafResult.Failure(SafFailure.IO_ERROR, error)
+            }
 
 }
     }
@@ -206,8 +242,8 @@ class SafStorageRepository(private val context: Context) {
                 }
                 SafResult.Success(target.uri)
             } catch (error: Exception) {
-                runCatching { target.delete() }
-                throw error
+                target.delete()
+                SafResult.Failure(if (error is SecurityException) SafFailure.ACCESS_REVOKED else SafFailure.IO_ERROR, error)
             }
 
 }
@@ -271,8 +307,8 @@ class SafStorageRepository(private val context: Context) {
                 }
                 SafResult.Success(destination.uri)
             } catch (error: Exception) {
-                runCatching { destination.delete() }
-                throw error
+                destination.delete()
+                SafResult.Failure(if (error is SecurityException) SafFailure.ACCESS_REVOKED else SafFailure.IO_ERROR, error)
             }
 
 }
