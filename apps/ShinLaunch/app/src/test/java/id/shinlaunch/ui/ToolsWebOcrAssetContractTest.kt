@@ -1,0 +1,34 @@
+package id.shinlaunch.ui
+
+import java.io.File
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ToolsWebOcrAssetContractTest {
+    @Test
+    fun photoAndPdfToolsUseSharedNativeOcrWithoutTesseractOrCdn() {
+        val image = File("src/main/assets/toolsweb/tools/image-tools.html").readText()
+        val pdf = File("src/main/assets/toolsweb/tools/pdf-tools.html").readText()
+
+        listOf(image, pdf).forEach { page ->
+            assertTrue(page.contains("../vendor/shin-ocr.js"))
+            assertTrue(page.contains("ShinOcr.recognize"))
+            assertFalse(page.contains("Tesseract.recognize"))
+            assertFalse(page.contains("tesseract.js"))
+            assertFalse(page.contains("needs internet once") || page.contains("perlu internet sekali"))
+        }
+    }
+
+    @Test
+    fun sharedOcrClientRequiresNativeBridgeAndNeverFallsBackToNetwork() {
+        val helper = File("src/main/assets/toolsweb/vendor/shin-ocr.js").readText()
+
+        assertTrue(helper.contains("ShinOcrBridge"))
+        assertTrue(helper.contains("__shinOcrToken"))
+        assertTrue(helper.contains("data:image/jpeg;base64"))
+        assertFalse(helper.contains("fetch("))
+        assertFalse(helper.contains("XMLHttpRequest"))
+        assertFalse(helper.contains("tesseract"))
+    }
+}
