@@ -3,10 +3,13 @@ package id.shinlaunch.data
 import java.io.File
 import java.io.IOException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.builtins.serializer
 
 class JsonFileStoreWriteTest {
     @get:Rule
@@ -33,5 +36,28 @@ class JsonFileStoreWriteTest {
         }
 
         assertEquals("stable", destination.readText())
+    }
+
+    @Test
+    fun readDoesNotQuarantineFileWhenDiskReadFails() {
+        val unreadable = File(temporaryFolder.root, "settings.json").apply { mkdir() }
+        val store = JsonFileStore(unreadable, String.serializer()) { "default" }
+
+        assertThrows(IOException::class.java) {
+            runBlocking { store.read() }
+        }
+
+        assertTrue(unreadable.isDirectory)
+        assertFalse(File(temporaryFolder.root, "settings.json.corrupt").exists())
+    }
+
+    @Test
+    fun malformedJsonIsQuarantinedAndReturnsDefault() {
+        val destination = File(temporaryFolder.root, "settings.json").apply { writeText("{") }
+        val store = JsonFileStore(destination, String.serializer()) { "fallback" }
+
+        assertEquals("fallback", runBlocking { store.read() })
+        assertFalse(destination.exists())
+        assertTrue(File(temporaryFolder.root, "settings.json.corrupt").isFile)
     }
 }
