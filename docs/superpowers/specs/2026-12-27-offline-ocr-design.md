@@ -1,46 +1,48 @@
-# OCR Hybrid Design
+# Offline OCR Design
 
 ## Intent
-Make OCR in ShinTools usable without internet for both photos and PDF pages. Extracted text must remain ordinary selectable/copyable text. The user clarified that "one type" refers to a standard printed-font profile, not one language; preserve the existing Indonesian and English language choices.
+Make photo and PDF OCR in ShinTools work offline after installation. Extracted text remains ordinary selectable, editable, copyable text. The user clarified that "one type" refers to a standard printed-font profile, not one language; Indonesian and English must both be recognized.
 
-## Goals
-- Load Tesseract.js and its worker from packaged app assets.
-- Load the matching WebAssembly core locally, including all four v5 core variants.
-- Bundle Indonesian and English trained data so both existing language choices work offline.
-- Use the same local OCR runtime for image and PDF tools.
-- Keep WebView network loads blocked; OCR must not need a first-run download.
-- Give clear errors when packaged OCR assets are missing or cannot initialize.
-- Keep extracted output editable, selectable, and copyable.
-
-## Non-goals
-- No API key, cloud OCR vendor, remote endpoint, or upload path is included.
-- No promise to reproduce the font's visual appearance. OCR extracts text; it does not copy the font design.
-- No handwriting/decorative-font accuracy guarantee. Standard printed text is the baseline target.
-- No reduction of OCR languages to one language.
-
-## Approaches
-1. **Fully local Tesseract bundle (chosen):** package Tesseract.js v5.1.0, worker, four v5 WASM core files, and ind/eng trained data. It fits the existing offline-first WebView and avoids secrets, accounts, network permissions, and privacy risks.
-2. **Hide OCR:** removes a broken feature but does not meet the requested functionality.
-3. **Remote OCR service:** potentially broader recognition, but requires an endpoint, service operator, privacy policy, and credentials. The user has no API key, so this is not implementable as a working feature now.
+## Chosen approach
+Use Google ML Kit Text Recognition v2 with the bundled Latin model:
+- Dependency: `com.google.mlkit:text-recognition:16.0.1`.
+- The model is packaged with the app and is available immediately after installation.
+- The Latin recognizer handles Indonesian and English together; there is no language dropdown because this API selects script, not individual languages.
+- No API key, cloud endpoint, upload, or first-run model download.
+- This change is offline OCR. A future online enhancement requires a separately designed provider and credentials; do not imply that it exists.
 
 ## Architecture
-- Keep ToolsWebScreen network blocking enabled.
-- Store vendor assets under apps/ShinLaunch/app/src/main/assets/toolsweb/vendor/tesseract/.
-- Configure Tesseract with explicit local workerPath, corePath, and langPath; do not use CDN fallback.
-- Introduce a shared local OCR loader/helper in ToolsWeb assets if the existing HTML pages can share it through the local asset origin.
-- Image OCR and PDF OCR call the same helper and retain their existing language selectors.
-- Any future online provider must be a separately designed opt-in feature; it must not be implied as available in this change.
+- Android native layer owns ML Kit recognizer and image decoding.
+- A narrowly scoped JavaScript bridge accepts only bounded base64 image data and returns recognized text to the originating bundled tool page.
+- A random per-screen token protects bridge calls. Inject the token only into bundled `/assets/toolsweb/tools/` pages; do not inject it into user-selected HTML previews.
+- Keep `settings.blockNetworkLoads = true`, file access restrictions, and existing opaque sandbox for user-selected HTML.
+- Image OCR sends the preprocessed photo to the native bridge.
+- PDF OCR rasterizes selected pages in JavaScript and sends one page at a time, preserving page order and progress.
+- OCR output remains in existing textareas and existing copy/save actions.
+
+## Resource and security limits
+- Reject malformed data URLs and non-image MIME types.
+- Bound encoded image input before decoding; bound decoded bytes and bitmap dimensions/pixel count.
+- Do not accept arbitrary file paths, URLs, shell commands, or network requests through the bridge.
+- Handle native recognizer errors and WebView disposal without retaining the screen.
+- Close the recognizer when the screen is disposed.
+
+## Non-goals
+- No font-file extraction or reproduction of visual font appearance.
+- No handwriting/decorative-font accuracy guarantee; standard printed Latin text is the baseline.
+- No cloud OCR or online font-identification service in this change.
+- No expansion of Android storage permissions.
 
 ## Constraints
-- Work only on branch next; do not modify main.
-- Do not trigger GitHub Actions because billing previously blocked runs and user has not authorized a retry.
-- Pin vendor versions and record upstream license/attribution.
-- Do not commit placeholder, truncated, or invalid binary assets.
-- Keep local WebView network access disabled.
+- Work only on branch `next`; do not modify `main`.
+- Do not trigger GitHub Actions because billing previously blocked runs and the user has not authorized a retry.
+- Do not claim a build, device test, or runtime OCR verification unless actually performed.
 
 ## Acceptance criteria
-- No OCR script, worker, core, or trained-data request points to a CDN or remote host.
-- Image OCR initializes and returns text offline using both ind and eng.
-- PDF OCR initializes and returns text offline using both ind and eng.
-- PDF multi-page progress and text-copy behavior remain intact.
-- Missing/corrupt local assets produce a useful error, not an internet prompt.
+- ML Kit bundled Latin dependency is configured.
+- No Tesseract CDN script, Tesseract runtime reference, or misleading first-run internet message remains in photo/PDF OCR.
+- Both tools call the same native OCR bridge.
+- Indonesian and English are described as supported together by Latin recognition.
+- PDF multi-page page order/progress and copy/save remain intact.
+- Oversized/invalid bridge input is rejected; user-selected HTML preview does not receive the OCR token.
+- Static checks/tests are run where possible; unavailable Gradle/build/device checks are explicitly reported.
