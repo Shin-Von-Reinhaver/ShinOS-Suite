@@ -94,7 +94,7 @@ internal class ToolsWebOcrBridge(
         if (closed.get()) return
         val safeId = JSONObject.quote(requestId)
         val safeText = JSONObject.quote(text)
-        val safeError = error?.let(JSONObject::quote) ?: "null"
+        val safeError = error?.let { JSONObject.quote(it) } ?: "null"
         webView.post {
             if (!closed.get()) {
                 webView.evaluateJavascript(
