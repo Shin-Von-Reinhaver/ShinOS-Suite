@@ -18,11 +18,11 @@ This report tracks selected Shizuku-related integration work for the unified Shi
 
 - Source dependency: `dev.rikka.shizuku:api:13.1.5` and `dev.rikka.shizuku:provider:13.1.5`.
 - License: MIT. Attribution is recorded in `THIRD_PARTY_NOTICES.md`. The separate Sui project is GPL-3.0 and is not bundled or copied.
-- Integration: optional Shizuku tab in the native ShinTools hub.
+- Integration: optional Shizuku tab in the native ShinTools hub; Shizuku API calls are isolated behind `id.shinlaunch.access.ShizukuAccessMonitor`.
 - Implemented scope:
   - Detect whether the Shizuku/Sui Binder is connected.
   - Observe Binder connect/disconnect events.
-  - Refresh Binder and permission state manually, including after the user changes Shizuku authorization outside ShinOS.
+  - Refresh Binder and permission state manually. **Limitation:** Shizuku API 13.1.5 caches a previously granted permission in-process; revocation performed outside ShinOS may not be reflected until the ShinOS process restarts. The UI now discloses this rather than promising a guaranteed live permission refresh.
   - Check whether ShinOS has been granted Shizuku permission.
   - Request permission only after the user presses the button.
   - Provide a link to official installation guidance when no Binder is connected.
@@ -61,14 +61,15 @@ Status: `IN_PROGRESS` — code changes are committed to `next`; Gradle build, un
 - [2026-12-27] Repository/branch audit: only `main` and `next` exist; `next` contains the integration work and `main` remains the stable branch. Commit counts are intentionally omitted because they change with each follow-up commit.
 - [2026-12-27] Source audit: Shizuku-API repository is public and MIT-licensed; Maven Central publishes API/provider 13.1.5.
 - [2026-12-27] Static code changes: dependency catalog, app dependency declarations, protected provider manifest entry, ShinTools UI helper, README and notices updated on `next`.
-- [2026-12-27] Official Shizuku API source reviewed for Binder/permission listener signatures; ShinTools now exposes a manual status refresh action.
+- [2026-12-27] Official Shizuku API source reviewed for Binder/permission listener signatures and permission caching behavior. Calls were moved out of the Compose screen into `ShizukuAccessMonitor`; the UI consumes a StateFlow snapshot.
+- [2026-12-27] Added pure status-mapping unit tests for disconnected, outdated, permission-required, and authorized states. Tests are authored but NOT RUN.
 - NOT RUN: Gradle build, unit tests, emulator, real-device Shizuku/Sui permission flow.
 - CI: intentionally not triggered while Actions billing/usage is unresolved.
 
 ## Remaining work
 
 1. Run Gradle configuration/build and resolve any compile or manifest-merger issues.
-2. Add focused tests for any extracted Shizuku state/permission logic where meaningful.
+2. Run the new Shizuku state-mapping unit tests and the full module test suite when local build access is available.
 3. Verify disconnected, Binder-connected, pre-v11, permission-denied, permission-granted, and Binder-death states on supported devices.
 4. Only after verification, design a narrowly scoped Shizuku-powered operation (if one is still useful) with explicit permission and confirmation.
 5. Re-audit all third-party dependency licenses before release.
