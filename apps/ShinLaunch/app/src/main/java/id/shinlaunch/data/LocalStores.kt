@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -95,10 +96,20 @@ class JsonFileStore<T>(
     /** File rusak tidak membuat aplikasi crash: dipindah ke .corrupt lalu kembali ke default. */
     suspend fun read(): T = mutex.withLock {
         if (!file.exists()) return default()
+
+        // I/O failures are not evidence of corrupt content. Propagate them so a
+        // transient storage problem never moves an otherwise valid settings file.
+        val content = file.readText()
         try {
-            json.decodeFromString(serializer, file.readText())
-        } catch (e: Exception) {
-            runCatching { file.renameTo(File(file.parentFile, file.name + ".corrupt")) }
+            json.decodeFromString(serializer, content)
+        } catch (_: SerializationException) {
+            val corruptFile = File(file.parentFile, file.name + ".corrupt")
+            val quarantineTarget = if (corruptFile.exists()) {
+                File(file.parentFile, file.name + ".corrupt.${System.currentTimeMillis()}")
+            } else {
+                corruptFile
+            }
+            file.renameTo(quarantineTarget)
             default()
         }
     }
