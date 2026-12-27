@@ -35,6 +35,16 @@ This report tracks selected Shizuku-related integration work for the unified Shi
 
 Status: `IN_PROGRESS` — code changes are committed to `next`; Gradle build, unit tests, device testing, and runtime permission-flow verification have not been run.
 
+## OSCore — local JSON persistence
+
+- Structured local data remains in app-private JSON files and is written through a same-directory temporary file.
+- Writes flush the temporary file before replacement, prefer an atomic move, and fall back only when atomic moves are unsupported; the previous destination is never deleted first.
+- Reads now distinguish malformed JSON from storage failures: only `SerializationException` triggers a quarantine attempt and default value. File read I/O errors propagate instead of moving a potentially valid file to `.corrupt`.
+- If a `.corrupt` backup already exists, the next quarantine target receives a timestamp suffix rather than overwriting that backup.
+- Regression tests were added for read I/O failure preservation and malformed JSON quarantine. Tests are authored but NOT RUN.
+
+Status: `IN_PROGRESS` — source changes are committed to `next`; Gradle/JUnit execution and Android runtime behavior remain unverified.
+
 ## ToolsWeb — offline photo and PDF OCR
 
 - Replaced the blocked Tesseract CDN loading path with Google ML Kit Text Recognition v2 bundled Latin model (com.google.mlkit:text-recognition:16.0.1).
