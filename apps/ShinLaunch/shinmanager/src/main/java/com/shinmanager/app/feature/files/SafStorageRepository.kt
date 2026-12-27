@@ -48,23 +48,23 @@ class SafStorageRepository(private val context: Context) {
 
     fun list(treeUri: Uri, directoryUri: Uri = treeUri, showHidden: Boolean = false): SafResult<List<SafEntry>> {
         return safOperation {
-        val directory = resolve(treeUri, directoryUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        if (!directory.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
-        return@safOperation try {
-            val entries = directory.listFiles()
-                .filter { showHidden || !it.name.orEmpty().startsWith(".") }
-                .map { doc -> SafEntry(doc.uri, doc.name.orEmpty(), doc.isDirectory, doc.type,
-                    if (doc.isDirectory) 0L else doc.length().coerceAtLeast(0L), doc.lastModified().coerceAtLeast(0L)) }
-                .sortedWith(compareByDescending<SafEntry> { it.isDirectory }
-                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
-            SafResult.Success(entries)
-        } catch (error: SecurityException) {
-            SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
-        } catch (error: Exception) {
-            SafResult.Failure(SafFailure.IO_ERROR, error)
-        }
-    
-        }
+            val directory = resolve(treeUri, directoryUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            if (!directory.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
+            return@safOperation try {
+                val entries = directory.listFiles()
+                    .filter { showHidden || !it.name.orEmpty().startsWith(".") }
+                    .map { doc -> SafEntry(doc.uri, doc.name.orEmpty(), doc.isDirectory, doc.type,
+                        if (doc.isDirectory) 0L else doc.length().coerceAtLeast(0L), doc.lastModified().coerceAtLeast(0L)) }
+                    .sortedWith(compareByDescending<SafEntry> { it.isDirectory }
+                        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+                SafResult.Success(entries)
+            } catch (error: SecurityException) {
+                SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+            } catch (error: Exception) {
+                SafResult.Failure(SafFailure.IO_ERROR, error)
+            }
+
+}
     }
 
     fun createDirectory(treeUri: Uri, parentUri: Uri, name: String) =
@@ -75,92 +75,92 @@ class SafStorageRepository(private val context: Context) {
 
     private fun create(treeUri: Uri, parentUri: Uri, name: String, directory: Boolean, mimeType: String?): SafResult<Uri> {
         return safOperation {
-        if (!isValidName(name)) return@safOperation SafResult.Failure(SafFailure.INVALID_NAME)
-        val parent = resolve(treeUri, parentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        if (!parent.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
-        if (parent.findFile(name) != null) return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
-        return@safOperation try {
-            val created = if (directory) parent.createDirectory(name) else parent.createFile(mimeType!!, name)
-            if (created == null) SafResult.Failure(SafFailure.IO_ERROR) else SafResult.Success(created.uri)
-        } catch (error: SecurityException) {
-            SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
-        } catch (error: Exception) {
-            SafResult.Failure(SafFailure.IO_ERROR, error)
-        }
-    
-        }
+            if (!isValidName(name)) return@safOperation SafResult.Failure(SafFailure.INVALID_NAME)
+            val parent = resolve(treeUri, parentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            if (!parent.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
+            if (parent.findFile(name) != null) return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
+            return@safOperation try {
+                val created = if (directory) parent.createDirectory(name) else parent.createFile(mimeType!!, name)
+                if (created == null) SafResult.Failure(SafFailure.IO_ERROR) else SafResult.Success(created.uri)
+            } catch (error: SecurityException) {
+                SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+            } catch (error: Exception) {
+                SafResult.Failure(SafFailure.IO_ERROR, error)
+            }
+
+}
     }
 
     fun rename(treeUri: Uri, documentUri: Uri, newName: String): SafResult<Uri> {
         return safOperation {
-        if (!isValidName(newName)) return@safOperation SafResult.Failure(SafFailure.INVALID_NAME)
-        val document = resolve(treeUri, documentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        return@safOperation try {
-            if (document.name == newName) return@safOperation SafResult.Success(document.uri)
-            if (document.parentFile?.findFile(newName) != null) return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
-            if (!document.renameTo(newName)) SafResult.Failure(SafFailure.IO_ERROR)
-            else SafResult.Success(document.uri)
-        } catch (error: SecurityException) {
-            SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
-        } catch (error: Exception) {
-            SafResult.Failure(SafFailure.IO_ERROR, error)
-        }
-    
-        }
+            if (!isValidName(newName)) return@safOperation SafResult.Failure(SafFailure.INVALID_NAME)
+            val document = resolve(treeUri, documentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            return@safOperation try {
+                if (document.name == newName) return@safOperation SafResult.Success(document.uri)
+                if (document.parentFile?.findFile(newName) != null) return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
+                if (!document.renameTo(newName)) SafResult.Failure(SafFailure.IO_ERROR)
+                else SafResult.Success(document.uri)
+            } catch (error: SecurityException) {
+                SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+            } catch (error: Exception) {
+                SafResult.Failure(SafFailure.IO_ERROR, error)
+            }
+
+}
     }
 
     fun delete(treeUri: Uri, documentUri: Uri): SafResult<Boolean> {
         return safOperation {
-        val document = resolve(treeUri, documentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        if (isTreeRoot(treeUri, document.uri)) return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
-        return@safOperation try {
-            if (document.delete()) SafResult.Success(true) else SafResult.Failure(SafFailure.IO_ERROR)
-        } catch (error: SecurityException) {
-            SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
-        } catch (error: Exception) {
-            SafResult.Failure(SafFailure.IO_ERROR, error)
-        }
-    
-        }
+            val document = resolve(treeUri, documentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            if (isTreeRoot(treeUri, document.uri)) return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+            return@safOperation try {
+                if (document.delete()) SafResult.Success(true) else SafResult.Failure(SafFailure.IO_ERROR)
+            } catch (error: SecurityException) {
+                SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+            } catch (error: Exception) {
+                SafResult.Failure(SafFailure.IO_ERROR, error)
+            }
+
+}
     }
 
     fun copy(treeUri: Uri, sourceUri: Uri, destinationUri: Uri, conflictRename: Boolean = true): SafResult<Uri> {
         return safOperation {
-        val source = resolve(treeUri, sourceUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        val destination = resolve(treeUri, destinationUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        if (!destination.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
-        if (sourceUri == destinationUri || isDescendant(destination, source)) {
-            return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
-        }
-        return@safOperation try {
-            val name = availableName(destination, source.name.orEmpty(), conflictRename)
-                ?: return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
-            SafResult.Success(copyDocument(source, destination, name).uri)
-        } catch (error: SecurityException) {
-            SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
-        } catch (error: Exception) {
-            SafResult.Failure(SafFailure.IO_ERROR, error)
-        }
-    
-        }
+            val source = resolve(treeUri, sourceUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            val destination = resolve(treeUri, destinationUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            if (!destination.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
+            if (sourceUri == destinationUri || isDescendant(destination, source)) {
+                return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+            }
+            return@safOperation try {
+                val name = availableName(destination, source.name.orEmpty(), conflictRename)
+                    ?: return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
+                SafResult.Success(copyDocument(source, destination, name).uri)
+            } catch (error: SecurityException) {
+                SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+            } catch (error: Exception) {
+                SafResult.Failure(SafFailure.IO_ERROR, error)
+            }
+
+}
     }
 
     /** Copy first, then delete. If deletion fails, the source is retained to prevent data loss. */
     fun move(treeUri: Uri, sourceUri: Uri, destinationUri: Uri, conflictRename: Boolean = true): SafResult<Uri> {
         return safOperation {
-        // A selected SAF tree root is a permission boundary, not a movable child document.
-        val source = resolve(treeUri, sourceUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        if (isTreeRoot(treeUri, source.uri)) return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
-        val copied = when (val result = copy(treeUri, sourceUri, destinationUri, conflictRename)) {
-            is SafResult.Success -> result.value
-            is SafResult.Failure -> return@safOperation result
-        }
-        return@safOperation when (val removed = delete(treeUri, sourceUri)) {
-            is SafResult.Success -> SafResult.Success(copied)
-            is SafResult.Failure -> SafResult.Failure(removed.reason, removed.cause)
-        }
-    
-        }
+            // A selected SAF tree root is a permission boundary, not a movable child document.
+            val source = resolve(treeUri, sourceUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            if (isTreeRoot(treeUri, source.uri)) return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+            val copied = when (val result = copy(treeUri, sourceUri, destinationUri, conflictRename)) {
+                is SafResult.Success -> result.value
+                is SafResult.Failure -> return@safOperation result
+            }
+            return@safOperation when (val removed = delete(treeUri, sourceUri)) {
+                is SafResult.Success -> SafResult.Success(copied)
+                is SafResult.Failure -> SafResult.Failure(removed.reason, removed.cause)
+            }
+
+}
     }
 
     /** Copy a document between two independently granted SAF trees. */
@@ -170,23 +170,23 @@ class SafStorageRepository(private val context: Context) {
         conflictRename: Boolean = true,
     ): SafResult<Uri> {
         return safOperation {
-        val source = resolve(sourceTreeUri, sourceUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        val destination = resolve(destinationTreeUri, destinationUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        if (!destination.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
-        if (sourceUri == destinationUri || isDescendant(destination, source)) {
-            return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
-        }
-        return@safOperation try {
-            val name = availableName(destination, source.name.orEmpty(), conflictRename)
-                ?: return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
-            SafResult.Success(copyDocument(source, destination, name).uri)
-        } catch (error: SecurityException) {
-            SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
-        } catch (error: Exception) {
-            SafResult.Failure(SafFailure.IO_ERROR, error)
-        }
-    
-        }
+            val source = resolve(sourceTreeUri, sourceUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            val destination = resolve(destinationTreeUri, destinationUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            if (!destination.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
+            if (sourceUri == destinationUri || isDescendant(destination, source)) {
+                return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+            }
+            return@safOperation try {
+                val name = availableName(destination, source.name.orEmpty(), conflictRename)
+                    ?: return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
+                SafResult.Success(copyDocument(source, destination, name).uri)
+            } catch (error: SecurityException) {
+                SafResult.Failure(SafFailure.ACCESS_REVOKED, error)
+            } catch (error: Exception) {
+                SafResult.Failure(SafFailure.IO_ERROR, error)
+            }
+
+}
     }
 
     /** Cross-tree move is copy-then-delete; source is retained if deletion fails. */
@@ -196,19 +196,19 @@ class SafStorageRepository(private val context: Context) {
         conflictRename: Boolean = true,
     ): SafResult<Uri> {
         return safOperation {
-        // Never copy a whole granted tree and then attempt an impossible root deletion.
-        val source = resolve(sourceTreeUri, sourceUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        if (isTreeRoot(sourceTreeUri, source.uri)) return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
-        val copied = when (val result = copyBetween(sourceTreeUri, sourceUri, destinationTreeUri, destinationUri, conflictRename)) {
-            is SafResult.Success -> result.value
-            is SafResult.Failure -> return@safOperation result
-        }
-        return@safOperation when (val removed = delete(sourceTreeUri, sourceUri)) {
-            is SafResult.Success -> SafResult.Success(copied)
-            is SafResult.Failure -> SafResult.Failure(removed.reason, removed.cause)
-        }
-    
-        }
+            // Never copy a whole granted tree and then attempt an impossible root deletion.
+            val source = resolve(sourceTreeUri, sourceUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            if (isTreeRoot(sourceTreeUri, source.uri)) return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+            val copied = when (val result = copyBetween(sourceTreeUri, sourceUri, destinationTreeUri, destinationUri, conflictRename)) {
+                is SafResult.Success -> result.value
+                is SafResult.Failure -> return@safOperation result
+            }
+            return@safOperation when (val removed = delete(sourceTreeUri, sourceUri)) {
+                is SafResult.Success -> SafResult.Success(copied)
+                is SafResult.Failure -> SafResult.Failure(removed.reason, removed.cause)
+            }
+
+}
     }
 
     /** Lists archive entries without extracting them; expanded bytes are bounded against ZIP bombs. */
@@ -225,93 +225,93 @@ class SafStorageRepository(private val context: Context) {
 
     fun createZip(treeUri: Uri, sourceUri: Uri, parentUri: Uri): SafResult<Uri> {
         return safOperation {
-        val source = resolve(treeUri, sourceUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        val parent = resolve(treeUri, parentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        if (!parent.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
-        val parentInsideSource = source.isDirectory && isDescendant(parent, source)
-        if (!isSafeZipDestination(source.uri, parent.uri, source.isDirectory, parentInsideSource)) {
-            return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
-        }
-        val baseName = source.name?.takeIf { it.isNotBlank() } ?: "Archive"
-        val zipName = availableName(parent, "$baseName.zip", true) ?: return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
-        val target = parent.createFile("application/zip", zipName) ?: return@safOperation SafResult.Failure(SafFailure.IO_ERROR)
-        return@safOperation try {
-            resolver.openOutputStream(target.uri, "w").use { raw ->
-                if (raw == null) throw IOException("Cannot open ZIP output")
-                ZipOutputStream(raw.buffered()).use { zip -> zipDocument(source, zip, baseName, SafCopyGuard(), 0) }
+            val source = resolve(treeUri, sourceUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            val parent = resolve(treeUri, parentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            if (!parent.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
+            val parentInsideSource = source.isDirectory && isDescendant(parent, source)
+            if (!isSafeZipDestination(source.uri, parent.uri, source.isDirectory, parentInsideSource)) {
+                return@safOperation SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
             }
-            SafResult.Success(target.uri)
-        } catch (error: Exception) {
-            target.delete()
-            SafResult.Failure(if (error is SecurityException) SafFailure.ACCESS_REVOKED else SafFailure.IO_ERROR, error)
-        }
-    
-        }
+            val baseName = source.name?.takeIf { it.isNotBlank() } ?: "Archive"
+            val zipName = availableName(parent, "$baseName.zip", true) ?: return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
+            val target = parent.createFile("application/zip", zipName) ?: return@safOperation SafResult.Failure(SafFailure.IO_ERROR)
+            return@safOperation try {
+                resolver.openOutputStream(target.uri, "w").use { raw ->
+                    if (raw == null) throw IOException("Cannot open ZIP output")
+                    ZipOutputStream(raw.buffered()).use { zip -> zipDocument(source, zip, baseName, SafCopyGuard(), 0) }
+                }
+                SafResult.Success(target.uri)
+            } catch (error: Exception) {
+                target.delete()
+                SafResult.Failure(if (error is SecurityException) SafFailure.ACCESS_REVOKED else SafFailure.IO_ERROR, error)
+            }
+
+}
     }
 
     fun extractZip(treeUri: Uri, archiveUri: Uri, parentUri: Uri): SafResult<Uri> {
         return safOperation {
-        val archive = resolve(treeUri, archiveUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        val parent = resolve(treeUri, parentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
-        if (!parent.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
-        val baseName = archive.name.orEmpty().substringBeforeLast('.').ifBlank { "Extracted" }
-        val folderName = availableName(parent, baseName, true) ?: return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
-        val destination = parent.createDirectory(folderName) ?: return@safOperation SafResult.Failure(SafFailure.IO_ERROR)
-        return@safOperation try {
-            var count = 0
-            var totalBytes = 0L
-            resolver.openInputStream(archive.uri).use { raw ->
-                if (raw == null) throw IOException("Cannot read ZIP archive")
-                ZipInputStream(raw.buffered()).use { zip ->
-                    while (true) {
-                        val entry = zip.nextEntry ?: break
-                        count++
-                        if (count > 10_000) throw IOException("ZIP contains too many entries")
-                        val segments = safeZipSegments(entry.name) ?: throw IOException("Unsafe ZIP entry path")
-                        val isDirectory = entry.isDirectory || entry.name.endsWith("/")
-                        val depth = if (isDirectory) segments.size else segments.size - 1
-                        if (depth > SafCopyGuard.DEFAULT_MAX_DEPTH) throw IOException("ZIP folder nesting exceeds ${SafCopyGuard.DEFAULT_MAX_DEPTH} levels")
-                        var folder = destination
-                        segments.dropLast(1).forEach { segment ->
-                            val existing = folder.findFile(segment)
-                            folder = when {
-                                existing == null -> folder.createDirectory(segment) ?: throw IOException("Cannot create folder")
-                                existing.isDirectory -> existing
-                                else -> throw IOException("ZIP path conflicts with a file")
-                            }
-                        }
-                        val leaf = segments.last()
-                        if (isDirectory) {
-                            val existing = folder.findFile(leaf)
-                            if (existing == null) folder.createDirectory(leaf) ?: throw IOException("Cannot create folder")
-                            else if (!existing.isDirectory) throw IOException("ZIP path conflicts with a file")
-                            // Malformed directory entries can contain expanded payload too. Drain and
-                            // count it rather than letting closeEntry() inflate unbounded data.
-                            totalBytes = drainZipEntryPayload(zip, null, totalBytes)
-                        } else {
-                            val outputName = availableName(folder, leaf, true) ?: throw IOException("Cannot allocate output name")
-                            val outputFile = folder.createFile("application/octet-stream", outputName) ?: throw IOException("Cannot create output file")
-                            try {
-                                resolver.openOutputStream(outputFile.uri, "w").use { output ->
-                                    if (output == null) throw IOException("Cannot write extracted file")
-                                    totalBytes = drainZipEntryPayload(zip, output, totalBytes)
+            val archive = resolve(treeUri, archiveUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            val parent = resolve(treeUri, parentUri) ?: return@safOperation SafResult.Failure(SafFailure.NOT_FOUND)
+            if (!parent.isDirectory) return@safOperation SafResult.Failure(SafFailure.NOT_DIRECTORY)
+            val baseName = archive.name.orEmpty().substringBeforeLast('.').ifBlank { "Extracted" }
+            val folderName = availableName(parent, baseName, true) ?: return@safOperation SafResult.Failure(SafFailure.ALREADY_EXISTS)
+            val destination = parent.createDirectory(folderName) ?: return@safOperation SafResult.Failure(SafFailure.IO_ERROR)
+            return@safOperation try {
+                var count = 0
+                var totalBytes = 0L
+                resolver.openInputStream(archive.uri).use { raw ->
+                    if (raw == null) throw IOException("Cannot read ZIP archive")
+                    ZipInputStream(raw.buffered()).use { zip ->
+                        while (true) {
+                            val entry = zip.nextEntry ?: break
+                            count++
+                            if (count > 10_000) throw IOException("ZIP contains too many entries")
+                            val segments = safeZipSegments(entry.name) ?: throw IOException("Unsafe ZIP entry path")
+                            val isDirectory = entry.isDirectory || entry.name.endsWith("/")
+                            val depth = if (isDirectory) segments.size else segments.size - 1
+                            if (depth > SafCopyGuard.DEFAULT_MAX_DEPTH) throw IOException("ZIP folder nesting exceeds ${SafCopyGuard.DEFAULT_MAX_DEPTH} levels")
+                            var folder = destination
+                            segments.dropLast(1).forEach { segment ->
+                                val existing = folder.findFile(segment)
+                                folder = when {
+                                    existing == null -> folder.createDirectory(segment) ?: throw IOException("Cannot create folder")
+                                    existing.isDirectory -> existing
+                                    else -> throw IOException("ZIP path conflicts with a file")
                                 }
-                            } catch (error: Exception) {
-                                outputFile.delete()
-                                throw error
                             }
+                            val leaf = segments.last()
+                            if (isDirectory) {
+                                val existing = folder.findFile(leaf)
+                                if (existing == null) folder.createDirectory(leaf) ?: throw IOException("Cannot create folder")
+                                else if (!existing.isDirectory) throw IOException("ZIP path conflicts with a file")
+                                // Malformed directory entries can contain expanded payload too. Drain and
+                                // count it rather than letting closeEntry() inflate unbounded data.
+                                totalBytes = drainZipEntryPayload(zip, null, totalBytes)
+                            } else {
+                                val outputName = availableName(folder, leaf, true) ?: throw IOException("Cannot allocate output name")
+                                val outputFile = folder.createFile("application/octet-stream", outputName) ?: throw IOException("Cannot create output file")
+                                try {
+                                    resolver.openOutputStream(outputFile.uri, "w").use { output ->
+                                        if (output == null) throw IOException("Cannot write extracted file")
+                                        totalBytes = drainZipEntryPayload(zip, output, totalBytes)
+                                    }
+                                } catch (error: Exception) {
+                                    outputFile.delete()
+                                    throw error
+                                }
+                            }
+                            zip.closeEntry()
                         }
-                        zip.closeEntry()
                     }
                 }
+                SafResult.Success(destination.uri)
+            } catch (error: Exception) {
+                destination.delete()
+                SafResult.Failure(if (error is SecurityException) SafFailure.ACCESS_REVOKED else SafFailure.IO_ERROR, error)
             }
-            SafResult.Success(destination.uri)
-        } catch (error: Exception) {
-            destination.delete()
-            SafResult.Failure(if (error is SecurityException) SafFailure.ACCESS_REVOKED else SafFailure.IO_ERROR, error)
-        }
-    
-        }
+
+}
     }
 
     private fun zipDocument(
