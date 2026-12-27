@@ -278,12 +278,7 @@ private fun ShizukuTool() {
         when (state.status) {
             ShizukuStatus.PERMISSION_REQUIRED -> {
                 Button(
-                    onClick = {
-                        if (!monitor.requestPermission()) {
-                            // The monitor exposes the current state; the message below
-                            // explains that the request could not be started.
-                        }
-                    },
+                    onClick = { monitor.requestPermission() },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Minta izin Shizuku") }
             }
