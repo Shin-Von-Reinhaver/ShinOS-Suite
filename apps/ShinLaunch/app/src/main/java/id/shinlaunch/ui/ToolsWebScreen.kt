@@ -132,6 +132,7 @@ fun ToolsWebScreen(onClose: () -> Unit) {
 
     DisposableEffect(Unit) {
         onDispose {
+            currentOcrBridge.value?.close()
             currentWebView.value?.apply {
                 stopLoading()
                 removeJavascriptInterface("ShinToolsBridge")
@@ -139,7 +140,6 @@ fun ToolsWebScreen(onClose: () -> Unit) {
                 pendingMediaPermission?.deny()
                 destroy()
             }
-            currentOcrBridge.value?.close()
             ocrBridge = null
             webView = null
         }
