@@ -11,9 +11,8 @@ import androidx.compose.material.icons.filled.Refresh
 import android.util.Base64
 import android.content.Intent
 import android.net.Uri
-import android.content.pm.PackageManager
 import androidx.compose.ui.platform.LocalContext
-import rikka.shizuku.Shizuku
+import id.shinlaunch.access.ShizukuAccessMonitor
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.material3.*
@@ -242,131 +241,76 @@ private fun Base64Tool() {
 }
 
 
-private const val SHIZUKU_PERMISSION_REQUEST = 7314
-
 /**
- * Koneksi Shizuku bersifat opsional. Panel ini hanya memeriksa Binder dan meminta izin;
- * tidak menjalankan perintah shell, operasi root, atau layanan jarak jauh.
+ * Panel UI untuk status akses. Semua interaksi Shizuku berada di ShinAccess,
+ * bukan tersebar di composable.
  */
 @Composable
 private fun ShizukuTool() {
     val context = LocalContext.current
-    var binderAlive by remember { mutableStateOf(Shizuku.pingBinder()) }
-    var permissionGranted by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("") }
+    val monitor = remember { ShizukuAccessMonitor() }
+    val state by monitor.state.collectAsState()
 
-    fun refreshPermission() {
-        binderAlive = Shizuku.pingBinder()
-        permissionGranted = if (binderAlive && !Shizuku.isPreV11()) {
-            try {
-                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-            } catch (_: RuntimeException) {
-                false
-            }
-        } else false
-        message = if (!binderAlive) {
-            "Server Shizuku belum terhubung."
-        } else if (Shizuku.isPreV11()) {
-            "Server Shizuku terlalu lama; perbarui server."
-        } else if (permissionGranted) {
-            "Status izin berhasil diperbarui."
-        } else {
-            "Izin ShinOS belum diberikan."
-        }
-    }
-
-    val receivedListener = remember {
-        Shizuku.OnBinderReceivedListener {
-            binderAlive = true
-            refreshPermission()
-            message = ""
-        }
-    }
-    val deadListener = remember {
-        Shizuku.OnBinderDeadListener {
-            binderAlive = false
-            permissionGranted = false
-            message = "Koneksi Shizuku terputus."
-        }
-    }
-    val permissionListener = remember {
-        Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
-            if (requestCode == SHIZUKU_PERMISSION_REQUEST) {
-                permissionGranted = grantResult == PackageManager.PERMISSION_GRANTED
-                message = if (permissionGranted) "Izin Shizuku diberikan." else "Izin Shizuku ditolak."
-            }
-        }
-    }
-
-    DisposableEffect(Unit) {
-        Shizuku.addBinderReceivedListenerSticky(receivedListener)
-        Shizuku.addBinderDeadListener(deadListener)
-        Shizuku.addRequestPermissionResultListener(permissionListener)
-        refreshPermission()
-        onDispose {
-            Shizuku.removeBinderReceivedListener(receivedListener)
-            Shizuku.removeBinderDeadListener(deadListener)
-            Shizuku.removeRequestPermissionResultListener(permissionListener)
-        }
+    DisposableEffect(monitor) {
+        monitor.start()
+        onDispose { monitor.close() }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Bantuan Shizuku / Sui", style = MaterialTheme.typography.titleMedium)
         Text(
-            if (binderAlive) "Server Shizuku/Sui terhubung."
-            else "Belum terhubung. ShinOS tetap berfungsi tanpa Shizuku.",
+            state.status.label,
             style = MaterialTheme.typography.bodyMedium,
-            color = if (binderAlive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (state.status == ShizukuAccessMonitor.Status.AUTHORIZED)
+                MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         OutlinedButton(
-            onClick = { refreshPermission() },
+            onClick = { monitor.refresh() },
             modifier = Modifier.fillMaxWidth(),
         ) {
             Icon(Icons.Default.Refresh, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Perbarui status koneksi dan izin")
+            Text("Perbarui status")
         }
 
-        if (binderAlive && Shizuku.isPreV11()) {
-            Text("Versi server ini terlalu lama. Perbarui Shizuku untuk memakai integrasi API modern.")
-        } else if (binderAlive) {
-            Text(
-                if (permissionGranted) "Izin ShinOS: diberikan."
-                else "Izin ShinOS: belum diberikan.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-            if (!permissionGranted) {
+        when (state.status) {
+            ShizukuAccessMonitor.Status.PERMISSION_REQUIRED -> {
                 Button(
                     onClick = {
-                        try {
-                            Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST)
-                        } catch (_: RuntimeException) {
-                            message = "Permintaan izin gagal. Periksa kembali koneksi Shizuku."
+                        if (!monitor.requestPermission()) {
+                            // The monitor exposes the current state; the message below
+                            // explains that the request could not be started.
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Minta izin Shizuku") }
             }
-        } else {
-            Text(
-                "Pasang dan jalankan Shizuku atau Sui secara terpisah. Pada mode ADB, server perlu dijalankan kembali setelah reboot.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-            OutlinedButton(
-                onClick = {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/")))
-                    }.onFailure { message = "Tidak dapat membuka halaman unduhan." }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Panduan dan unduhan Shizuku") }
+            ShizukuAccessMonitor.Status.DISCONNECTED,
+            ShizukuAccessMonitor.Status.SERVER_OUTDATED -> {
+                Text(
+                    "Pasang dan jalankan Shizuku atau Sui secara terpisah. Pada mode ADB, server perlu dijalankan kembali setelah reboot.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/")))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Panduan dan unduhan Shizuku") }
+            }
+            ShizukuAccessMonitor.Status.AUTHORIZED -> {
+                Text("Izin ShinOS diberikan. Belum ada operasi sistem istimewa yang diaktifkan.", style = MaterialTheme.typography.bodySmall)
+            }
         }
 
-        if (message.isNotEmpty()) {
-            Text(message, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall)
+        if (state.detail.isNotBlank()) {
+            Text(state.detail, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall)
         }
         Text(
-            "ShinOS tidak menjalankan perintah atau mengubah sistem dari panel ini. Setiap kemampuan lanjutan harus meminta izin dan persetujuan tersendiri.",
+            "Catatan: status izin mengikuti API Shizuku. API menyimpan cache izin yang pernah diberikan; pencabutan dari luar ShinOS mungkin baru tercermin setelah proses aplikasi dimulai ulang. ShinOS tidak menjalankan shell atau mengubah sistem dari panel ini.",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
