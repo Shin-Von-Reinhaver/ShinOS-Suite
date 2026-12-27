@@ -16,11 +16,16 @@ internal class ToolsWebOcrBridge(
 ) : AutoCloseable {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     private val closed = AtomicBoolean(false)
+    private val processing = AtomicBoolean(false)
 
     @JavascriptInterface
     fun recognize(requestToken: String, requestId: String, dataUrl: String) {
         if (closed.get() || requestToken != token) return
         if (!ToolsWebOcrPayloadValidator.isValidRequestId(requestId)) return
+        if (!processing.compareAndSet(false, true)) {
+            respond(requestId, text = "", error = "OCR sedang memproses gambar lain.")
+            return
+        }
 
         val bytes = ToolsWebOcrPayloadValidator.parse(
             requestToken = requestToken,
@@ -29,12 +34,14 @@ internal class ToolsWebOcrBridge(
             dataUrl = dataUrl,
         )
         if (bytes == null) {
+            processing.set(false)
             respond(requestId, text = "", error = "Data gambar tidak valid atau terlalu besar.")
             return
         }
 
-        val bitmap = decodeBoundedBitmap(bytes)
+        val bitmap = runCatching { decodeBoundedBitmap(bytes) }.getOrNull()
         if (bitmap == null) {
+            processing.set(false)
             respond(requestId, text = "", error = "Format gambar tidak didukung atau resolusinya terlalu besar.")
             return
         }
@@ -49,9 +56,11 @@ internal class ToolsWebOcrBridge(
                 }
                 .addOnCompleteListener {
                     bitmap.recycle()
+                    processing.set(false)
                 }
         }.onFailure { failure ->
             bitmap.recycle()
+            processing.set(false)
             respond(requestId, text = "", error = failure.localizedMessage ?: "OCR tidak dapat dimulai.")
         }
     }
