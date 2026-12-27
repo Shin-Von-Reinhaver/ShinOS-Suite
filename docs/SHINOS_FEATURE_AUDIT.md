@@ -8,16 +8,16 @@ This report tracks selected Shizuku-related integration work for the unified Shi
 
 | Source | Module | License / compatibility | Decision | Status |
 |---|---|---|---|---|
-| [RikkaApps/Shizuku-API](https://github.com/RikkaApps/Shizuku-API) | ShinTools | MIT; API supports Shizuku and Sui. ShinOS minSdk 26 is within the documented Android 6.0+ baseline. | ADAPT | IN_PROGRESS |
+| [RikkaApps/Shizuku-API](https://github.com/RikkaApps/Shizuku-API) | ShinTools | MIT; API/provider 13.1.5. ShinOS minSdk 26 is within the documented Android 6.0+ baseline. Source repository active; Maven artifact release is older and must be monitored. | ADAPT | IN_PROGRESS |
 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku) manager/server | External prerequisite, not bundled | Apache-2.0 source with additional trademark/name/icon restrictions. Requires user setup; ADB and root have different privilege boundaries. | REJECT as bundled app; retain as optional external prerequisite | AUDITED |
-| [RikkaApps/Sui](https://github.com/RikkaApps/Sui) | External prerequisite for rooted devices | Magisk module; requires rooted/unlocked setup. | DEFER as optional external backend; do not bundle | AUDITED |
+| [RikkaApps/Sui](https://github.com/RikkaApps/Sui) | External prerequisite for rooted devices | GPL-3.0 Magisk module; requires rooted/unlocked setup. | DEFER as optional external backend; do not bundle or link its code into ShinOS | AUDITED |
 
 ## Selected implementation
 
 ### ShinTools — optional Shizuku/Sui connection helper
 
 - Source dependency: `dev.rikka.shizuku:api:13.1.5` and `dev.rikka.shizuku:provider:13.1.5`.
-- License: MIT. Attribution is recorded in `THIRD_PARTY_NOTICES.md`.
+- License: MIT. Attribution is recorded in `THIRD_PARTY_NOTICES.md`. The separate Sui project is GPL-3.0 and is not bundled or copied.
 - Integration: optional Shizuku tab in the native ShinTools hub.
 - Implemented scope:
   - Detect whether the Shizuku/Sui Binder is connected.
