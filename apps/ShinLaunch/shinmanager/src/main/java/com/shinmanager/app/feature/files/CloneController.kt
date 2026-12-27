@@ -11,6 +11,7 @@ import com.shinmanager.app.feature.files.domain.CloneResult
 import com.shinmanager.app.feature.files.domain.PackageNames
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -57,8 +58,17 @@ internal class CloneController(
         updateClone { it.copy(running = true) }
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                val key = CloneKeyStore(storage.cloneKeyDirectory()).loadOrCreate()
-                ApkCloner.clone(CloneRequest(c.source, c.outDir, c.newPackage, c.label), key)
+                try {
+                    val key = CloneKeyStore(storage.cloneKeyDirectory()).loadOrCreate()
+                    ApkCloner.clone(CloneRequest(c.source, c.outDir, c.newPackage, c.label), key)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    CloneResult.Failed(
+                        CloneProblem.IO_ERROR,
+                        error.message ?: error.javaClass.simpleName,
+                    )
+                }
             }
             record(ActivityType.APK_CLONE, result is CloneResult.Ok, if (result is CloneResult.Ok) 1 else 0, c.newPackage)
             val message = when (result) {
