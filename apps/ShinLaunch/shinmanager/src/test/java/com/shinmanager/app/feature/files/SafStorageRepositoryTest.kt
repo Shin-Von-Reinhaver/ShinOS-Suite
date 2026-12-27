@@ -108,4 +108,15 @@ class SafStorageRepositoryTest {
         assertTrue(safOperation { failure } === failure)
     }
 
+    @Test fun renameConflictIgnoresTheCurrentDocumentAndDetectsSiblingNames() {
+        val siblings = listOf(
+            "content://provider/document/1" to "report.txt",
+            "content://provider/document/2" to "taken.txt",
+        )
+
+        assertFalse(isSafRenameConflict("content://provider/document/1", "report.txt", siblings))
+        assertTrue(isSafRenameConflict("content://provider/document/1", "taken.txt", siblings))
+        assertFalse(isSafRenameConflict("content://provider/document/1", "new.txt", siblings))
+    }
+
 }
