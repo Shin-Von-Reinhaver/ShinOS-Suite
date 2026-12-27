@@ -9,6 +9,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
 import android.util.Base64
+import android.content.Intent
+import android.net.Uri
+import android.content.pm.PackageManager
+import androidx.compose.ui.platform.LocalContext
+import rikka.shizuku.Shizuku
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.material3.*
@@ -23,7 +28,7 @@ import java.security.SecureRandom
 import kotlin.math.roundToInt
 
 private enum class ToolTab(val title: String) {
-    PERCENT("Persentase"), TEXT("Analisis teks"), PASSWORD("Kata sandi"), JSON("JSON"), BASE64("Base64")
+    PERCENT("Persentase"), TEXT("Analisis teks"), PASSWORD("Kata sandi"), JSON("JSON"), BASE64("Base64"), SHIZUKU("Shizuku")
 }
 
 /** Hub utilitas native ShinOS: bekerja lokal, tanpa WebView atau koneksi jaringan. */
@@ -68,6 +73,7 @@ fun ShinToolsHub(onDismiss: () -> Unit) {
                     ToolTab.PASSWORD -> PasswordTool()
                     ToolTab.JSON -> JsonTool()
                     ToolTab.BASE64 -> Base64Tool()
+                    ToolTab.SHIZUKU -> ShizukuTool()
                 }
                 Text(
                     "Privasi: input tidak dikirim ke server dan tidak disimpan otomatis.",
@@ -232,5 +238,120 @@ private fun Base64Tool() {
                 Icon(Icons.Default.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text("Salin hasil")
             }
         }
+    }
+}
+
+
+private const val SHIZUKU_PERMISSION_REQUEST = 7314
+
+/**
+ * Koneksi Shizuku bersifat opsional. Panel ini hanya memeriksa Binder dan meminta izin;
+ * tidak menjalankan perintah shell, operasi root, atau layanan jarak jauh.
+ */
+@Composable
+private fun ShizukuTool() {
+    val context = LocalContext.current
+    var binderAlive by remember { mutableStateOf(Shizuku.pingBinder()) }
+    var permissionGranted by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+
+    fun refreshPermission() {
+        binderAlive = Shizuku.pingBinder()
+        permissionGranted = if (binderAlive && !Shizuku.isPreV11()) {
+            try {
+                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+            } catch (_: RuntimeException) {
+                false
+            }
+        } else false
+    }
+
+    val receivedListener = remember {
+        Shizuku.OnBinderReceivedListener {
+            binderAlive = true
+            refreshPermission()
+            message = ""
+        }
+    }
+    val deadListener = remember {
+        Shizuku.OnBinderDeadListener {
+            binderAlive = false
+            permissionGranted = false
+            message = "Koneksi Shizuku terputus."
+        }
+    }
+    val permissionListener = remember {
+        Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+            if (requestCode == SHIZUKU_PERMISSION_REQUEST) {
+                permissionGranted = grantResult == PackageManager.PERMISSION_GRANTED
+                message = if (permissionGranted) "Izin Shizuku diberikan." else "Izin Shizuku ditolak."
+            }
+        }
+    }
+
+    DisposableEffect(Unit) {
+        Shizuku.addBinderReceivedListenerSticky(receivedListener)
+        Shizuku.addBinderDeadListener(deadListener)
+        Shizuku.addRequestPermissionResultListener(permissionListener)
+        refreshPermission()
+        onDispose {
+            Shizuku.removeBinderReceivedListener(receivedListener)
+            Shizuku.removeBinderDeadListener(deadListener)
+            Shizuku.removeRequestPermissionResultListener(permissionListener)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Bantuan Shizuku / Sui", style = MaterialTheme.typography.titleMedium)
+        Text(
+            if (binderAlive) "Server Shizuku/Sui terhubung."
+            else "Belum terhubung. ShinOS tetap berfungsi tanpa Shizuku.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (binderAlive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        if (binderAlive && Shizuku.isPreV11()) {
+            Text("Versi server ini terlalu lama. Perbarui Shizuku untuk memakai integrasi API modern.")
+        } else if (binderAlive) {
+            Text(
+                if (permissionGranted) "Izin ShinOS: diberikan."
+                else "Izin ShinOS: belum diberikan.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (!permissionGranted) {
+                Button(
+                    onClick = {
+                        try {
+                            Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST)
+                        } catch (_: RuntimeException) {
+                            message = "Permintaan izin gagal. Periksa kembali koneksi Shizuku."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Minta izin Shizuku") }
+            }
+        } else {
+            Text(
+                "Pasang dan jalankan Shizuku atau Sui secara terpisah. Pada mode ADB, server perlu dijalankan kembali setelah reboot.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/")))
+                    }.onFailure { message = "Tidak dapat membuka halaman unduhan." }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Panduan dan unduhan Shizuku") }
+        }
+
+        if (message.isNotEmpty()) {
+            Text(message, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall)
+        }
+        Text(
+            "ShinOS tidak menjalankan perintah atau mengubah sistem dari panel ini. Setiap kemampuan lanjutan harus meminta izin dan persetujuan tersendiri.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
