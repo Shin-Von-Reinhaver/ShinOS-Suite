@@ -20,6 +20,11 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.io.IOException
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "shinlaunch_settings")
 
@@ -57,6 +62,27 @@ class SettingsStore(private val context: Context) {
     }
 }
 
+/**
+ * Replaces [destination] with [temporary] without deleting the previous file first.
+ * Both files must be on the same filesystem. A failed move leaves the old file intact.
+ */
+internal fun replaceFilePreservingOriginal(temporary: File, destination: File) {
+    try {
+        Files.move(
+            temporary.toPath(),
+            destination.toPath(),
+            StandardCopyOption.ATOMIC_MOVE,
+            StandardCopyOption.REPLACE_EXISTING,
+        )
+    } catch (_: AtomicMoveNotSupportedException) {
+        Files.move(
+            temporary.toPath(),
+            destination.toPath(),
+            StandardCopyOption.REPLACE_EXISTING,
+        )
+    }
+}
+
 /** Data terstruktur sebagai file JSON dengan penulisan atomik (tulis ke file sementara lalu rename). */
 class JsonFileStore<T>(
     private val file: File,
@@ -78,12 +104,19 @@ class JsonFileStore<T>(
     }
 
     suspend fun write(value: T) = mutex.withLock {
-        file.parentFile?.mkdirs()
-        val tmp = File(file.parentFile, file.name + ".tmp")
-        tmp.writeText(json.encodeToString(serializer, value))
-        if (!tmp.renameTo(file)) {
-            file.delete()
-            tmp.renameTo(file)
+        val parent = file.absoluteFile.parentFile ?: throw IOException("Direktori penyimpanan tidak valid")
+        if (!parent.exists() && !parent.mkdirs()) throw IOException("Tidak dapat membuat direktori penyimpanan")
+        val tmp = File(parent, file.name + ".tmp")
+        try {
+            val bytes = json.encodeToString(serializer, value).toByteArray(Charsets.UTF_8)
+            FileOutputStream(tmp).use { output ->
+                output.write(bytes)
+                output.fd.sync()
+            }
+            replaceFilePreservingOriginal(tmp, file)
+        } finally {
+            // On failure, keep the previous destination and remove only the incomplete temporary file.
+            if (tmp.exists()) tmp.delete()
         }
     }
 }
