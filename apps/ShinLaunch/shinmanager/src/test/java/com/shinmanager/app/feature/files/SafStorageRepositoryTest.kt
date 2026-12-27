@@ -11,6 +11,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SafStorageRepositoryTest {
+    @Test fun moveGuardsRejectMovingTheGrantedTreeRoot() {
+        val tree = "content://provider/tree/primary%3ADocuments"
+        assertTrue(isSafTreeRoot(tree, tree))
+        assertFalse(isSafTreeRoot(tree, "content://provider/document/primary%3ADocuments%2Fnotes.txt"))
+    }
+
     @Test fun acceptsOrdinaryFileAndFolderNames() {
         assertTrue(SafStorageRepository.isValidName("Documents"))
         assertTrue(SafStorageRepository.isValidName("report final.pdf"))
