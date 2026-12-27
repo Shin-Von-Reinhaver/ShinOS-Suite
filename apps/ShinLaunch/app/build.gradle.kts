@@ -78,6 +78,8 @@ dependencies {
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
     implementation("com.google.mlkit:translate:17.0.3")
+    // Bundled Latin text-recognition model: available offline immediately after install.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     testImplementation("org.json:json:20240303")
     testImplementation("org.robolectric:robolectric:4.14.1")
 
