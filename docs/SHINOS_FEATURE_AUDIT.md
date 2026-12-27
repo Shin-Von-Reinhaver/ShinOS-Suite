@@ -14,6 +14,15 @@ This report tracks selected Shizuku-related integration work for the unified Shi
 
 ## Selected implementation
 
+### ShinManager — file-operation hardening follow-up
+
+- SAF rename now rejects renaming the selected tree root, locates the actual parent by walking the granted tree, checks sibling names without treating the current document as a conflict, and refreshes the returned URI after rename where the provider exposes it.
+- SAF operations share one exception-mapping boundary: revoked permissions become `ACCESS_REVOKED`, while I/O/provider failures become `IO_ERROR`. ZIP rollback and recursive-copy cleanup remain inside their operations and rethrow to the shared boundary.
+- Installed-app version metadata is fetched for the requested package only; exporting one APK no longer loads and maps the full installed-app list just to obtain its version.
+- APK cloning now converts key-store and unexpected I/O exceptions into a failure result while allowing coroutine cancellation to propagate.
+- Trash metadata accepts only a single safe payload name and ignores symlinked trash entries/payloads, preventing a crafted metadata file from restoring a path outside its trash item.
+- Regression tests were authored for rename conflict detection and trash metadata traversal. Tests are NOT RUN.
+
 ### ShinTools — optional Shizuku/Sui connection helper
 
 - Source dependency: `dev.rikka.shizuku:api:13.1.5` and `dev.rikka.shizuku:provider:13.1.5`.
@@ -40,7 +49,7 @@ Status: `IN_PROGRESS` — code changes are committed to `next`; Gradle build, un
 - Structured local data remains in app-private JSON files and is written through a same-directory temporary file.
 - Writes flush the temporary file before replacement, prefer an atomic move, and fall back only when atomic moves are unsupported; the previous destination is never deleted first.
 - Reads now distinguish malformed JSON from storage failures: only `SerializationException` triggers a quarantine attempt and default value. File read I/O errors propagate instead of moving a potentially valid file to `.corrupt`.
-- If a `.corrupt` backup already exists, the next quarantine target receives a timestamp suffix rather than overwriting that backup.
+- Malformed JSON is moved to a unique same-directory `.corrupt.*.bak` backup created without reusing an existing name. If quarantine itself fails, the storage error propagates instead of silently returning defaults while leaving the malformed source in place.
 - Regression tests were added for read I/O failure preservation and malformed JSON quarantine. Tests are authored but NOT RUN.
 
 Status: `IN_PROGRESS` — source changes are committed to `next`; Gradle/JUnit execution and Android runtime behavior remain unverified.
@@ -51,6 +60,8 @@ Status: `IN_PROGRESS` — source changes are committed to `next`; Gradle/JUnit e
 - Valid JSON objects, arrays, strings, numbers, booleans, and `null` are formatted locally with two-space indentation for compound values.
 - Parsing is strict; trailing non-JSON content is rejected. No network access or additional dependency is required.
 - Regression tests cover object/array formatting, primitive roots, and trailing content. Tests are authored but NOT RUN.
+- The native password generator now guarantees at least one uppercase letter, lowercase letter, digit, and symbol, then shuffles the result with `SecureRandom`. Its accepted length remains 8–48 characters.
+- Password generator regression tests were authored but NOT RUN.
 
 Status: `IN_PROGRESS` — source and test changes are committed to `next`; Gradle/JUnit execution and UI runtime behavior remain unverified.
 
@@ -86,6 +97,8 @@ Status: IN_PROGRESS — source and contract tests have been added to next; tests
 | System panels in ShinLaunch | REJECT | Not part of launcher responsibilities. |
 
 ## Verification log
+
+- [2026-12-27] Follow-up source changes committed to `next`: SAF rename/error-boundary cleanup, trash metadata path hardening, targeted APK metadata lookup, clone failure-state handling, unique OSCore corruption quarantine, and balanced ShinTools password generation. Regression tests were added but NOT RUN. Gradle build, unit tests, APK assembly, device testing, and GitHub Actions remain intentionally unrun.
 
 - [2026-12-27] Repository/branch audit: only `main` and `next` exist; `next` contains the integration work and `main` remains the stable branch. Commit counts are intentionally omitted because they change with each follow-up commit.
 - [2026-12-27] Source audit: Shizuku-API repository is public and MIT-licensed; Maven Central publishes API/provider 13.1.5.
