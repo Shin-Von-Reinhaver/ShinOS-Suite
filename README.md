@@ -6,7 +6,7 @@ ShinOS combines the ShinLaunch home experience, ShinKey keyboard, ShinTools, Shi
 - Home/launcher: home pages, app drawer, widgets, gestures, search, dashboard, backup and settings.
 - Keyboard: Android IME service, language dictionaries, suggestions, clipboard, shortcuts, voice input and preferences.
 - ShinTools: native offline percentage calculator, text statistics, secure password generation, JSON formatter/validator, and Base64 tools, opened from **Settings → ShinTools**.
-- ToolsWeb: bundled local suite of 8 tool pages (about 150 tools across PDF, image, video, audio, QR, text, utility, and developer categories), opened from **Settings → ToolsWeb**.
+- ToolsWeb: bundled local suite of 8 tool pages (about 150 tools across PDF, image, video, audio, QR, text, utility, and developer categories), opened from **Settings → ToolsWeb**. Photo and PDF OCR use the bundled ML Kit Latin model for Indonesian and English text recognition offline; no API key or first-run model download is required.
 - Shizuku helper: optional connection and permission status panel in ShinTools. It supports Shizuku/Sui discovery and permission requests only; no privileged command or system mutation is run by this panel.
 - ShinFile Manager: SAF folder picker and persistent folder access without requesting broad all-files permission.
 - ShinManager: embedded advanced file workspace, opened from **Settings → ShinManager**, with SAF-first file browsing, tabs/dual-pane navigation, file operations, trash, ZIP tools, text/hex/PDF/image viewers, storage analysis, app inspection, APK export, and offline single-APK cloning with a local signing key. Split APK/App Bundle cloning and broader APK editing remain unsupported/planned.
