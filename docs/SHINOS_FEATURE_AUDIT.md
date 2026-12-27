@@ -58,7 +58,7 @@ Status: `IN_PROGRESS` — code changes are committed to `next`; Gradle build, un
 
 ## Verification log
 
-- [2026-12-27] Repository/branch audit: only `main` and `next` exist; current compare reports `next` 36 commits ahead and 0 behind `main`.
+- [2026-12-27] Repository/branch audit: only `main` and `next` exist; `next` contains the integration work and `main` remains the stable branch. Commit counts are intentionally omitted because they change with each follow-up commit.
 - [2026-12-27] Source audit: Shizuku-API repository is public and MIT-licensed; Maven Central publishes API/provider 13.1.5.
 - [2026-12-27] Static code changes: dependency catalog, app dependency declarations, protected provider manifest entry, ShinTools UI helper, README and notices updated on `next`.
 - [2026-12-27] Official Shizuku API source reviewed for Binder/permission listener signatures; ShinTools now exposes a manual status refresh action.
