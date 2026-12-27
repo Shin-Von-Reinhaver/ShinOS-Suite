@@ -19,38 +19,38 @@
 ## Tasks
 
 ### Task 1 — Update design and dependency
-- [ ] Replace the obsolete Tesseract design/plan with this ML Kit architecture.
-- [ ] Add the pinned bundled ML Kit text-recognition dependency.
-- [ ] Add bundled-model attribution/license information if required by upstream package metadata.
+- [x] Replace the obsolete Tesseract design/plan with this ML Kit architecture.
+- [x] Add the pinned bundled ML Kit text-recognition dependency.
+- [x] Add the upstream ML Kit documentation and terms-review note to THIRD_PARTY_NOTICES.md.
 
 ### Task 2 — Add native OCR bridge
-- [ ] Write tests first for OCR payload validation: token mismatch, malformed data URI, unsupported MIME, encoded size cap, invalid request ID.
-- [ ] Add a small validator with a hard maximum payload size and bounded decoded image dimensions.
-- [ ] Add a native bridge that decodes the image, invokes ML Kit Latin recognizer asynchronously, and returns text/errors to JavaScript.
-- [ ] Scope token injection to trusted local tool pages only; keep untrusted preview sandbox isolated.
-- [ ] Close recognizer and avoid retaining WebView after screen disposal.
+- [x] Add OCR payload validation tests for token mismatch, malformed data URI, unsupported MIME, encoded size cap, and invalid request ID (not run).
+- [x] Add a strict payload validator and bounded bitmap decoding.
+- [x] Add the native asynchronous ML Kit bridge and JavaScript callback path.
+- [x] Scope OCR token injection to trusted local tool pages; preserve the untrusted preview sandbox.
+- [x] Close the recognizer before destroying the WebView.
 
 ### Task 3 — Add shared JavaScript OCR client
-- [ ] Write static contract tests for bridge API and no Tesseract/CDN references.
-- [ ] Add a shared local helper that sends a canvas/image data URL and resolves text/errors.
-- [ ] Reject calls when native bridge is unavailable; no network fallback.
+- [x] Add static contract tests for the shared bridge and no Tesseract/CDN references (not run).
+- [x] Add the shared local helper for canvas-to-JPEG and native result callbacks.
+- [x] Reject unavailable bridge calls and provide no network fallback.
 
 ### Task 4 — Migrate photo OCR
-- [ ] Remove Tesseract CDN loading and internet-required copy.
-- [ ] Preserve preprocessing, progress feedback, editable result, copy, and save.
-- [ ] State that Latin OCR recognizes Indonesian and English together.
+- [x] Remove Tesseract CDN loading and first-run internet-required OCR copy.
+- [x] Preserve image preprocessing, progress, editable result, copy, and save.
+- [x] State that Latin OCR recognizes Indonesian and English together.
 
 ### Task 5 — Migrate PDF OCR
 - [ ] Remove Tesseract CDN loading and internet-required copy.
-- [ ] Reuse the shared native bridge for each rendered selected page sequentially.
-- [ ] Preserve page order, page labels, progress, editable result, copy, and save.
+- [x] Reuse the shared native bridge sequentially for each selected rendered page.
+- [x] Preserve PDF page order/labels/progress and existing editable/copy/save controls.
 
 ### Task 6 — Verify and document
-- [ ] Run focused tests and all locally available checks if execution environment permits.
-- [ ] Inspect the diff for token leakage, untrusted preview exposure, payload limits, licensing, and network use.
-- [ ] Update README and feature audit.
-- [ ] Record that Gradle build, APK, and device checks remain unverified if unavailable.
-- [ ] Commit only to `next`.
+- [ ] Run focused JUnit tests and Gradle build when a local Gradle environment is available.
+- [x] Inspect source paths and run static contract checks for token scope, payload bounds, no CDN/network fallback, and WebView network blocking.
+- [x] Update README, feature audit, and third-party notices.
+- [x] Record that tests, Gradle build, APK, and device checks remain unverified.
+- [x] Commit source and documentation changes only to `next`.
 
 ## Review focus
 - WebView bridge token must not be injected into untrusted preview frames.
