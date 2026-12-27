@@ -239,7 +239,7 @@ class SafStorageRepository(private val context: Context) {
                 SafResult.Success(target.uri)
             } catch (error: Exception) {
                 target.delete()
-                SafResult.Failure(if (error is SecurityException) SafFailure.ACCESS_REVOKED else SafFailure.IO_ERROR, error)
+                throw error
             }
 
 }
@@ -304,7 +304,7 @@ class SafStorageRepository(private val context: Context) {
                 SafResult.Success(destination.uri)
             } catch (error: Exception) {
                 destination.delete()
-                SafResult.Failure(if (error is SecurityException) SafFailure.ACCESS_REVOKED else SafFailure.IO_ERROR, error)
+                throw error
             }
 
 }
