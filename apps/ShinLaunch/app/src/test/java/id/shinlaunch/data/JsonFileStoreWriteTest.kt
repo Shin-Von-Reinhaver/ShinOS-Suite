@@ -52,6 +52,23 @@ class JsonFileStoreWriteTest {
         assertFalse(File(temporaryFolder.root, "settings.json.corrupt").exists())
     }
 
+
+    @Test
+    fun corruptQuarantineUsesUniqueBackupWithoutOverwritingExistingBackup() {
+        val destination = File(temporaryFolder.root, "settings.json").apply { writeText("{") }
+        val existingBackup = File(temporaryFolder.root, "settings.json.corrupt").apply { writeText("previous") }
+
+        quarantineCorruptFile(destination)
+
+        assertFalse(destination.exists())
+        assertEquals("previous", existingBackup.readText())
+        val generated = temporaryFolder.root.listFiles()
+            .orEmpty()
+            .filter { it.name.startsWith("settings.json.corrupt.") }
+        assertEquals(1, generated.size)
+        assertEquals("{", generated.single().readText())
+    }
+
     @Test
     fun malformedJsonIsQuarantinedAndReturnsDefault() {
         val destination = File(temporaryFolder.root, "settings.json").apply { writeText("{") }
