@@ -25,6 +25,23 @@ class ToolsWebOcrAssetContractTest {
     }
 
     @Test
+    fun bundledToolPagesDoNotRequestRemoteGoogleFonts() {
+        val root = File("src/main/assets/toolsweb")
+        val pages = listOf(
+            File(root, "index.html"),
+            File(root, "tools/image-tools.html"),
+            File(root, "tools/pdf-tools.html"),
+            File(root, "tools/video-tools.html"),
+        )
+
+        pages.forEach { page ->
+            val html = page.readText()
+            assertFalse(html.contains("fonts.googleapis.com"))
+            assertFalse(html.contains("fonts.gstatic.com"))
+        }
+    }
+
+    @Test
     fun sharedOcrClientRequiresNativeBridgeAndNeverFallsBackToNetwork() {
         val helper = File("src/main/assets/toolsweb/vendor/shin-ocr.js").readText()
 
