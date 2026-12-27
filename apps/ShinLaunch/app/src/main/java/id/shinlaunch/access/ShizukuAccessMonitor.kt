@@ -13,15 +13,8 @@ import rikka.shizuku.Shizuku
  * provide arbitrary shell execution or privileged file/system operations.
  */
 class ShizukuAccessMonitor : AutoCloseable {
-    enum class Status(val label: String) {
-        DISCONNECTED("Server Shizuku/Sui belum terhubung."),
-        SERVER_OUTDATED("Server Shizuku terlalu lama; perbarui server."),
-        PERMISSION_REQUIRED("Server terhubung, tetapi izin ShinOS belum diberikan."),
-        AUTHORIZED("Server terhubung dan izin ShinOS tersedia.")
-    }
-
     data class Snapshot(
-        val status: Status,
+        val status: ShizukuStatus,
         val detail: String = ""
     )
 
@@ -34,16 +27,16 @@ class ShizukuAccessMonitor : AutoCloseable {
     }
     private val binderDeadListener = Shizuku.OnBinderDeadListener {
         mutableState.value = Snapshot(
-            statusFor(binderAlive = false, serverSupported = false, permissionGranted = false),
+            ShinAccessPolicy.statusFor(binderAlive = false, serverSupported = false, permissionGranted = false),
             "Koneksi Shizuku terputus."
         )
     }
     private val permissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
         if (requestCode == PERMISSION_REQUEST_CODE) {
             mutableState.value = if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                Snapshot(Status.AUTHORIZED, "Izin Shizuku diberikan.")
+                Snapshot(ShizukuStatus.AUTHORIZED, "Izin Shizuku diberikan.")
             } else {
-                Snapshot(Status.PERMISSION_REQUIRED, "Permintaan izin ditolak.")
+                Snapshot(ShizukuStatus.PERMISSION_REQUIRED, "Permintaan izin ditolak.")
             }
         }
     }
@@ -91,19 +84,10 @@ class ShizukuAccessMonitor : AutoCloseable {
         val granted = supported && runCatching {
             Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
         }.getOrDefault(false)
-        return Snapshot(statusFor(alive, supported, granted), detail)
+        return Snapshot(ShinAccessPolicy.statusFor(alive, supported, granted), detail)
     }
 
     companion object {
         private const val PERMISSION_REQUEST_CODE = 7314
-
-        /** Pure state mapping, kept visible for unit tests and future access providers. */
-        fun statusFor(binderAlive: Boolean, serverSupported: Boolean, permissionGranted: Boolean): Status =
-            when {
-                !binderAlive -> Status.DISCONNECTED
-                !serverSupported -> Status.SERVER_OUTDATED
-                permissionGranted -> Status.AUTHORIZED
-                else -> Status.PERMISSION_REQUIRED
-            }
     }
 }
