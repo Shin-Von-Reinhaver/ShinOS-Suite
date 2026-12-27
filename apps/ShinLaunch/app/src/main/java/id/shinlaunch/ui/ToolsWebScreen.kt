@@ -165,7 +165,8 @@ fun ToolsWebScreen(onClose: () -> Unit) {
             factory = {
                 WebView(context).apply {
                     webView = this
-                    ToolsWebOcrBridge(ocrToken, this).also { ocrBridge = it }
+                    val nativeOcrBridge = ToolsWebOcrBridge(ocrToken, this)
+                    ocrBridge = nativeOcrBridge
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.databaseEnabled = true
@@ -198,7 +199,7 @@ fun ToolsWebScreen(onClose: () -> Unit) {
                         },
                         "ShinToolsBridge",
                     )
-                    addJavascriptInterface(ocrBridge!!, "ShinOcrBridge")
+                    addJavascriptInterface(nativeOcrBridge, "ShinOcrBridge")
 
                     webViewClient = object : WebViewClientCompat() {
                         override fun shouldInterceptRequest(
