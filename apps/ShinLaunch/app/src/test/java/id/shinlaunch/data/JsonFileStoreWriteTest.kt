@@ -76,6 +76,10 @@ class JsonFileStoreWriteTest {
 
         assertEquals("fallback", runBlocking { store.read() })
         assertFalse(destination.exists())
-        assertTrue(File(temporaryFolder.root, "settings.json.corrupt").isFile)
+        assertTrue(
+            temporaryFolder.root.listFiles().orEmpty().any {
+                it.name.startsWith("settings.json.corrupt.") && it.readText() == "{"
+            },
+        )
     }
 }
