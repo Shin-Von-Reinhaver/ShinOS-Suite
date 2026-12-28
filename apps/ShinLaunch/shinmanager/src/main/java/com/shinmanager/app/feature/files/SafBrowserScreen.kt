@@ -200,16 +200,22 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
     }
 
     Column(modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            IconButton(onClick = {
-                if (path.size > 1) { path.removeAt(path.lastIndex); selected = null; syncActiveTab(); refresh++ }
-            }, enabled = path.size > 1) { Icon(Icons.Default.ArrowBack, contentDescription = "Kembali") }
-            Column(Modifier.weight(1f)) {
-                Text("ShinManager • SAF", style = MaterialTheme.typography.titleLarge)
-                Text(currentUri?.lastPathSegment ?: "Belum ada folder dipilih", style = MaterialTheme.typography.bodySmall, maxLines = 1)
-            }
-            IconButton(onClick = { dialog = "create"; name = "" }, enabled = treeUri != null) {
-                Icon(Icons.Default.CreateNewFolder, contentDescription = "Buat folder")
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(18.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                IconButton(onClick = {
+                    if (path.size > 1) { path.removeAt(path.lastIndex); selected = null; syncActiveTab(); refresh++ }
+                }, enabled = path.size > 1) { Icon(Icons.Default.ArrowBack, contentDescription = "Kembali") }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("ShinManager", style = MaterialTheme.typography.titleMedium)
+                    Text(currentUri?.lastPathSegment ?: "Pilih folder untuk mulai", style = MaterialTheme.typography.bodySmall, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = { dialog = "create"; name = "" }, enabled = treeUri != null) {
+                    Icon(Icons.Default.CreateNewFolder, contentDescription = "Buat folder")
+                }
             }
         }
         if (tabs.isNotEmpty()) {
@@ -244,18 +250,24 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 }, enabled = tabs.size > 1) { Text("Tutup tab") }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { folderPicker.launch(treeUri) }) { Text(if (treeUri == null) "Pilih folder" else "Ganti folder") }
-            TextButton(onClick = {
-                currentUri?.let { folder ->
-                    if (folder !in bookmarkUris) bookmarkUris.add(folder)
-                    preferences.edit().putStringSet("bookmarks", bookmarkUris.map(Uri::toString).toSet()).apply()
-                    message = "Folder ditambahkan ke bookmark."
-                }
-            }, enabled = currentUri != null && currentUri !in bookmarkUris) { Text("Bookmark") }
-            TextButton(onClick = { showBookmarks = true }, enabled = bookmarkUris.isNotEmpty()) { Text("Tersimpan (${bookmarkUris.size})") }
-            TextButton(onClick = { showDualPane = true }) { Text("Dual-pane") }
-            TextButton(onClick = onUseAdvancedManager) { Text("Mode lanjutan") }
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(14.dp)) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(onClick = { folderPicker.launch(treeUri) }) { Text(if (treeUri == null) "Pilih folder" else "Ganti folder") }
+                TextButton(onClick = {
+                    currentUri?.let { folder ->
+                        if (folder !in bookmarkUris) bookmarkUris.add(folder)
+                        preferences.edit().putStringSet("bookmarks", bookmarkUris.map(Uri::toString).toSet()).apply()
+                        message = "Folder ditambahkan ke bookmark."
+                    }
+                }, enabled = currentUri != null && currentUri !in bookmarkUris) { Text("Bookmark") }
+                TextButton(onClick = { showBookmarks = true }, enabled = bookmarkUris.isNotEmpty()) { Text("Tersimpan (${bookmarkUris.size})") }
+                TextButton(onClick = { showDualPane = true }) { Text("Dual-pane") }
+                TextButton(onClick = onUseAdvancedManager) { Text("Mode lanjutan") }
+            }
         }
         if (treeUri != null) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -346,6 +358,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(if (recursiveSearch) "Cari di semua subfolder" else "Cari di folder ini") },
                 singleLine = true,
+                shape = RoundedCornerShape(14.dp),
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = recursiveSearch, onCheckedChange = { recursiveSearch = it })
@@ -365,7 +378,11 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 Text("Tampilkan file tersembunyi")
             }
         }
-        message?.let { Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall) }
+        message?.let {
+            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
+                Text(it, modifier = Modifier.fillMaxWidth().padding(10.dp), color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         when {
             loading || recursiveLoading -> CircularProgressIndicator()
             treeUri == null -> Text("Pilih folder melalui SAF. ShinManager hanya mengakses folder yang kamu izinkan.")
