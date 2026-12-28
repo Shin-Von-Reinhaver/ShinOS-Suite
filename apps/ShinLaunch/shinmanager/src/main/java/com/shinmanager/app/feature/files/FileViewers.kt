@@ -68,6 +68,7 @@ fun ViewerScreen(viewer: ViewerState, vm: FilesViewModel, modifier: Modifier = M
             is ViewerState.Image -> ImageViewerBody(viewer, body)
             is ViewerState.Media -> MediaViewerBody(viewer, body)
             is ViewerState.Database -> DatabaseViewerBody(viewer, vm, body)
+            is ViewerState.Dex -> DexViewerBody(viewer, vm, body)
             is PdfViewer -> PdfViewerBody(viewer, vm, body)
         }
     }
