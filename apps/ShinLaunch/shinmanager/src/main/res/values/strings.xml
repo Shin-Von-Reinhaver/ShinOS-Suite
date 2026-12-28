@@ -462,4 +462,13 @@
     <string name="feature_apk_signing">Offline APK signing</string>
     <string name="action_sign_apk_set">Sign APK set</string>
     <string name="apk_set_sign_done">APK set signed successfully: %1$s (%2$d APKs).</string>
+    <string name="open_dex">Open DEX inspector</string>
+    <string name="dex_view_failed">DEX header is invalid or unreadable.</string>
+    <string name="dex_view_version">DEX format: %1$s</string>
+    <string name="dex_view_counts">Strings %1$d · Types %2$d · Protos %3$d · Fields %4$d · Methods %5$d · Classes %6$d</string>
+    <string name="dex_view_size_checksum">Size %1$d bytes · checksum %2$s</string>
+    <string name="dex_view_search">Search DEX strings</string>
+    <string name="dex_view_strings">Showing %1$d of first %2$d strings</string>
+    <string name="dex_view_read_only">Read-only DEX inspector. Bytecode is not modified.</string>
+    <string name="feature_viewer_dex">DEX header and string pool inspector</string>
 </resources>
