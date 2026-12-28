@@ -124,7 +124,8 @@ class JsonFileStore<T>(
     suspend fun write(value: T) = mutex.withLock {
         val parent = file.absoluteFile.parentFile ?: throw IOException("Direktori penyimpanan tidak valid")
         if (!parent.exists() && !parent.mkdirs()) throw IOException("Tidak dapat membuat direktori penyimpanan")
-        val tmp = File(parent, file.name + ".tmp")
+        val prefix = file.name.take(32).padEnd(3, '_') + "."
+        val tmp = Files.createTempFile(parent.toPath(), prefix, ".tmp").toFile()
         try {
             val bytes = json.encodeToString(serializer, value).toByteArray(Charsets.UTF_8)
             FileOutputStream(tmp).use { output ->
@@ -133,7 +134,7 @@ class JsonFileStore<T>(
             }
             replaceFilePreservingOriginal(tmp, file)
         } finally {
-            // On failure, keep the previous destination and remove only the incomplete temporary file.
+            // Unique same-directory temporary files prevent separate store instances from clobbering each other.
             if (tmp.exists()) tmp.delete()
         }
     }
