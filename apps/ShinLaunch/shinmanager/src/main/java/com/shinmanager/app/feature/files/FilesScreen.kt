@@ -218,6 +218,7 @@ private sealed interface FilesDialog {
     data object ExtractPassword : FilesDialog
     data object CreateEncryptedZip : FilesDialog
     data class HexEdit(val file: File) : FilesDialog
+    data class ApkInfo(val file: File) : FilesDialog
 }
 
 @Composable
@@ -328,6 +329,7 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
     state.rename?.let { BatchRenameDialog(it, vm) }
     state.clone?.let { CloneDialog(it, vm) }
     state.apkEdit?.let { ApkManifestEditDialog(it, vm) }
+    state.apkInfo?.let { ApkInfoDialog(it, vm) }
 
     state.properties?.let { props ->
         PropertiesDialog(props, onCompute = vm::computeChecksums, onDismiss = vm::closeProperties)
@@ -411,6 +413,10 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
                 }
             },
         )
+        is FilesDialog.ApkInfo -> {
+            vm.openApkInfo(d.file)
+            dialog = null
+        }
         is FilesDialog.HexEdit -> AlertDialog(
             onDismissRequest = { dialog = null },
             title = { Text(stringResource(R.string.hex_edit_title)) },
@@ -703,6 +709,7 @@ private fun OpenDialog(
     entry: FileEntry,
     onManifestEdit: () -> Unit,
     onHexEdit: () -> Unit,
+    onApkInfo: () -> Unit,
     onOtherApp: () -> Unit,
     onViewer: (ViewerKind) -> Unit,
     onDismiss: () -> Unit,
@@ -749,6 +756,9 @@ private fun OpenDialog(
                 add(R.string.open_text to { onViewer(ViewerKind.TEXT) })
                 add(R.string.open_hex to { onViewer(ViewerKind.HEX) })
             }
+        }
+        if (entry.extension.equals("apk", ignoreCase = true)) {
+            add(R.string.action_apk_info to onApkInfo)
         }
         add(R.string.edit_hex to onHexEdit)
     }
