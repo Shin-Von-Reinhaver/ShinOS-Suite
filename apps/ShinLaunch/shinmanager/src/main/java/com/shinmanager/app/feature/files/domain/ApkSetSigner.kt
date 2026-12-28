@@ -19,7 +19,9 @@ sealed interface ApkSetSignResult {
     data class Failed(val problem: ApkSetSignProblem, val detail: String? = null) : ApkSetSignResult
 }
 
-/** Re-signs a complete base/split set without changing package metadata or payload entries. */
+/** Re-signs a structurally consistent base/split set without changing package metadata or payload entries.
+ * Feature/config split dependency completeness is not verified by this structural signer.
+ */
 object ApkSetSigner {
     private const val MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 
