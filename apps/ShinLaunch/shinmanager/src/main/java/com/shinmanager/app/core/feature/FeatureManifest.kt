@@ -58,6 +58,7 @@ object FeatureManifest {
         Feature("apps.apk_cloning", R.string.feature_apk_clone, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("apps.apk_editing", R.string.feature_apk_edit, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
         Feature("apps.apk_inspector", R.string.feature_apk_inspector, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
+        Feature("apps.apk_signing", R.string.feature_apk_signing, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
         Feature("history.log", R.string.feature_history, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
         Feature("backup.settings", R.string.feature_backup_settings, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
         Feature("backup.files", R.string.feature_backup_files, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
