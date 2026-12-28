@@ -192,6 +192,23 @@ class ApkClonerTest {
     }
 
     @Test
+    fun cloneUsesUniqueTemporaryFilesAndPreservesPredictableStaleFiles() {
+        val req = request()
+        val staleRepack = File(req.outDir, ".com.klon.shin.apk.repack").apply { writeText("stale repack") }
+        val staleSigned = File(req.outDir, ".com.klon.shin.apk.shinpart").apply { writeText("stale signed") }
+
+        val result = ApkCloner.clone(req, key)
+
+        assertTrue(result is CloneResult.Ok)
+        assertEquals("stale repack", staleRepack.readText())
+        assertEquals("stale signed", staleSigned.readText())
+        assertEquals(
+            setOf(staleRepack.name, staleSigned.name),
+            req.outDir.list()!!.filter { it.startsWith(".") }.toSet(),
+        )
+    }
+
+    @Test
     fun sourceApkIsNotModified() {
         val before = apk.readBytes()
         ApkCloner.clone(request(), key)
