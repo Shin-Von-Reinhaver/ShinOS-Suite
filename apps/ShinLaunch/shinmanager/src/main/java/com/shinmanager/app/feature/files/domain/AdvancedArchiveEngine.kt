@@ -55,7 +55,10 @@ object AdvancedArchiveEngine {
         }
         val state = CreateState(limits, shouldContinue)
         val skip = runCatching { setOf(temporary.canonicalPath, out.canonicalPath) }.getOrNull()
-            ?: return ArchiveReport(0, 0, 0, emptyList(), ArchiveProblem.IO_ERROR)
+            ?: run {
+                temporary.delete()
+                return ArchiveReport(0, 0, 0, emptyList(), ArchiveProblem.IO_ERROR)
+            }
 
         val failure = try {
             when (format) {
