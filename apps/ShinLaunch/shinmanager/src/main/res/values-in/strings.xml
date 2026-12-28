@@ -197,6 +197,9 @@
     <string name="database_view_rows">Tabel %1$s · %2$d baris ditampilkan</string>
     <string name="database_view_row">Baris %1$d</string>
     <string name="database_view_read_only">Penampil database hanya-baca. File sumber tidak diubah.</string>
+    <string name="database_query_hint">SQL hanya-baca (SELECT / WITH / EXPLAIN)</string>
+    <string name="database_query_run">Jalankan query</string>
+    <string name="database_query_warning">Perintah perubahan data diblokir. Hasil dibatasi hingga 100 baris dan 32 kolom.</string>
     <string name="feature_viewer_database">Penampil database SQLite hanya-baca</string>
     <string name="media_play">Putar</string>
     <string name="media_pause">Jeda</string>
