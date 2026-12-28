@@ -158,6 +158,9 @@
     <string name="action_compress">Kompres ke ZIP</string>
     <string name="action_compress_advanced">Kompres format lain</string>
     <string name="archive_format_title">Pilih format arsip</string>
+    <string name="archive_password_title">Kata sandi arsip</string>
+    <string name="archive_password_optional">Kosongkan jika arsip tidak dilindungi kata sandi.</string>
+    <string name="archive_password_hint">Kata sandi</string>
     <string name="archive_format_tar">TAR</string>
     <string name="archive_format_targz">TAR.GZ</string>
     <string name="archive_format_7z">7z</string>
