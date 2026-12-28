@@ -1,8 +1,12 @@
 package com.shinmanager.app.feature.files.domain
 
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
@@ -99,16 +103,38 @@ object TextFiles {
         val bytes = encode(normalized.replace("\n", lineEnding.sequence), encoding)
             ?: return SaveResult.Failed(SaveProblem.UNMAPPABLE)
         val parent = file.parentFile ?: return SaveResult.Failed(SaveProblem.IO_ERROR)
-        val tmp = File(parent, ".${file.name}.shinpart")
+        val tmp = try {
+            Files.createTempFile(
+                parent.toPath(),
+                ".${file.name.take(32)}.",
+                ".shinpart",
+            ).toFile()
+        } catch (e: IOException) {
+            return SaveResult.Failed(SaveProblem.IO_ERROR)
+        }
         try {
-            tmp.writeBytes(bytes)
-            if (!tmp.renameTo(file)) {
-                tmp.delete()
-                return SaveResult.Failed(SaveProblem.IO_ERROR)
+            FileOutputStream(tmp).use { output ->
+                output.write(bytes)
+                output.fd.sync()
+            }
+            try {
+                Files.move(
+                    tmp.toPath(),
+                    file.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(
+                    tmp.toPath(),
+                    file.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
             }
         } catch (e: IOException) {
-            tmp.delete()
             return SaveResult.Failed(SaveProblem.IO_ERROR)
+        } finally {
+            if (tmp.exists()) tmp.delete()
         }
         return SaveResult.Ok(
             TextDocument(normalized, encoding, lineEnding, file.lastModified(), file.length()),
