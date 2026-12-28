@@ -13,6 +13,7 @@ enum class FileKind {
     AUDIO,
     VIDEO,
     DATABASE,
+    DEX,
     OTHER,
     ;
 
@@ -37,6 +38,7 @@ enum class FileKind {
                 in audio -> AUDIO
                 in video -> VIDEO
                 in database -> DATABASE
+                "dex" -> DEX
                 "pdf" -> PDF
                 else -> OTHER
             }
