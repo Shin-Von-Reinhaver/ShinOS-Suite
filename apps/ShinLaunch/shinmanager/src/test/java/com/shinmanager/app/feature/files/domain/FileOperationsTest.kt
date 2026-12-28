@@ -198,6 +198,37 @@ class FileOperationsTest {
     }
 
     @Test
+    fun copyRejectsExcessiveDirectoryDepthAndCleansPartialOutput() {
+        val sourceRoot = tmp.newFolder()
+        val destination = tmp.newFolder()
+        var deepest = File(sourceRoot, "root").also { assertTrue(it.mkdir()) }
+        repeat(129) { index ->
+            deepest = File(deepest, "d$index").also { assertTrue(it.mkdir()) }
+        }
+
+        val report = FileOperations.copy(listOf(File(sourceRoot, "root")), destination, ConflictPolicy.KEEP_BOTH)
+
+        assertEquals(FailureReason.TOO_DEEP, report.failures.single().reason)
+        assertFalse(File(destination, "root").exists())
+        assertTrue(File(sourceRoot, "root").isDirectory)
+    }
+
+    @Test
+    fun deletePreflightsDepthAndLeavesOverLimitTreeUntouched() {
+        val root = tmp.newFolder()
+        var deepest = File(root, "root").also { assertTrue(it.mkdir()) }
+        repeat(129) { index ->
+            deepest = File(deepest, "d$index").also { assertTrue(it.mkdir()) }
+        }
+
+        val report = FileOperations.delete(listOf(File(root, "root")))
+
+        assertEquals(1, report.failed)
+        assertTrue(File(root, "root").isDirectory)
+        assertTrue(deepest.isDirectory)
+    }
+
+    @Test
     fun copyMissingSourceIsReportedNotThrown() {
         val dst = tmp.newFolder()
         val report = FileOperations.copy(listOf(File(dst, "tidak-ada")), dst, ConflictPolicy.SKIP)
