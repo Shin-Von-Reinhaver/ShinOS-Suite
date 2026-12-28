@@ -538,18 +538,30 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
             onDismissRequest = { dialog = null },
             title = { Text(stringResource(R.string.archive_format_title)) },
             text = {
-                Column {
-                    TextButton(onClick = { vm.compressSelectedAdvanced(AdvancedArchiveFormat.TAR); dialog = null }) {
-                        Text(stringResource(R.string.archive_format_tar))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp)) {
+                        TextButton(
+                            onClick = { vm.compressSelectedAdvanced(AdvancedArchiveFormat.TAR); dialog = null },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(stringResource(R.string.archive_format_tar)) }
                     }
-                    TextButton(onClick = { vm.compressSelectedAdvanced(AdvancedArchiveFormat.TAR_GZ); dialog = null }) {
-                        Text(stringResource(R.string.archive_format_targz))
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp)) {
+                        TextButton(
+                            onClick = { vm.compressSelectedAdvanced(AdvancedArchiveFormat.TAR_GZ); dialog = null },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(stringResource(R.string.archive_format_targz)) }
                     }
-                    TextButton(onClick = { vm.compressSelectedAdvanced(AdvancedArchiveFormat.SEVEN_ZIP); dialog = null }) {
-                        Text(stringResource(R.string.archive_format_7z))
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp)) {
+                        TextButton(
+                            onClick = { vm.compressSelectedAdvanced(AdvancedArchiveFormat.SEVEN_ZIP); dialog = null },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(stringResource(R.string.archive_format_7z)) }
                     }
-                    TextButton(onClick = { archivePassword = ""; archivePasswordConfirm = ""; dialog = FilesDialog.CreateEncryptedZip }) {
-                        Text(stringResource(R.string.archive_format_encrypted_zip))
+                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
+                        TextButton(
+                            onClick = { archivePassword = ""; archivePasswordConfirm = ""; dialog = FilesDialog.CreateEncryptedZip },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(stringResource(R.string.archive_format_encrypted_zip), color = MaterialTheme.colorScheme.onSecondaryContainer) }
                     }
                 }
             },
