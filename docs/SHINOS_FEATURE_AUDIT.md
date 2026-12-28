@@ -127,6 +127,8 @@ Status: IN_PROGRESS — source and contract tests have been added to next; tests
 - [2026-12-27] OCR static checks: image/PDF helper wiring, absence of Tesseract/CDN references, no OCR network fallback, local-tool-only token injection, WebView network blocking, and sequential PDF progress all passed. Inline JavaScript syntax parsed successfully (3 image scripts, 8 PDF scripts, and shared helper).
 - NOT RUN: OCR JUnit tests, Gradle build, APK assembly, emulator/device OCR accuracy and offline runtime checks. No GitHub Actions workflow was triggered.
 
+- [2026-12-28] ShinManager source follow-up: stale-result guards added to file-hash, APK metadata, and ToolsController async flows; README and localized UI copy corrected to reflect split APK cloning and no longer imply automated tests have passed. Obsolete split-clone rejection text removed. Runtime/build verification not performed.
+
 ## Active implementation priorities
 
 1. Finish split APK preflight validation: resolve `uses-split`, `configForSplit`, feature/config relationships, version consistency, and ABI/density/language targeting before labeling a set install-ready.
