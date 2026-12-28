@@ -413,7 +413,7 @@ class FilesViewModel @Inject constructor(
     private fun File.isZipLike(): Boolean = extension.lowercase() in ZIP_EXTENSIONS
 
     private fun File.isAdvancedArchive(): Boolean =
-        extension.equals("7z", true) || extension.equals("tar", true) ||
+        extension.equals("7z", true) || extension.equals("rar", true) || extension.equals("tar", true) ||
             name.endsWith(".tar.gz", true) || extension.equals("tgz", true)
 
     private fun File.isExtractableArchive(): Boolean =
