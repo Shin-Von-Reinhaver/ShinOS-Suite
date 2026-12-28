@@ -127,8 +127,8 @@ object ApkSetInspector {
                 ?.let { it.data.toLong() }
             val combinedVersion = when {
                 versionCode == null && versionCodeMajor == null -> null
-                versionCode == null || versionCodeMajor == null -> null
-                else -> (versionCodeMajor shl 32) or (versionCode and 0xffffffffL)
+                versionCode == null -> return ApkSetInspection.Invalid(ApkSetProblem.MALFORMED_MANIFEST, file)
+                else -> ((versionCodeMajor ?: 0L) shl 32) or (versionCode and 0xffffffffL)
             }
 
             val featureAttribute = doc.findAttribute(manifest, "isFeatureSplit")
