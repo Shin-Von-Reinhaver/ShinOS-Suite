@@ -297,6 +297,10 @@
     <string name="msg_clone_set_done">Split APK set created: %1$s (%2$d APK files). Use the set installer to install all files together.</string>
     <string name="msg_clone_failed">Clone failed.</string>
     <string name="action_install">Install</string>
+    <string name="action_install_set">Install APK set</string>
+    <string name="clone_install_success">APK set installed successfully.</string>
+    <string name="clone_install_failed">APK set installation failed: %1$s</string>
+    <string name="clone_install_start_failed">Could not start APK set installation. Check install permission and APK files.</string>
     <string name="clone_split_unsupported">This app is installed as split APKs (App Bundle). Cloning split apps is not supported yet.</string>
     <string name="clone_not_apk">That file is not a readable APK.</string>
     <string name="clone_p_no_manifest">The APK has no manifest.</string>
