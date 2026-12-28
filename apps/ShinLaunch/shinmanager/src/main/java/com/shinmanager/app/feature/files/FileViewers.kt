@@ -139,7 +139,9 @@ private fun TextViewerBody(v: ViewerState.Text, vm: FilesViewModel, modifier: Mo
                 TextProblem.UNREADABLE -> stringResource(R.string.text_problem_unreadable)
                 TextProblem.NOT_FOUND -> stringResource(R.string.text_problem_not_found)
             }
-            Text(text)
+            Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(14.dp)) {
+                Text(text, modifier = Modifier.fillMaxWidth().padding(14.dp), color = MaterialTheme.colorScheme.onErrorContainer)
+            }
             if (v.problem == TextProblem.TOO_LARGE || v.problem == TextProblem.BINARY) {
                 Button(onClick = { vm.openViewer(ViewerKind.HEX, v.file) }) { Text(stringResource(R.string.open_hex)) }
             }
@@ -159,6 +161,7 @@ private fun TextViewerBody(v: ViewerState.Text, vm: FilesViewModel, modifier: Mo
                 onValueChange = vm::onTextChange,
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(8.dp),
                 textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                shape = RoundedCornerShape(14.dp),
             )
         }
     }
@@ -177,24 +180,37 @@ private fun TextViewerBody(v: ViewerState.Text, vm: FilesViewModel, modifier: Mo
 private fun SaveStatus(v: ViewerState.Text, vm: FilesViewModel) {
     val problem = v.saveProblem
     when {
-        problem != null -> Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        problem != null -> Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            color = MaterialTheme.colorScheme.errorContainer,
+            shape = RoundedCornerShape(12.dp),
         ) {
-            Text(stringResource(saveProblemRes(problem)), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-            when (problem) {
-                SaveProblem.CONFLICT ->
-                    TextButton(onClick = { vm.saveText(force = true) }) { Text(stringResource(R.string.save_overwrite)) }
-                SaveProblem.UNMAPPABLE ->
-                    TextButton(onClick = vm::switchTextToUtf8) { Text(stringResource(R.string.save_as_utf8)) }
-                else -> Unit
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(saveProblemRes(problem)), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                when (problem) {
+                    SaveProblem.CONFLICT ->
+                        TextButton(onClick = { vm.saveText(force = true) }) { Text(stringResource(R.string.save_overwrite)) }
+                    SaveProblem.UNMAPPABLE ->
+                        TextButton(onClick = vm::switchTextToUtf8) { Text(stringResource(R.string.save_as_utf8)) }
+                    else -> Unit
+                }
             }
         }
-        v.saved -> Text(
-            stringResource(R.string.text_saved),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
+        v.saved -> Surface(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            shape = RoundedCornerShape(10.dp),
+        ) {
+            Text(
+                stringResource(R.string.text_saved),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
     }
 }
 
@@ -225,7 +241,9 @@ private fun HexViewerBody(v: ViewerState.Hex, vm: FilesViewModel, modifier: Modi
         }
         when {
             v.loading -> Centered(Modifier.fillMaxSize()) { CircularProgressIndicator() }
-            v.failed -> Text(stringResource(R.string.hex_failed), Modifier.padding(16.dp))
+            v.failed -> Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.padding(12.dp)) {
+                Text(stringResource(R.string.hex_failed), Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onErrorContainer)
+            }
             else -> Box(
                 Modifier.fillMaxSize().horizontalScroll(rememberScrollState()).verticalScroll(rememberScrollState()),
             ) {
@@ -366,7 +384,9 @@ private fun PdfViewerBody(v: PdfViewer, vm: FilesViewModel, modifier: Modifier) 
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds(), contentAlignment = Alignment.Center) {
             when {
                 v.loading -> CircularProgressIndicator()
-                v.failed || bitmap == null -> Text(stringResource(R.string.pdf_failed), Modifier.padding(16.dp))
+                v.failed || bitmap == null -> Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(12.dp), modifier = Modifier.padding(16.dp)) {
+                    Text(stringResource(R.string.pdf_failed), Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onErrorContainer)
+                }
                 else -> {
                     var scale by remember(v.page) { mutableFloatStateOf(1f) }
                     var offset by remember(v.page) { mutableStateOf(Offset.Zero) }
