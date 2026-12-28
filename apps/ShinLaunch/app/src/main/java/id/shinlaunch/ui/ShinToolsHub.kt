@@ -109,7 +109,7 @@ private fun PercentTool() {
 
 @Composable
 private fun TextAnalysisTool() {
-    var value by rememberSaveable { mutableStateOf("") }
+    var value by remember { mutableStateOf("") }
     val words = remember(value) { Regex("\\S+").findAll(value).count() }
     val lines = remember(value) { if (value.isEmpty()) 0 else value.count { it == '\n' } + 1 }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -163,9 +163,9 @@ private fun PasswordTool() {
 
 @Composable
 private fun JsonTool() {
-    var source by rememberSaveable { mutableStateOf("") }
-    var formatted by rememberSaveable { mutableStateOf("") }
-    var error by rememberSaveable { mutableStateOf("") }
+    var source by remember { mutableStateOf("") }
+    var formatted by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
     val clipboard = LocalClipboardManager.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("JSON formatter & validator", style = MaterialTheme.typography.titleMedium)
@@ -198,9 +198,9 @@ private fun JsonTool() {
 
 @Composable
 private fun Base64Tool() {
-    var source by rememberSaveable { mutableStateOf("") }
-    var result by rememberSaveable { mutableStateOf("") }
-    var error by rememberSaveable { mutableStateOf("") }
+    var source by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
     val clipboard = LocalClipboardManager.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Encoder & decoder Base64", style = MaterialTheme.typography.titleMedium)
