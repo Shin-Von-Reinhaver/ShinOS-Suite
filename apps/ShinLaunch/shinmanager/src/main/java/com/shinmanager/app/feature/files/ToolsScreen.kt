@@ -591,6 +591,7 @@ private fun AppDetailsDialog(details: AppDetails, vm: FilesViewModel) {
                     TextButton(enabled = !app.isSystem, onClick = { uninstall(context, app.packageName) }) {
                         Text(stringResource(R.string.app_uninstall))
                     }
+                    }
                 }
             }
         },
