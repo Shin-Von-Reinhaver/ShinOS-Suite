@@ -27,7 +27,7 @@ object EncryptedZipEngine {
             password.fill(0.toChar())
             return ArchiveReport(0, 0, 0, emptyList(), ArchiveProblem.IO_ERROR)
         }
-        val preflight = preflight(sources)
+        val preflight = preflight(sources, output)
         if (preflight != null) {
             password.fill(0.toChar())
             return ArchiveReport(0, 0, 0, emptyList(), preflight)
@@ -174,7 +174,17 @@ object EncryptedZipEngine {
         }
     }
 
-    private fun preflight(sources: List<File>): ArchiveProblem? {
+    private fun preflight(sources: List<File>, output: File): ArchiveProblem? {
+        val outputParent = try {
+            output.parentFile?.canonicalFile?.toPath() ?: return ArchiveProblem.IO_ERROR
+        } catch (_: IOException) {
+            return ArchiveProblem.IO_ERROR
+        }
+        val outputPath = try {
+            output.canonicalFile.toPath()
+        } catch (_: IOException) {
+            return ArchiveProblem.IO_ERROR
+        }
         val names = HashSet<String>()
         val rootNames = HashSet<String>()
         var count = 0
@@ -199,6 +209,18 @@ object EncryptedZipEngine {
         }
         for (source in sources) {
             if (!rootNames.add(source.name)) return ArchiveProblem.UNSAFE_PATH
+            if (!Files.isSymbolicLink(source.toPath()) && source.isDirectory) {
+                val sourcePath = try {
+                    source.canonicalFile.toPath()
+                } catch (_: IOException) {
+                    return ArchiveProblem.IO_ERROR
+                }
+                // The temporary archive is created beside the requested output. If that location
+                // is inside a source directory, addFolder would discover the archive being written.
+                if (outputParent.startsWith(sourcePath) || outputPath.startsWith(sourcePath)) {
+                    return ArchiveProblem.UNSAFE_PATH
+                }
+            }
             val problem = visit(source, source.name)
             if (problem != null) return problem
         }
