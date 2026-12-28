@@ -471,4 +471,9 @@
     <string name="dex_view_strings">Showing %1$d of first %2$d strings</string>
     <string name="dex_view_read_only">Read-only DEX inspector. Bytecode is not modified.</string>
     <string name="feature_viewer_dex">DEX header and string pool inspector</string>
+    <string name="action_file_hashes">Calculate checksums</string>
+    <string name="file_hash_title">File checksums</string>
+    <string name="file_hash_failed">Checksums could not be calculated.</string>
+    <string name="file_hash_bytes">Read %1$d bytes</string>
+    <string name="feature_file_hashes">MD5, SHA-1, SHA-256 and SHA-512 checksums</string>
 </resources>
