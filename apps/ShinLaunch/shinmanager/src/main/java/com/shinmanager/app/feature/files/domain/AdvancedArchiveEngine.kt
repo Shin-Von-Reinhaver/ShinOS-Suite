@@ -18,6 +18,7 @@ import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import com.github.junrar.Archive
 import com.github.junrar.ArchiveOptions
+import com.github.junrar.rarfile.rar5.Rar5RedirType
 
 enum class AdvancedArchiveFormat { TAR, TAR_GZ, SEVEN_ZIP }
 
@@ -284,7 +285,8 @@ object AdvancedArchiveEngine {
             while (true) {
                 val entry = rar.nextFileHeader() ?: break
                 // RAR5 redirections include symlinks, junctions and hardlinks; never materialize them.
-                val isLink = entry.redirection != null
+                val redirection = entry.redirection
+                val isLink = redirection?.type != null && redirection.type != Rar5RedirType.NONE
                 val problem = extractEntry(entry.fileName, entry.isDirectory, isLink, state) { output ->
                     rar.getInputStream(entry).use { input -> copyToFile(input, output, state) }
                 }
