@@ -308,6 +308,7 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
             canOpenInTab = canOpenInTab,
             onCompress = vm::compressSelected,
             onAdvancedCompress = { dialog = FilesDialog.CompressFormat },
+            onBackupSelected = vm::backupSelectedFiles,
             onExtract = vm::extractSelected,
             onOpenInTab = vm::openSelectedFolderInNewTab,
             onBatchRename = vm::openBatchRename,
