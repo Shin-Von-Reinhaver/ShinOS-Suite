@@ -116,11 +116,13 @@ object ApkCloner {
         var repacked: File? = null
         var signed: File? = null
         try {
-            repacked = Files.createTempFile(request.outDir.toPath(), ".shinmanager-clone-", ".repack").toFile()
-            signed = Files.createTempFile(request.outDir.toPath(), ".shinmanager-clone-", ".shinpart").toFile()
-            ApkRepack.repack(request.source, doc.toBytes(), repacked)
+            val repackedFile = Files.createTempFile(request.outDir.toPath(), ".shinmanager-clone-", ".repack").toFile()
+            repacked = repackedFile
+            val signedFile = Files.createTempFile(request.outDir.toPath(), ".shinmanager-clone-", ".shinpart").toFile()
+            signed = signedFile
+            ApkRepack.repack(request.source, doc.toBytes(), repackedFile)
             try {
-                ApkSigning.sign(repacked, signed, key)
+                ApkSigning.sign(repackedFile, signedFile, key)
             } catch (e: Exception) {
                 return CloneResult.Failed(CloneProblem.SIGN_FAILED, e.message ?: e.javaClass.simpleName)
             }
@@ -131,7 +133,7 @@ object ApkCloner {
                 val target = FileOperations.uniqueTarget(request.outDir, "${request.newPackage}.apk", false)
                     ?: return CloneResult.Failed(CloneProblem.IO_ERROR)
                 try {
-                    Files.move(signed.toPath(), target.toPath())
+                    Files.move(signedFile.toPath(), target.toPath())
                     return CloneResult.Ok(
                         target,
                         transformed.oldPackage,
