@@ -228,6 +228,9 @@ object FileOperations {
             } catch (_: IOException) {
                 deleteTree(target)
                 return FailureReason.IO_ERROR
+            } catch (_: SecurityException) {
+                deleteTree(target)
+                return FailureReason.IO_ERROR
             }
         }
         return null
@@ -266,6 +269,8 @@ object FileOperations {
             }
         } catch (e: IOException) {
             FailureReason.IO_ERROR
+        } catch (_: SecurityException) {
+            FailureReason.IO_ERROR
         } finally {
             temporary?.delete()
         }
@@ -293,6 +298,8 @@ object FileOperations {
                     }
                 } catch (_: IOException) {
                     return false
+                } catch (_: SecurityException) {
+                    return false
                 }
             }
         }
@@ -309,6 +316,8 @@ object FileOperations {
                     }
                 }
             } catch (_: IOException) {
+                return false
+            } catch (_: SecurityException) {
                 return false
             }
         }
