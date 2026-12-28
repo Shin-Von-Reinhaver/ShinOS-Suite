@@ -16,7 +16,13 @@ class ApkSetInspectorTest {
 
     private val baseManifest = javaClass.getResourceAsStream("/shinmanager-manifest.bin")!!.readBytes()
 
-    private fun manifest(packageName: String = "com.shinmanager.app", splitName: String? = null): ByteArray {
+    private fun manifest(
+        packageName: String = "com.shinmanager.app",
+        splitName: String? = null,
+        versionCode: Int? = null,
+        featureSplit: Boolean = false,
+        configForSplit: String? = null,
+    ): ByteArray {
         val doc = AxmlDocument.parse(baseManifest)
         val root = doc.nodes.filterIsInstance<AxmlNode.Start>()
             .first { doc.elementName(it.element) == "manifest" }.element
@@ -31,6 +37,35 @@ class ApkSetInspectorTest {
                 data = doc.addString(splitName),
             )
         }
+        fun addAndroidString(name: String, value: String) {
+            val index = doc.addString(value)
+            root.attributes += AxmlAttribute(
+                namespace = doc.addString(AxmlDocument.ANDROID_NS),
+                name = doc.addString(name),
+                rawValue = index,
+                dataType = AxmlDocument.TYPE_STRING,
+                data = index,
+            )
+        }
+        if (versionCode != null) {
+            root.attributes += AxmlAttribute(
+                namespace = doc.addString(AxmlDocument.ANDROID_NS),
+                name = doc.addString("versionCode"),
+                rawValue = -1,
+                dataType = 0x10,
+                data = versionCode,
+            )
+        }
+        if (featureSplit) {
+            root.attributes += AxmlAttribute(
+                namespace = doc.addString(AxmlDocument.ANDROID_NS),
+                name = doc.addString("isFeatureSplit"),
+                rawValue = -1,
+                dataType = 0x12,
+                data = -1,
+            )
+        }
+        if (configForSplit != null) addAndroidString("configForSplit", configForSplit)
         return doc.toBytes()
     }
 
@@ -111,6 +146,47 @@ class ApkSetInspectorTest {
             ApkSetProblem.MALFORMED_MANIFEST,
             (ApkSetInspector.inspect(listOf(base, unsafe)) as ApkSetInspection.Invalid).problem,
         )
+    }
+
+
+    @Test
+    fun rejectsVersionCodeMismatchAcrossBaseAndSplits() {
+        val base = apk("base.apk", manifest(versionCode = 10))
+        val split = apk("feature.apk", manifest(splitName = "feature_camera", versionCode = 11, featureSplit = true))
+
+        assertEquals(
+            ApkSetProblem.VERSION_MISMATCH,
+            (ApkSetInspector.inspect(listOf(base, split)) as ApkSetInspection.Invalid).problem,
+        )
+    }
+
+    @Test
+    fun rejectsConfigurationSplitWithMissingFeatureDependency() {
+        val base = apk("base.apk", manifest())
+        val config = apk(
+            "config.apk",
+            manifest(splitName = "config.camera", configForSplit = "feature_camera"),
+        )
+
+        assertEquals(
+            ApkSetProblem.MISSING_SPLIT_DEPENDENCY,
+            (ApkSetInspector.inspect(listOf(base, config)) as ApkSetInspection.Invalid).problem,
+        )
+    }
+
+    @Test
+    fun acceptsConfigurationSplitBoundToPresentFeatureSplit() {
+        val base = apk("base.apk", manifest(versionCode = 7))
+        val feature = apk(
+            "feature.apk",
+            manifest(splitName = "feature_camera", versionCode = 7, featureSplit = true),
+        )
+        val config = apk(
+            "config.apk",
+            manifest(splitName = "config.camera", versionCode = 7, configForSplit = "feature_camera"),
+        )
+
+        assertTrue(ApkSetInspector.inspect(listOf(config, base, feature)) is ApkSetInspection.Valid)
     }
 
     @Test
