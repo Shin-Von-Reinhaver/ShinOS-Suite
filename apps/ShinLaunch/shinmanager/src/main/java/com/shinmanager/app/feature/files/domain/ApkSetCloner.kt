@@ -163,7 +163,7 @@ object ApkSetCloner {
 
     private fun publishDirectory(staging: File, outDir: File, packageName: String): File? {
         repeat(100_000) {
-            val target = FileOperations.uniqueTarget(outDir, "$packageName.apks", true) ?: return null
+            val target = FileOperations.uniqueTarget(outDir, "$packageName.apkset", true) ?: return null
             try {
                 // Same-volume directory rename publishes the complete set without replacing an existing target.
                 return Files.move(staging.toPath(), target.toPath()).toFile()
