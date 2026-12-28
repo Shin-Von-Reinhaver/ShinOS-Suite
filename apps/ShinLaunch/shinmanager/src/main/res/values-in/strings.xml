@@ -475,4 +475,9 @@
     <string name="file_hash_failed">Checksum tidak dapat dihitung.</string>
     <string name="file_hash_bytes">Dibaca %1$d byte</string>
     <string name="feature_file_hashes">Checksum MD5, SHA-1, SHA-256, SHA-512</string>
+    <string name="apk_info_signature">Status tanda tangan</string>
+    <string name="apk_info_signature_valid">Valid</string>
+    <string name="apk_info_signature_invalid">Tidak valid / tidak ditandatangani</string>
+    <string name="apk_info_certificate">SHA-256 sertifikat penanda tangan</string>
+    <string name="apk_info_schemes">Skema tanda tangan</string>
 </resources>
