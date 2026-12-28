@@ -30,7 +30,7 @@
     <string name="feature_offline_flag">Offline Mode setting</string>
 
     <string name="home_title">ShinManager</string>
-    <string name="home_intro">A fully offline file manager with APK tools. Features marked "in progress" pass automated tests but are still being verified on real devices.</string>
+    <string name="home_intro">An offline-first file manager with APK tools. Features marked "in progress" are implemented with known limitations and remain under development.</string>
     <string name="home_coverage">Feature status</string>
     <string name="planned_body">This feature is planned and not available yet. Nothing on this screen works.</string>
 
@@ -341,7 +341,6 @@
     <string name="clone_install_success">APK set installed successfully.</string>
     <string name="clone_install_failed">APK set installation failed: %1$s</string>
     <string name="clone_install_start_failed">Could not start APK set installation. Check install permission and APK files.</string>
-    <string name="clone_split_unsupported">This app is installed as split APKs (App Bundle). Cloning split apps is not supported yet.</string>
     <string name="clone_not_apk">That file is not a readable APK.</string>
     <string name="clone_p_no_manifest">The APK has no manifest.</string>
     <string name="clone_p_malformed">The manifest could not be read.</string>
