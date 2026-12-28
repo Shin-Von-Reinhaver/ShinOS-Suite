@@ -163,32 +163,3 @@ object ManifestCloner {
         return result
     }
 }
-}{applicationId}" in authority -> authority
-                authority == old || authority.startsWith("$old.") -> renamePrefix(authority, old, new)
-                else -> "$new.$authority"
-            }
-        }
-
-    /** Elemen activity/activity-alias yang punya intent-filter dengan kategori LAUNCHER. */
-    private fun launcherComponents(doc: AxmlDocument): Set<AxmlElement> {
-        val result = java.util.Collections.newSetFromMap(IdentityHashMap<AxmlElement, Boolean>())
-        val stack = ArrayList<AxmlElement>()
-        for (node in doc.nodes) {
-            when (node) {
-                is AxmlNode.Start -> {
-                    stack += node.element
-                    if (doc.elementName(node.element) == "category") {
-                        val value = doc.findAttribute(node.element, "name")?.let { doc.stringValue(it) }
-                        if (value == "android.intent.category.LAUNCHER") {
-                            stack.lastOrNull { doc.elementName(it) == "activity" || doc.elementName(it) == "activity-alias" }
-                                ?.let { result += it }
-                        }
-                    }
-                }
-                is AxmlNode.End -> if (stack.isNotEmpty()) stack.removeAt(stack.size - 1)
-                is AxmlNode.Raw -> Unit
-            }
-        }
-        return result
-    }
-}
