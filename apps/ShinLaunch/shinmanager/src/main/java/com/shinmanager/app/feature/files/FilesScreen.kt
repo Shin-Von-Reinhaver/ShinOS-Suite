@@ -318,6 +318,10 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
             onCompress = vm::compressSelected,
             onAdvancedCompress = { dialog = FilesDialog.CompressFormat },
             onBackupSelected = vm::backupSelectedFiles,
+            onSignApkSet = vm::signSelectedApkSet,
+            canSignApkSet = selectedEntries.size > 1 && selectedEntries.all {
+                !it.isDirectory && it.extension.equals("apk", ignoreCase = true)
+            },
             onExtract = { dialog = FilesDialog.ExtractPassword },
             onOpenInTab = vm::openSelectedFolderInNewTab,
             onBatchRename = vm::openBatchRename,
@@ -365,6 +369,28 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
         )
         is FilesDialog.Open -> OpenDialog(
             entry = d.entry,
+            onManifestEdit = {
+                dialog = null
+                vm.openApkManifestEditor(d.entry.file)
+            },
+            onHexEdit = {
+                dialog = null
+                hexOffset = "0"
+                hexBytes = ""
+                dialog = FilesDialog.HexEdit(d.entry.file)
+            },
+            onApkInfo = {
+                dialog = null
+                vm.openApkInfo(d.entry.file)
+            },
+            onSignApk = {
+                dialog = null
+                vm.signApk(d.entry.file)
+            },
+            onFileHashes = {
+                dialog = null
+                vm.openFileHashes(d.entry.file)
+            },
             onOtherApp = {
                 dialog = null
                 if (!openWithOtherApp(context, d.entry.file)) vm.postMessage(UiMessage(R.string.msg_cannot_open))
