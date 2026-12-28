@@ -183,6 +183,12 @@
     <string name="open_with_app">Open with another app</string>
     <string name="open_text">Text viewer / editor</string>
     <string name="open_image">Image viewer</string>
+    <string name="open_audio">Play audio</string>
+    <string name="open_video">Play video</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_loading">Loading media...</string>
+    <string name="media_failed">This media file could not be played.</string>
     <string name="open_hex">Hex viewer</string>
     <string name="text_save">Save</string>
     <string name="text_saved">Saved.</string>
