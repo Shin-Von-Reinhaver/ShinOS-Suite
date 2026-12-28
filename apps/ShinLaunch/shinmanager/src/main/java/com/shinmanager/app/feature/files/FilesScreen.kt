@@ -217,6 +217,7 @@ private sealed interface FilesDialog {
     data object CompressFormat : FilesDialog
     data object ExtractPassword : FilesDialog
     data object CreateEncryptedZip : FilesDialog
+    data class HexEdit(val file: File) : FilesDialog
 }
 
 @Composable
@@ -225,6 +226,8 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
     var dialog by remember { mutableStateOf<FilesDialog?>(null) }
     var archivePassword by remember { mutableStateOf("") }
     var archivePasswordConfirm by remember { mutableStateOf("") }
+    var hexOffset by remember { mutableStateOf("0") }
+    var hexBytes by remember { mutableStateOf("") }
     val active = state.panes.getOrNull(state.activePane)
     val onOpenFile: (FileEntry) -> Unit = { entry -> dialog = FilesDialog.Open(entry) }
     val selectedCount = active?.selection?.size ?: 0
@@ -406,6 +409,39 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
                 TextButton(onClick = { archivePassword = ""; archivePasswordConfirm = ""; dialog = null }) {
                     Text(stringResource(R.string.action_cancel))
                 }
+            },
+        )
+        is FilesDialog.HexEdit -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text(stringResource(R.string.hex_edit_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(d.file.name, style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = hexOffset,
+                        onValueChange = { hexOffset = it },
+                        label = { Text(stringResource(R.string.hex_edit_offset)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = hexBytes,
+                        onValueChange = { hexBytes = it },
+                        label = { Text(stringResource(R.string.hex_edit_bytes)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                    )
+                    Text(stringResource(R.string.hex_edit_warning), style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.patchHex(d.file, hexOffset.toLongOrNull() ?: -1L, hexBytes)
+                    dialog = null
+                }) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
         FilesDialog.ExtractPassword -> AlertDialog(
@@ -666,6 +702,7 @@ private fun PolicyOption(@StringRes label: Int, selected: Boolean, onSelect: () 
 private fun OpenDialog(
     entry: FileEntry,
     onManifestEdit: () -> Unit,
+    onHexEdit: () -> Unit,
     onOtherApp: () -> Unit,
     onViewer: (ViewerKind) -> Unit,
     onDismiss: () -> Unit,
@@ -713,6 +750,7 @@ private fun OpenDialog(
                 add(R.string.open_hex to { onViewer(ViewerKind.HEX) })
             }
         }
+        add(R.string.edit_hex to onHexEdit)
     }
     AlertDialog(
         onDismissRequest = onDismiss,
