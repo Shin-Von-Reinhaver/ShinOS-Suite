@@ -58,7 +58,7 @@ class ApkSetClonerTest {
         assertTrue(result.toString(), result is CloneSetCloneResult.Ok)
         result as CloneSetCloneResult.Ok
         assertEquals(3, result.files.size)
-        assertEquals(setOf("base.apk", "split-config.arm64_v8a.apk", "split-feature_camera.apk"), result.files.map { it.name }.toSet())
+        assertEquals(setOf("base.apk", "split_config.arm64_v8a.apk", "split_feature_camera.apk"), result.files.map { it.name }.toSet())
         val certificates = result.files.map { file ->
             val verified = ApkVerifier.Builder(file).build().verify()
             assertTrue(verified.errors.toString(), verified.isVerified)
