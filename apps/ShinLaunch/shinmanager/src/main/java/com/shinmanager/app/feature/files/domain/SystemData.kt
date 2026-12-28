@@ -19,6 +19,7 @@ enum class ActivityType {
     FILE_BACKUP,
     APK_EXPORT,
     APK_CLONE,
+    APK_SIGN,
     TEXT_SAVE,
 }
 
