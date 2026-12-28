@@ -212,14 +212,23 @@ fun BackupScreen(modifier: Modifier = Modifier, vm: BackupViewModel = hiltViewMo
             onDismissRequest = vm::cancelRestore,
             title = { Text(stringResource(R.string.backup_confirm_title)) },
             text = {
-                Text(
-                    stringResource(
-                        R.string.backup_confirm_body,
-                        snapshot.theme,
-                        stringResource(if (snapshot.offlineMode) R.string.value_yes else R.string.value_no),
-                        snapshot.bookmarks.size,
-                    ),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(14.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Pratinjau pemulihan", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            Text(
+                                stringResource(
+                                    R.string.backup_confirm_body,
+                                    snapshot.theme,
+                                    stringResource(if (snapshot.offlineMode) R.string.value_yes else R.string.value_no),
+                                    snapshot.bookmarks.size,
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                    Text("Pengaturan yang ada akan diganti dengan data dari cadangan setelah kamu mengonfirmasi.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             },
             confirmButton = { TextButton(onClick = vm::confirmRestore) { Text(stringResource(R.string.backup_restore)) } },
             dismissButton = { TextButton(onClick = vm::cancelRestore) { Text(stringResource(R.string.action_cancel)) } },
@@ -239,16 +248,32 @@ fun PrivacyScreen(modifier: Modifier = Modifier, vm: PrivacyViewModel = hiltView
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.privacy_network), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(if (state.hasInternet) R.string.privacy_net_yes else R.string.privacy_net_no))
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(stringResource(R.string.privacy_network), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(if (state.hasInternet) R.string.privacy_net_yes else R.string.privacy_net_no),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
 
         Text(stringResource(R.string.privacy_permissions), style = MaterialTheme.typography.titleMedium)
-        state.permissions.forEach { p ->
-            val label = permissionRes(p.name)?.let { stringResource(it) } ?: p.name.removePrefix("android.permission.")
-            val status = stringResource(if (p.granted) R.string.app_perm_granted else R.string.app_perm_denied)
-            Column {
-                Text(label, style = MaterialTheme.typography.bodyMedium)
-                Text(status, style = MaterialTheme.typography.labelSmall)
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.permissions.forEach { p ->
+                    val label = permissionRes(p.name)?.let { stringResource(it) } ?: p.name.removePrefix("android.permission.")
+                    val granted = p.granted
+                    val status = stringResource(if (granted) R.string.app_perm_granted else R.string.app_perm_denied)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(label, style = MaterialTheme.typography.bodyMedium)
+                            Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(if (granted) "✓" else "—", style = MaterialTheme.typography.titleMedium, color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+                    }
+                }
             }
         }
         TextButton(onClick = {
@@ -262,22 +287,24 @@ fun PrivacyScreen(modifier: Modifier = Modifier, vm: PrivacyViewModel = hiltView
         }) { Text(stringResource(R.string.app_settings)) }
 
         Text(stringResource(R.string.privacy_data), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.privacy_data_settings), style = MaterialTheme.typography.bodySmall)
-        Text(
-            stringResource(R.string.privacy_data_trash, Formatter.formatShortFileSize(context, state.trashBytes)),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Text(
-            stringResource(if (state.cloneKeyExists) R.string.privacy_data_key_yes else R.string.privacy_data_key_no),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Text(stringResource(R.string.privacy_data_history, state.historyCount), style = MaterialTheme.typography.bodySmall)
-
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Switch(checked = state.historyNames, onCheckedChange = vm::setHistoryNames)
-            Text(stringResource(R.string.privacy_history_names), Modifier.weight(1f))
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(stringResource(R.string.privacy_data_settings), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.privacy_data_trash, Formatter.formatShortFileSize(context, state.trashBytes)), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(if (state.cloneKeyExists) R.string.privacy_data_key_yes else R.string.privacy_data_key_no), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.privacy_data_history, state.historyCount), style = MaterialTheme.typography.bodyMedium)
+            }
         }
-        Text(stringResource(R.string.privacy_history_names_note), style = MaterialTheme.typography.bodySmall)
+
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.privacy_history_names), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Switch(checked = state.historyNames, onCheckedChange = vm::setHistoryNames)
+                }
+                Text(stringResource(R.string.privacy_history_names_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         TextButton(enabled = state.historyCount > 0, onClick = vm::clearHistory) {
             Text(stringResource(R.string.history_clear))
         }
