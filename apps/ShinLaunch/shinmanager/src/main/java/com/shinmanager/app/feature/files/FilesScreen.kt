@@ -984,32 +984,38 @@ private fun TrashPanel(trash: TrashUiState, vm: FilesViewModel, modifier: Modifi
 private fun TrashRow(item: TrashItem, onRestore: () -> Unit, onPurge: () -> Unit) {
     val context = LocalContext.current
     val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.deletedAt))
-    ListItem(
-        leadingContent = {
-            Icon(
-                imageVector = if (item.isDirectory) Icons.Filled.Folder else Icons.Filled.InsertDriveFile,
-                contentDescription = null,
-            )
-        },
-        headlineContent = { Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        supportingContent = {
-            Text(
-                "${item.originalPath} · ${Formatter.formatShortFileSize(context, item.sizeBytes)} · $date",
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        trailingContent = {
-            Row {
-                IconButton(onClick = onRestore) {
-                    Icon(Icons.Filled.Restore, contentDescription = stringResource(R.string.trash_restore))
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        ListItem(
+            leadingContent = {
+                Icon(
+                    imageVector = if (item.isDirectory) Icons.Filled.Folder else Icons.Filled.InsertDriveFile,
+                    contentDescription = null,
+                )
+            },
+            headlineContent = { Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            supportingContent = {
+                Text(
+                    "${item.originalPath} · ${Formatter.formatShortFileSize(context, item.sizeBytes)} · $date",
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            trailingContent = {
+                Row {
+                    IconButton(onClick = onRestore) {
+                        Icon(Icons.Filled.Restore, contentDescription = stringResource(R.string.trash_restore))
+                    }
+                    IconButton(onClick = onPurge) {
+                        Icon(Icons.Filled.DeleteForever, contentDescription = stringResource(R.string.trash_purge))
+                    }
                 }
-                IconButton(onClick = onPurge) {
-                    Icon(Icons.Filled.DeleteForever, contentDescription = stringResource(R.string.trash_purge))
-                }
-            }
-        },
-    )
+            },
+        )
+    }
 }
 
 // ---------------------------------------------------------------- buka file, properti
