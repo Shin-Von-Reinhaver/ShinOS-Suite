@@ -65,6 +65,7 @@ Status: `IN_PROGRESS` — source changes are committed to `next`; Gradle/JUnit e
 - Regression tests cover object/array formatting, primitive roots, and trailing content. Tests are authored but NOT RUN.
 - The native password generator now guarantees at least one uppercase letter, lowercase letter, digit, and symbol, then shuffles the result with `SecureRandom`. Its accepted length remains 8–48 characters; generated output is kept out of Compose saved-instance state.
 - Base64 text decoding now rejects invalid alphabet data and malformed UTF-8 rather than silently replacing invalid byte sequences. Whitespace between encoded lines is accepted; processing remains local.
+- Text analysis, JSON, and Base64 editor contents/results now use transient Compose state rather than saved-instance state. This avoids placing potentially sensitive pasted text or decoded output into Android's activity state Bundle; only non-sensitive UI preferences remain saveable.
 - Password generator regression tests were authored but NOT RUN.
 - Base64 UTF-8 round-trip, multiline whitespace, invalid alphabet, and malformed UTF-8 regression tests were authored but NOT RUN.
 
@@ -107,6 +108,7 @@ Status: IN_PROGRESS — source and contract tests have been added to next; tests
 - [2026-12-28] Additional hardening committed to `next`: ShinManager recursive copy rollback and unique no-overwrite temporary files; OSCore JSON writes now use isolated temporary files. Regression tests were authored but NOT RUN. Build, tests, APK assembly, device testing, and GitHub Actions remain unrun.
 - [2026-12-28] ShinTools update committed to `next`: Base64 decoding validates UTF-8 strictly and accepts multiline whitespace; generated passwords are excluded from saved-instance state. Regression tests were authored but NOT RUN. Build, tests, APK assembly, device testing, and GitHub Actions remain unrun.
 - [2026-12-28] ShinManager ZIP operations now use unique same-directory temporary files and no-replace publication for extraction and archive creation. Regression tests cover preservation of stale predictable temp files; tests remain NOT RUN. Build, tests, APK assembly, device testing, and GitHub Actions remain unrun.
+- [2026-12-28] ShinTools text analysis, JSON, and Base64 input/output state no longer uses Compose saved-instance persistence, preventing pasted content and decoded values from entering the activity state Bundle. Build, tests, APK assembly, device testing, and GitHub Actions remain unrun.
 
 - [2026-12-27] Repository/branch audit: only `main` and `next` exist; `next` contains the integration work and `main` remains the stable branch. Commit counts are intentionally omitted because they change with each follow-up commit.
 - [2026-12-27] Source audit: Shizuku-API repository is public and MIT-licensed; Maven Central publishes API/provider 13.1.5.
