@@ -542,16 +542,13 @@ private fun AppDetailsDialog(details: AppDetails, vm: FilesViewModel) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(app.packageName, style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            "${app.versionName ?: "-"} • ${Formatter.formatFileSize(context, app.apkSize)}",
+                            "${app.versionName ?: "-"} (${app.versionCode}) • ${Formatter.formatFileSize(context, app.apkSize)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                DetailRow(R.string.app_package, app.packageName)
-                DetailRow(R.string.app_version, "${app.versionName ?: "-"} (${app.versionCode})")
                 DetailRow(R.string.app_sdk, "${details.minSdk} / ${details.targetSdk}")
-                DetailRow(R.string.app_size, Formatter.formatFileSize(context, app.apkSize))
                 DetailRow(R.string.app_installed, date.format(java.util.Date(app.installTime)))
                 DetailRow(R.string.app_updated, date.format(java.util.Date(app.updateTime)))
                 DetailRow(R.string.app_enabled, stringResource(if (app.enabled) R.string.value_yes else R.string.value_no))
