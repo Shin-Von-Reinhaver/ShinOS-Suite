@@ -535,9 +535,19 @@ private fun AppDetailsDialog(details: AppDetails, vm: FilesViewModel) {
         title = { Text(app.label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(app.packageName, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "${app.versionName ?: "-"} • ${Formatter.formatFileSize(context, app.apkSize)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 DetailRow(R.string.app_package, app.packageName)
                 DetailRow(R.string.app_version, "${app.versionName ?: "-"} (${app.versionCode})")
                 DetailRow(R.string.app_sdk, "${details.minSdk} / ${details.targetSdk}")
@@ -555,12 +565,21 @@ private fun AppDetailsDialog(details: AppDetails, vm: FilesViewModel) {
                 )
                 details.permissions.forEach { p ->
                     val state = stringResource(if (p.granted) R.string.app_perm_granted else R.string.app_perm_denied)
-                    Text("${p.name.removePrefix("android.permission.")}: $state", style = MaterialTheme.typography.bodySmall)
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(9.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(p.name.removePrefix("android.permission."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                            Text(state, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(14.dp)) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                     TextButton(onClick = { launchApp(context, app, vm) }) { Text(stringResource(R.string.app_open)) }
                     TextButton(onClick = { openAppSettings(context, app.packageName) }) { Text(stringResource(R.string.app_settings)) }
                     TextButton(onClick = { vm.exportApk(app.packageName); vm.closeAppDetails() }) {
@@ -581,9 +600,14 @@ private fun AppDetailsDialog(details: AppDetails, vm: FilesViewModel) {
 
 @Composable
 private fun DetailRow(@StringRes label: Int, value: String) {
-    Column {
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
-        Text(value, style = MaterialTheme.typography.bodySmall)
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(10.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 
