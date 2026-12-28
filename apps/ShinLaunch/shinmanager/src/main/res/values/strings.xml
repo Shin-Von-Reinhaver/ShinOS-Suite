@@ -192,6 +192,12 @@
     <string name="open_image">Image viewer</string>
     <string name="open_audio">Play audio</string>
     <string name="open_video">Play video</string>
+    <string name="open_database">Open SQLite database</string>
+    <string name="database_view_failed">The database cannot be read or contains no tables.</string>
+    <string name="database_view_rows">Table %1$s · showing %2$d rows</string>
+    <string name="database_view_row">Row %1$d</string>
+    <string name="database_view_read_only">Read-only database viewer. The source file is not modified.</string>
+    <string name="feature_viewer_database">Read-only SQLite database viewer</string>
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
     <string name="media_loading">Loading media...</string>
