@@ -170,6 +170,32 @@ class ZipEngineTest {
     }
 
     @Test
+    fun extractDoesNotOverwriteAnExistingPredictableTemporaryFile() {
+        val dest = emptyDest()
+        val reserved = File(dest, ".a.txt.shinpart").also { it.writeText("jangan ditimpa") }
+
+        val report = ZipEngine.extract(zipOf("a.txt" to "hasil"), dest)
+
+        assertNull(report.aborted)
+        assertEquals("hasil", File(dest, "a.txt").readText())
+        assertEquals("jangan ditimpa", reserved.readText())
+    }
+
+    @Test
+    fun createDoesNotOverwriteAnExistingPredictableTemporaryFile() {
+        val source = tmp.newFile("sumber.txt").also { it.writeText("isi") }
+        val parent = tmp.newFolder()
+        val reserved = File(parent, ".hasil.zip.shinpart").also { it.writeText("jangan ditimpa") }
+        val output = File(parent, "hasil.zip")
+
+        val report = ZipEngine.create(listOf(source), output)
+
+        assertNull(report.aborted)
+        assertTrue(output.isFile)
+        assertEquals("jangan ditimpa", reserved.readText())
+    }
+
+    @Test
     fun createDoesNotIncludeItselfWhenOutputIsInsideSource() {
         val src = tmp.newFolder()
         File(src, "a.txt").writeText("x")
