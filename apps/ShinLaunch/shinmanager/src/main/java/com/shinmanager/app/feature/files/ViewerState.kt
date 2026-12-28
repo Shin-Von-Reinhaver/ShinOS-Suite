@@ -6,7 +6,7 @@ import com.shinmanager.app.feature.files.domain.TextDocument
 import com.shinmanager.app.feature.files.domain.TextProblem
 import java.io.File
 
-enum class ViewerKind { TEXT, HEX, IMAGE, PDF, AUDIO, VIDEO, DATABASE }
+enum class ViewerKind { TEXT, HEX, IMAGE, PDF, AUDIO, VIDEO, DATABASE, DEX }
 
 /** Status penampil yang sedang terbuka. Disimpan di ViewModel agar selamat dari rotasi layar. */
 sealed interface ViewerState {
@@ -55,6 +55,14 @@ sealed interface ViewerState {
         val selectedTable: String? = null,
         val preview: DatabaseTablePreview? = null,
         val queryText: String = "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name",
+        val loading: Boolean = true,
+        val failed: Boolean = false,
+    ) : ViewerState
+
+    data class Dex(
+        override val file: File,
+        val metadata: DexMetadata? = null,
+        val search: String = "",
         val loading: Boolean = true,
         val failed: Boolean = false,
     ) : ViewerState
