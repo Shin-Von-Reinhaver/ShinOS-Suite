@@ -30,7 +30,7 @@ object FileHashCalculator {
         }
         val originalLength = file.length()
         val originalModified = file.lastModified()
-        val digests = listOf("MD5", "SHA-1", "SHA-256", "SHA-512").associateWith(MessageDigest::getInstance)
+        val digests = listOf("MD5", "SHA-1", "SHA-256", "SHA-512").associateWith { algorithm -> MessageDigest.getInstance(algorithm) }
         var total = 0L
         return try {
             FileInputStream(file).buffered(BUFFER_SIZE).use { input ->
@@ -46,7 +46,7 @@ object FileHashCalculator {
             if (file.length() != originalLength || file.lastModified() != originalModified) {
                 return FileHashResult.Failed(FileHashProblem.FILE_CHANGED)
             }
-            fun digest(name: String) = digests.getValue(name).digest().joinToString("") { "%02x".format(it) }
+            fun digest(name: String) = digests.getValue(name).digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
             FileHashResult.Ok(
                 FileHashes(
                     md5 = digest("MD5"),
