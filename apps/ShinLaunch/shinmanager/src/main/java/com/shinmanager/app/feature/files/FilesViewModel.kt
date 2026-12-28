@@ -648,6 +648,30 @@ class FilesViewModel @Inject constructor(
     fun closeApkManifestEditor() = apkEditor.close()
     fun saveApkManifestEdit() = apkEditor.save()
     fun openApkInfo(file: File) = apkInfoController.open(file)
+    fun signSelectedApkSet() {
+        val sources = selectedFiles().takeIf { files ->
+            files.size > 1 && files.all { it.extension.equals("apk", ignoreCase = true) }
+        } ?: return
+        val outDir = activePane()?.path ?: return
+        runOp {
+            val key = CloneKeyStore(storage.cloneKeyDirectory()).loadOrCreate()
+            when (val result = ApkSetSigner.sign(sources, outDir, key)) {
+                is ApkSetSignResult.Ok -> {
+                    record(ActivityType.APK_SIGN, true, result.files.size, result.packageName)
+                    UiMessage(
+                        R.string.apk_set_sign_done,
+                        listOf(result.directory.name, result.files.size),
+                        installSetDirectory = result.directory.absolutePath,
+                    )
+                }
+                is ApkSetSignResult.Failed -> {
+                    record(ActivityType.APK_SIGN, false, 0, sources.size.toString())
+                    UiMessage(R.string.apk_sign_failed)
+                }
+            }
+        }
+    }
+
     fun signApk(file: File) {
         val outDir = activePane()?.path ?: return
         runOp {
