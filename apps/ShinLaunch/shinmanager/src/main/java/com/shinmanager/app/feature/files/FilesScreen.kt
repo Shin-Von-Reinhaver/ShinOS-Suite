@@ -615,6 +615,14 @@ private fun OpenDialog(
                 add(R.string.open_with_app to onOtherApp)
                 add(R.string.open_hex to { onViewer(ViewerKind.HEX) })
             }
+            FileKind.AUDIO -> {
+                add(R.string.open_audio to { onViewer(ViewerKind.AUDIO) })
+                add(R.string.open_with_app to onOtherApp)
+            }
+            FileKind.VIDEO -> {
+                add(R.string.open_video to { onViewer(ViewerKind.VIDEO) })
+                add(R.string.open_with_app to onOtherApp)
+            }
             FileKind.OTHER -> {
                 add(R.string.open_with_app to onOtherApp)
                 add(R.string.open_text to { onViewer(ViewerKind.TEXT) })
