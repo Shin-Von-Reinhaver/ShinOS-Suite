@@ -461,4 +461,13 @@
     <string name="feature_apk_signing">Penandatangan APK offline</string>
     <string name="action_sign_apk_set">Tanda tangani set APK</string>
     <string name="apk_set_sign_done">Set APK berhasil ditandatangani: %1$s (%2$d APK).</string>
+    <string name="open_dex">Buka inspector DEX</string>
+    <string name="dex_view_failed">Header DEX tidak valid atau tidak dapat dibaca.</string>
+    <string name="dex_view_version">Format DEX: %1$s</string>
+    <string name="dex_view_counts">String %1$d · Type %2$d · Proto %3$d · Field %4$d · Method %5$d · Class %6$d</string>
+    <string name="dex_view_size_checksum">Ukuran %1$d byte · checksum %2$s</string>
+    <string name="dex_view_search">Cari string DEX</string>
+    <string name="dex_view_strings">Menampilkan %1$d dari %2$d string awal</string>
+    <string name="dex_view_read_only">Inspector DEX hanya-baca. Tidak mengubah bytecode.</string>
+    <string name="feature_viewer_dex">Inspector header dan string pool DEX</string>
 </resources>
