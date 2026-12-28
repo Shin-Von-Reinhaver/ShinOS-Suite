@@ -17,6 +17,8 @@ enum class FailureReason {
     IO_ERROR,
     VERIFY_FAILED,
     SYMLINK_UNSUPPORTED,
+    TOO_MANY_ITEMS,
+    TOO_DEEP,
 }
 
 data class OpFailure(val path: String, val reason: FailureReason)
@@ -41,6 +43,8 @@ object FileOperations {
     private const val MAX_NAME_BYTES = 255
     private const val BUFFER_SIZE = 64 * 1024
     private const val MAX_UNIQUE_TRIES = 100_000
+    private const val MAX_TREE_ENTRIES = 100_000
+    private const val MAX_TREE_DEPTH = 128
 
     /** Mengembalikan nama yang sudah di-trim, atau null bila tidak valid. */
     fun validateName(raw: String): String? {
@@ -168,30 +172,64 @@ object FileOperations {
 
     private fun copyTree(src: File, target: File): FailureReason? {
         if (Files.isSymbolicLink(src.toPath())) return FailureReason.SYMLINK_UNSUPPORTED
-        return if (src.isDirectory) copyDirectory(src, target) else copyFile(src, target)
-    }
-
-    private fun copyDirectory(src: File, target: File): FailureReason? {
+        if (!src.isDirectory) return copyFile(src, target)
         if (!target.mkdir()) return FailureReason.IO_ERROR
 
-        val children = src.listFiles()
-        if (children == null) {
-            deleteTree(target)
-            return FailureReason.IO_ERROR
-        }
-
-        for (child in children) {
-            val reason = copyTree(child, File(target, child.name))
-            if (reason != null) {
-                // A directory copy is all-or-nothing: never leave a partial tree that looks complete.
+        // Explicit stack avoids recursive calls on attacker-controlled folder depth.
+        val pending = ArrayDeque<CopyFrame>()
+        pending.addLast(CopyFrame(src, target, 0))
+        var entries = 1
+        while (pending.isNotEmpty()) {
+            val frame = pending.removeLast()
+            if (frame.depth >= MAX_TREE_DEPTH) {
                 deleteTree(target)
-                return reason
+                return FailureReason.TOO_DEEP
             }
+            val children = frame.source.listFiles()
+            if (children == null) {
+                deleteTree(target)
+                return FailureReason.IO_ERROR
+            }
+            for (child in children.sortedByDescending { it.name }) {
+                entries++
+                if (entries > MAX_TREE_ENTRIES) {
+                    deleteTree(target)
+                    return FailureReason.TOO_MANY_ITEMS
+                }
+                if (Files.isSymbolicLink(child.toPath())) {
+                    deleteTree(target)
+                    return FailureReason.SYMLINK_UNSUPPORTED
+                }
+                val childTarget = File(frame.target, child.name)
+                if (child.isDirectory) {
+                    if (frame.depth + 1 >= MAX_TREE_DEPTH) {
+                        deleteTree(target)
+                        return FailureReason.TOO_DEEP
+                    }
+                    if (!childTarget.mkdir()) {
+                        deleteTree(target)
+                        return FailureReason.IO_ERROR
+                    }
+                    childTarget.setLastModified(child.lastModified())
+                    pending.addLast(CopyFrame(child, childTarget, frame.depth + 1))
+                } else {
+                    val reason = copyFile(child, childTarget)
+                    if (reason != null) {
+                        deleteTree(target)
+                        return reason
+                    }
+                }
+            }
+            frame.target.setLastModified(frame.source.lastModified())
         }
-
-        target.setLastModified(src.lastModified())
         return null
     }
+
+    private data class CopyFrame(
+        val source: File,
+        val target: File,
+        val depth: Int,
+    )
 
     private fun copyFile(src: File, target: File): FailureReason? {
         var temporary: File? = null
@@ -225,9 +263,28 @@ object FileOperations {
     }
 
     private fun deleteTree(file: File): Boolean {
+        // Preflight the complete subtree before deleting anything. This avoids partial destructive
+        // operations merely because a tree exceeds our safety budget.
+        val pending = ArrayDeque<Pair<File, Int>>()
+        pending.addLast(file to 0)
+        var entries = 0
+        while (pending.isNotEmpty()) {
+            val (current, depth) = pending.removeLast()
+            entries++
+            if (entries > MAX_TREE_ENTRIES || depth > MAX_TREE_DEPTH) return false
+            if (!Files.isSymbolicLink(current.toPath()) && current.isDirectory) {
+                val children = current.listFiles() ?: return false
+                children.forEach { pending.addLast(it to depth + 1) }
+            }
+        }
+        return deleteTreeBounded(file)
+    }
+
+    private fun deleteTreeBounded(file: File): Boolean {
         val isLink = Files.isSymbolicLink(file.toPath())
         if (!isLink && file.isDirectory) {
-            file.listFiles()?.forEach { child -> if (!deleteTree(child)) return false }
+            val children = file.listFiles() ?: return false
+            for (child in children) if (!deleteTreeBounded(child)) return false
         }
         return file.delete()
     }
