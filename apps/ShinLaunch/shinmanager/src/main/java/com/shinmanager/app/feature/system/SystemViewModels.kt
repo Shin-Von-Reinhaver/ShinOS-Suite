@@ -12,12 +12,12 @@ import com.shinmanager.app.feature.files.StorageAccess
 import com.shinmanager.app.feature.files.domain.ActivityEntry
 import com.shinmanager.app.feature.files.domain.BackupDecode
 import com.shinmanager.app.feature.files.domain.BackupProblem
+import com.shinmanager.app.feature.files.domain.CloneKeyStore
 import com.shinmanager.app.feature.files.domain.FolderStatsCalculator
 import com.shinmanager.app.feature.files.domain.SettingsBackupCodec
 import com.shinmanager.app.feature.files.domain.SettingsSnapshot
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.File
 import java.io.IOException
 import java.io.Reader
 import javax.inject.Inject
@@ -189,7 +189,7 @@ class PrivacyViewModel @Inject constructor(
                     permissions = rows,
                     hasInternet = names.contains("android.permission.INTERNET"),
                     trashBytes = FolderStatsCalculator.compute(storage.trashDirectory())?.totalBytes ?: 0L,
-                    cloneKeyExists = File(storage.cloneKeyDirectory(), "clone-signing.pk8").isFile,
+                    cloneKeyExists = CloneKeyStore(storage.cloneKeyDirectory()).hasStoredKey(),
                     historyCount = log.load().size,
                     historyNames = settings.historyNames.first(),
                     loaded = true,
