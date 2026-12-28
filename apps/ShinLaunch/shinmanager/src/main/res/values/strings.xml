@@ -94,6 +94,8 @@
     <string name="reason_io">A read or write error occurred.</string>
     <string name="reason_verify">The copy did not match the original size and was discarded.</string>
     <string name="reason_symlink">Symbolic links are not supported.</string>
+    <string name="reason_too_many_items">This folder contains more than 100,000 items; the operation was stopped.</string>
+    <string name="reason_too_deep">This folder tree exceeds the 128-level safety limit.</string>
     <string name="feature_files_permission">File access permission flow</string>
     <string name="feature_files_browse">Dual-pane file browser</string>
     <string name="feature_files_operations">File operations (create, rename, copy, move, delete)</string>
