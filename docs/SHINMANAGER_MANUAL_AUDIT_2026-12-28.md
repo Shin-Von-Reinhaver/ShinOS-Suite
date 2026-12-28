@@ -28,6 +28,7 @@ Scope: read-only source inspection on branch `next`. No Gradle build, unit tests
 - SAF repository follow-up: `resolve()` and `findParent()` now use iterative document-tree traversal with a 100,000-entry and 128-level ceiling, avoiding recursive stack growth and unbounded provider walks. Descendant checks fail closed when either bound is reached, preventing a truncated scan from authorizing a potentially recursive copy. Provider latency and runtime behavior remain unverified.
 
 - FileTools follow-up: recursive search/storage/duplicate scans now reject a symlink root, tolerate inaccessible directory listings, and check cancellation at individual-entry boundaries; storage analysis preserves partial accounting when cancelled mid-folder and clamps top-N limits. Added JVM regression cases for cancellation during a large folder and non-directory input. Tests were added but not run.
+- Local file-operation follow-up: directory copies now use an explicit stack and enforce 100,000-entry / 128-level limits; recursive deletion performs a complete bounded preflight before removing anything, so over-limit trees remain untouched. Added JVM regression cases for excessive copy/delete depth. Tests were added but not run.
 
 - Verified clone controller dispatches one-file and multi-file flows to their respective cloners.
 - Verified set clone stages outputs before publishing the complete directory.
