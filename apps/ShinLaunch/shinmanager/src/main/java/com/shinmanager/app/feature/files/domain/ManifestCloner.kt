@@ -134,7 +134,12 @@ object ManifestCloner {
             when {
                 authority.isEmpty() -> authority
                 // Placeholder ini disubstitusi Android dengan applicationId hasil build/install.
-                "${'
+                ('$' + "{applicationId}") in authority -> authority
+                authority == old || authority.startsWith("$old.") -> renamePrefix(authority, old, new)
+                else -> "$new.$authority"
+            }
+        }
+
     /** Elemen activity/activity-alias yang punya intent-filter dengan kategori LAUNCHER. */
     private fun launcherComponents(doc: AxmlDocument): Set<AxmlElement> {
         val result = java.util.Collections.newSetFromMap(IdentityHashMap<AxmlElement, Boolean>())
