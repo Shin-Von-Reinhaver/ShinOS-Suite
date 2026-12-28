@@ -1,5 +1,8 @@
 package com.shinmanager.app.feature.files
 
+import com.shinmanager.app.feature.files.domain.ApkSetInspection
+import com.shinmanager.app.feature.files.domain.ApkSetInspector
+
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -18,6 +21,7 @@ internal object ApkSetInstaller {
             ?.sortedWith(compareBy<File> { it.name != "base.apk" }.thenBy { it.name })
             .orEmpty()
         if (files.isEmpty() || files.first().name != "base.apk" || files.any { it.length() <= 0L }) return false
+        if (ApkSetInspector.inspect(files) !is ApkSetInspection.Valid) return false
 
         val installer = context.packageManager.packageInstaller
         var sessionId = -1
