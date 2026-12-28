@@ -247,6 +247,11 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
                 onInstall = { path ->
                     if (!openWithOtherApp(context, File(path))) vm.postMessage(UiMessage(R.string.msg_cannot_open))
                 },
+                onInstallSet = { path ->
+                    if (!ApkSetInstaller.install(context, File(path))) {
+                        vm.postMessage(UiMessage(R.string.clone_install_start_failed))
+                    }
+                },
             )
         }
 
@@ -447,6 +452,7 @@ private fun MessageBanner(
     onUndo: (List<String>) -> Unit,
     onUndoRename: (List<com.shinmanager.app.feature.files.domain.AppliedRename>) -> Unit,
     onInstall: (String) -> Unit,
+    onInstallSet: (String) -> Unit,
 ) {
     val base = stringResource(message.textRes, *message.args.toTypedArray())
     val detail = message.detail?.let { stringResource(reasonRes(it)) }
@@ -460,6 +466,9 @@ private fun MessageBanner(
             }
             message.installPath?.let { path ->
                 TextButton(onClick = { onInstall(path) }) { Text(stringResource(R.string.action_install)) }
+            }
+            message.installSetDirectory?.let { path ->
+                TextButton(onClick = { onInstallSet(path) }) { Text(stringResource(R.string.action_install_set)) }
             }
             if (message.undoRenames.isNotEmpty()) {
                 TextButton(onClick = { onUndoRename(message.undoRenames) }) { Text(stringResource(R.string.action_undo)) }
