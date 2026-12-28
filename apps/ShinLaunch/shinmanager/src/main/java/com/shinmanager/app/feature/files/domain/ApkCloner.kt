@@ -3,6 +3,8 @@ package com.shinmanager.app.feature.files.domain
 import com.android.apksig.ApkSigner
 import java.io.File
 import java.io.IOException
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Files
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
@@ -111,25 +113,44 @@ object ApkCloner {
             return CloneResult.Failed(CloneProblem.MALFORMED_MANIFEST, e.message)
         }
 
-        val target = FileOperations.uniqueTarget(request.outDir, "${request.newPackage}.apk", false)
-            ?: return CloneResult.Failed(CloneProblem.IO_ERROR)
-        val repacked = File(request.outDir, ".${target.name}.repack")
-        val signed = File(request.outDir, ".${target.name}.shinpart")
+        var repacked: File? = null
+        var signed: File? = null
         try {
+            repacked = Files.createTempFile(request.outDir.toPath(), ".shinmanager-clone-", ".repack").toFile()
+            signed = Files.createTempFile(request.outDir.toPath(), ".shinmanager-clone-", ".shinpart").toFile()
             ApkRepack.repack(request.source, doc.toBytes(), repacked)
             try {
                 ApkSigning.sign(repacked, signed, key)
             } catch (e: Exception) {
                 return CloneResult.Failed(CloneProblem.SIGN_FAILED, e.message ?: e.javaClass.simpleName)
             }
-            if (!signed.renameTo(target)) return CloneResult.Failed(CloneProblem.IO_ERROR)
+
+            // Pick the final name only after signing, then publish without REPLACE_EXISTING.
+            // If another clone wins the same name between selection and publication, choose again.
+            repeat(100_000) {
+                val target = FileOperations.uniqueTarget(request.outDir, "${request.newPackage}.apk", false)
+                    ?: return CloneResult.Failed(CloneProblem.IO_ERROR)
+                try {
+                    Files.move(signed.toPath(), target.toPath())
+                    return CloneResult.Ok(
+                        target,
+                        transformed.oldPackage,
+                        request.newPackage,
+                        transformed.changedAttributes,
+                    )
+                } catch (_: FileAlreadyExistsException) {
+                    // A concurrent clone created this target; retry with the next available name.
+                }
+            }
+            return CloneResult.Failed(CloneProblem.IO_ERROR, "Tidak dapat menentukan nama output yang bebas")
         } catch (e: IOException) {
             return CloneResult.Failed(CloneProblem.IO_ERROR, e.message)
+        } catch (e: SecurityException) {
+            return CloneResult.Failed(CloneProblem.IO_ERROR, e.message)
         } finally {
-            repacked.delete()
-            signed.delete()
+            repacked?.delete()
+            signed?.delete()
         }
-        return CloneResult.Ok(target, transformed.oldPackage, request.newPackage, transformed.changedAttributes)
     }
 
     private fun readManifest(source: File): AxmlDocument? = try {
