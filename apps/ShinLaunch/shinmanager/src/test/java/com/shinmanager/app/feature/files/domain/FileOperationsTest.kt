@@ -98,6 +98,21 @@ class FileOperationsTest {
     }
 
     @Test
+    fun copyDoesNotOverwriteAnExistingTemporaryFile() {
+        val src = tmp.newFolder()
+        val dst = tmp.newFolder()
+        val source = file(src, "a.txt", "new content")
+        val reservedTemp = file(dst, ".a.txt.shinpart", "keep this temporary data")
+
+        val report = FileOperations.copy(listOf(source), dst, ConflictPolicy.KEEP_BOTH)
+
+        assertEquals(1, report.succeeded)
+        assertEquals("new content", File(dst, "a.txt").readText())
+        assertEquals("keep this temporary data", reservedTemp.readText())
+        assertTrue(source.exists())
+    }
+
+    @Test
     fun copyKeepBothNeverOverwrites() {
         val src = tmp.newFolder()
         val dst = tmp.newFolder()
