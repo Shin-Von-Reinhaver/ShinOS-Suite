@@ -216,6 +216,7 @@ private sealed interface FilesDialog {
     data class Open(val entry: FileEntry) : FilesDialog
     data object CompressFormat : FilesDialog
     data object ExtractPassword : FilesDialog
+    data object CreateEncryptedZip : FilesDialog
 }
 
 @Composable
@@ -223,6 +224,7 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
     val context = LocalContext.current
     var dialog by remember { mutableStateOf<FilesDialog?>(null) }
     var archivePassword by remember { mutableStateOf("") }
+    var archivePasswordConfirm by remember { mutableStateOf("") }
     val active = state.panes.getOrNull(state.activePane)
     val onOpenFile: (FileEntry) -> Unit = { entry -> dialog = FilesDialog.Open(entry) }
     val selectedCount = active?.selection?.size ?: 0
@@ -364,6 +366,48 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
             onViewer = { kind -> dialog = null; vm.openViewer(kind, d.entry.file) },
             onDismiss = { dialog = null },
         )
+        FilesDialog.CreateEncryptedZip -> AlertDialog(
+            onDismissRequest = { archivePassword = ""; archivePasswordConfirm = ""; dialog = null },
+            title = { Text(stringResource(R.string.archive_encrypted_zip_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = archivePassword,
+                        onValueChange = { archivePassword = it },
+                        label = { Text(stringResource(R.string.archive_password_hint)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = archivePasswordConfirm,
+                        onValueChange = { archivePasswordConfirm = it },
+                        label = { Text(stringResource(R.string.archive_password_confirm)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(stringResource(R.string.archive_encrypted_zip_note), style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = archivePassword.length >= 8 && archivePassword == archivePasswordConfirm,
+                    onClick = {
+                        val password = archivePassword.toCharArray()
+                        archivePassword = ""
+                        archivePasswordConfirm = ""
+                        dialog = null
+                        vm.compressSelectedEncryptedZip(password)
+                    },
+                ) { Text(stringResource(R.string.action_compress)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { archivePassword = ""; archivePasswordConfirm = ""; dialog = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
         FilesDialog.ExtractPassword -> AlertDialog(
             onDismissRequest = { archivePassword = ""; dialog = null },
             title = { Text(stringResource(R.string.archive_password_title)) },
@@ -407,6 +451,9 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
                     }
                     TextButton(onClick = { vm.compressSelectedAdvanced(AdvancedArchiveFormat.SEVEN_ZIP); dialog = null }) {
                         Text(stringResource(R.string.archive_format_7z))
+                    }
+                    TextButton(onClick = { archivePassword = ""; archivePasswordConfirm = ""; dialog = FilesDialog.CreateEncryptedZip }) {
+                        Text(stringResource(R.string.archive_format_encrypted_zip))
                     }
                 }
             },
