@@ -453,4 +453,5 @@
     <string name="apk_info_resources">Ukuran resources.arsc</string>
     <string name="apk_info_permissions">Izin</string>
     <string name="apk_info_components">Komponen</string>
+    <string name="feature_apk_inspector">Inspeksi metadata APK offline</string>
 </resources>
