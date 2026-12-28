@@ -42,6 +42,9 @@ internal fun ApkInfoDialog(state: ApkInfoUiState, vm: FilesViewModel) {
                         InfoLine(stringResource(R.string.apk_info_dex), info.dexFiles.joinToString().ifBlank { "—" })
                         InfoLine(stringResource(R.string.apk_info_entries), info.zipEntryCount.toString())
                         InfoLine(stringResource(R.string.apk_info_resources), "${info.resourceTableBytes} bytes")
+                        InfoLine(stringResource(R.string.apk_info_signature), stringResource(if (info.signatureVerified) R.string.apk_info_signature_valid else R.string.apk_info_signature_invalid))
+                        InfoLine(stringResource(R.string.apk_info_certificate), info.signerCertificateSha256 ?: "—")
+                        InfoLine(stringResource(R.string.apk_info_schemes), listOfNotNull(if (info.v1Signature) "V1" else null, if (info.v2Signature) "V2" else null, if (info.v3Signature) "V3" else null).joinToString().ifBlank { "—" })
                         Text(stringResource(R.string.apk_info_permissions), style = MaterialTheme.typography.titleSmall)
                         info.permissions.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
                         Text(stringResource(R.string.apk_info_components), style = MaterialTheme.typography.titleSmall)
