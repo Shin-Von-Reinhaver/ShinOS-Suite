@@ -181,10 +181,16 @@ object FileOperations {
         var entries = 1
         while (pending.isNotEmpty()) {
             val frame = pending.removeLast()
+            if (frame.restoreTimestamp) {
+                frame.target.setLastModified(frame.source.lastModified())
+                continue
+            }
             if (frame.depth > MAX_TREE_DEPTH) {
                 deleteTree(target)
                 return FailureReason.TOO_DEEP
             }
+            // Restore directory timestamps after all descendants have been created.
+            pending.addLast(frame.copy(restoreTimestamp = true))
             try {
                 Files.newDirectoryStream(frame.source.toPath()).use { children ->
                     for (childPath in children) {
@@ -223,7 +229,6 @@ object FileOperations {
                 deleteTree(target)
                 return FailureReason.IO_ERROR
             }
-            frame.target.setLastModified(frame.source.lastModified())
         }
         return null
     }
@@ -232,6 +237,7 @@ object FileOperations {
         val source: File,
         val target: File,
         val depth: Int,
+        val restoreTimestamp: Boolean = false,
     )
 
     private fun copyFile(src: File, target: File): FailureReason? {
