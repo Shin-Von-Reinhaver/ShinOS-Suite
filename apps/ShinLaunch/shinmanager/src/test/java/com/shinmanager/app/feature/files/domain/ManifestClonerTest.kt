@@ -98,6 +98,30 @@ class ManifestClonerTest {
         assertEquals("android.permission.CAMERA", ManifestCloner.renamePrefix("android.permission.CAMERA", "old", "new"))
         assertEquals("new:remote", ManifestCloner.renamePrefix("old:remote", "old", "new"))
         assertEquals("new.a;new.b.c", ManifestCloner.rewriteAuthorities("old.a;b.c", "old", "new"))
+        assertEquals(
+            "new.vendor.com.shinmanager.app.provider",
+            ManifestCloner.rewriteAuthorities("vendor.com.shinmanager.app.provider", "com.shinmanager.app", "com.klon.shin"),
+        )
+        assertEquals(
+            "com.klon.shin.provider",
+            ManifestCloner.rewriteAuthorities("com.shinmanager.app.provider", "com.shinmanager.app", "com.klon.shin"),
+        )
+        assertEquals(
+            "${'        assertTrue(PackageNames.isValid("com.contoh.app_1"))
+        assertFalse(PackageNames.isValid("com"))
+        assertFalse(PackageNames.isValid("com.1abc"))
+        assertFalse(PackageNames.isValid("com..x"))
+    }
+}
+}{applicationId}.provider",
+            ManifestCloner.rewriteAuthorities("${'        assertTrue(PackageNames.isValid("com.contoh.app_1"))
+        assertFalse(PackageNames.isValid("com"))
+        assertFalse(PackageNames.isValid("com.1abc"))
+        assertFalse(PackageNames.isValid("com..x"))
+    }
+}
+}{applicationId}.provider", "com.shinmanager.app", "com.klon.shin"),
+        )
         assertTrue(PackageNames.isValid("com.contoh.app_1"))
         assertFalse(PackageNames.isValid("com"))
         assertFalse(PackageNames.isValid("com.1abc"))
