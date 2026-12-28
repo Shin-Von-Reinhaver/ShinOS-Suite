@@ -270,7 +270,11 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             }
         }
         if (treeUri != null) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(14.dp)) {
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                 IconButton(onClick = { clipboard = selected; clipboardUris = if (multiSelected.isNotEmpty()) multiSelected.toList() else listOfNotNull(selected); cutClipboard = false; message = "Disalin ${clipboardUris.size} item. Buka folder tujuan lalu tekan Tempel." }, enabled = selected != null || multiSelected.isNotEmpty()) {
                     Icon(Icons.Default.ContentCopy, contentDescription = "Salin")
                 }
@@ -349,6 +353,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 IconButton(onClick = { dialog = if (multiSelected.isNotEmpty()) "batchDelete" else "delete" }, enabled = selected != null || multiSelected.isNotEmpty()) {
                     Icon(Icons.Default.Delete, contentDescription = "Hapus")
                 }
+                }
             }
         }
         if (treeUri != null) {
@@ -360,22 +365,26 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = recursiveSearch, onCheckedChange = { recursiveSearch = it })
-                Text("Termasuk subfolder")
-                if (recursiveSearch && searchQuery.trim().length < 2) {
-                    Text(" • minimal 2 karakter", style = MaterialTheme.typography.bodySmall)
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = recursiveSearch, onCheckedChange = { recursiveSearch = it })
+                        Text("Termasuk subfolder", style = MaterialTheme.typography.bodySmall)
+                        if (recursiveSearch && searchQuery.trim().length < 2) {
+                            Text(" • minimal 2 karakter", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = showHidden,
+                            onCheckedChange = {
+                                showHidden = it
+                                preferences.edit().putBoolean("show_hidden", it).apply()
+                            },
+                        )
+                        Text("Tampilkan file tersembunyi", style = MaterialTheme.typography.bodySmall)
+                    }
                 }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = showHidden,
-                    onCheckedChange = {
-                        showHidden = it
-                        preferences.edit().putBoolean("show_hidden", it).apply()
-                    },
-                )
-                Text("Tampilkan file tersembunyi")
             }
         }
         message?.let {
