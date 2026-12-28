@@ -103,7 +103,7 @@ object AdvancedArchiveEngine {
         val state = ExtractState(root, limits, shouldContinue)
         val failure = try {
             when {
-                archive.name.endsWith(".7z", ignoreCase = true) -> extractSevenZip(archive, state)
+                archive.name.endsWith(".7z", ignoreCase = true) -> extractSevenZip(archive, state, password)
                 archive.name.endsWith(".tar.gz", ignoreCase = true) ||
                     archive.name.endsWith(".tgz", ignoreCase = true) -> extractTar(archive, state, gzip = true)
                 archive.name.endsWith(".tar", ignoreCase = true) -> extractTar(archive, state, gzip = false)
@@ -248,8 +248,10 @@ object AdvancedArchiveEngine {
         }
     }
 
-    private fun extractSevenZip(archive: File, state: ExtractState): ArchiveProblem? {
-        SevenZFile(archive).use { seven ->
+    private fun extractSevenZip(archive: File, state: ExtractState, password: CharArray?): ArchiveProblem? {
+        val builder = SevenZFile.builder().setFile(archive).setMaxMemoryLimitKb(256 * 1024)
+        if (password != null) builder.setPassword(password)
+        builder.get().use { seven ->
             while (true) {
                 val entry = seven.nextEntry ?: break
                 val problem = extractEntry(entry.name, entry.isDirectory, false, state) { output ->
