@@ -82,6 +82,14 @@ data class CloneUiState(
     val running: Boolean = false,
 )
 
+data class FileHashUiState(
+    val source: File,
+    val hashes: com.shinmanager.app.feature.files.domain.FileHashes? = null,
+    val bytesRead: Long = 0,
+    val loading: Boolean = true,
+    val failed: Boolean = false,
+)
+
 data class ApkInfoUiState(
     val source: File,
     val metadata: com.shinmanager.app.feature.files.domain.ApkMetadata? = null,
@@ -140,6 +148,7 @@ data class FilesUiState(
     val clone: CloneUiState? = null,
     val apkEdit: ApkManifestEditUiState? = null,
     val apkInfo: ApkInfoUiState? = null,
+    val fileHashes: FileHashUiState? = null,
 )
 
 @HiltViewModel
@@ -606,6 +615,7 @@ class FilesViewModel @Inject constructor(
     private val cloner = CloneController(viewModelScope, _state, storage, ::selectedFiles, ::activePane, ::record, ::reloadAll)
     private val apkEditor = ApkEditorController(viewModelScope, _state, storage, ::reloadAll)
     private val apkInfoController = ApkInfoController(viewModelScope, _state)
+    private val fileHashController = FileHashController(viewModelScope, _state)
 
     fun openViewer(kind: ViewerKind, file: File) = viewers.openViewer(kind, file)
     fun patchHex(file: File, offset: Long, hex: String) {
@@ -690,6 +700,8 @@ class FilesViewModel @Inject constructor(
         }
     }
     fun closeApkInfo() = apkInfoController.close()
+    fun openFileHashes(file: File) = fileHashController.open(file)
+    fun closeFileHashes() = fileHashController.close()
 
     // ---- internal ----
 
