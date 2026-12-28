@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -146,7 +147,11 @@ internal fun LocationBar(
     val scroll = rememberScrollState()
     // Segmen terdalam harus selalu terlihat.
     LaunchedEffect(path, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
         Row(Modifier.clickable(onClick = onActivate), verticalAlignment = Alignment.CenterVertically) {
             IconButton(enabled = path != rootPath, onClick = onUp) {
                 Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.files_up))
@@ -223,7 +228,11 @@ internal fun ActionBar(
     onCloneApk: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Column {
             if (selectedCount > 0) {
                 Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
