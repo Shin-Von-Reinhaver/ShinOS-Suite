@@ -7,6 +7,12 @@ import com.shinmanager.app.R
 import com.shinmanager.app.feature.files.domain.AdvancedArchiveEngine
 import com.shinmanager.app.feature.files.domain.AdvancedArchiveFormat
 import com.shinmanager.app.feature.files.domain.AppliedRename
+import com.shinmanager.app.feature.files.domain.ApkSignRequest
+import com.shinmanager.app.feature.files.domain.ApkSigner
+import com.shinmanager.app.feature.files.domain.ApkSignResult
+import com.shinmanager.app.feature.files.domain.ApkSetSigner
+import com.shinmanager.app.feature.files.domain.ApkSetSignResult
+import com.shinmanager.app.feature.files.domain.CloneKeyStore
 import com.shinmanager.app.core.datastore.SettingsRepository
 import com.shinmanager.app.feature.files.domain.ActivityEntry
 import com.shinmanager.app.feature.files.domain.ActivityType
