@@ -282,7 +282,7 @@ object FileOperations {
                             val childDepth = depth + 1
                             if (childDepth > MAX_TREE_DEPTH) return false
                             entries++
-                            if (entries + pending.size > MAX_TREE_ENTRIES) return false
+                            if (entries + pending.size >= MAX_TREE_ENTRIES) return false
                             pending.addLast(childPath.toFile() to childDepth)
                         }
                     }
