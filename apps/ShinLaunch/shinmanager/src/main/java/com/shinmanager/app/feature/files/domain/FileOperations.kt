@@ -181,7 +181,7 @@ object FileOperations {
         var entries = 1
         while (pending.isNotEmpty()) {
             val frame = pending.removeLast()
-            if (frame.depth >= MAX_TREE_DEPTH) {
+            if (frame.depth > MAX_TREE_DEPTH) {
                 deleteTree(target)
                 return FailureReason.TOO_DEEP
             }
@@ -202,7 +202,7 @@ object FileOperations {
                 }
                 val childTarget = File(frame.target, child.name)
                 if (child.isDirectory) {
-                    if (frame.depth + 1 >= MAX_TREE_DEPTH) {
+                    if (frame.depth + 1 > MAX_TREE_DEPTH) {
                         deleteTree(target)
                         return FailureReason.TOO_DEEP
                     }
