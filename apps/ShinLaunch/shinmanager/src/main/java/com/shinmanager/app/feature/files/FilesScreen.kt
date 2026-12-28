@@ -226,7 +226,7 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
     val selectedEntries = active?.entries?.filter { it.path in active.selection }.orEmpty()
     val canExtract = selectedEntries.singleOrNull()?.let { entry ->
         !entry.isDirectory && (
-            entry.extension.lowercase() in setOf("zip", "jar", "apk", "7z", "tar", "tgz") ||
+            entry.extension.lowercase() in setOf("zip", "jar", "apk", "7z", "rar", "tar", "tgz") ||
                 entry.name.endsWith(".tar.gz", ignoreCase = true)
             )
     } == true
