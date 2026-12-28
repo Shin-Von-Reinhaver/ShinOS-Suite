@@ -192,6 +192,12 @@
     <string name="open_image">Penampil gambar</string>
     <string name="open_audio">Putar audio</string>
     <string name="open_video">Putar video</string>
+    <string name="open_database">Buka database SQLite</string>
+    <string name="database_view_failed">Database tidak dapat dibaca atau tidak memiliki tabel.</string>
+    <string name="database_view_rows">Tabel %1$s · %2$d baris ditampilkan</string>
+    <string name="database_view_row">Baris %1$d</string>
+    <string name="database_view_read_only">Penampil database hanya-baca. File sumber tidak diubah.</string>
+    <string name="feature_viewer_database">Penampil database SQLite hanya-baca</string>
     <string name="media_play">Putar</string>
     <string name="media_pause">Jeda</string>
     <string name="media_loading">Memuat media...</string>
