@@ -25,6 +25,7 @@ Scope: read-only source inspection on branch `next`. No Gradle build, unit tests
 ## Static source checks performed
 
 - SAF follow-up: recursive document-tree search now calls coroutine cancellation checks for every returned document, including flat directories with no subfolders. This closes the same delayed-cancellation class on the SAF backend; runtime provider behavior remains unverified.
+- SAF repository follow-up: `resolve()` and `findParent()` now use iterative document-tree traversal with a 100,000-entry and 128-level ceiling, avoiding recursive stack growth and unbounded provider walks. Descendant checks fail closed when either bound is reached, preventing a truncated scan from authorizing a potentially recursive copy. Provider latency and runtime behavior remain unverified.
 
 - FileTools follow-up: recursive search/storage/duplicate scans now reject a symlink root, tolerate inaccessible directory listings, and check cancellation at individual-entry boundaries; storage analysis preserves partial accounting when cancelled mid-folder and clamps top-N limits. Added JVM regression cases for cancellation during a large folder and non-directory input. Tests were added but not run.
 
