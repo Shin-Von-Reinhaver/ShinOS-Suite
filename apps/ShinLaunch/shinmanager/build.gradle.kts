@@ -29,6 +29,8 @@ dependencies {
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.exifinterface)
     implementation(libs.apksig)
+    implementation(libs.commons.compress)
+    implementation(libs.xz)
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
