@@ -1,9 +1,19 @@
 package com.shinmanager.app.feature.files.domain
 
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
+import java.security.GeneralSecurityException
 import java.security.KeyFactory
 import java.security.KeyPair
 import java.security.KeyPairGenerator
@@ -76,34 +86,145 @@ object SelfSignedCertificate {
 }
 
 /**
- * Kunci penanda tangan klon: dibuat sekali lalu dipakai ulang (jadi klon bisa diperbarui). Disimpan di folder
- * privat aplikasi; tidak pernah keluar dari perangkat. Kunci ini TIDAK sama dengan kunci rilis ShinManager.
+ * Identitas signing klon disimpan sebagai satu bundle privat. Publikasi memakai file sementara pada direktori
+ * yang sama dan atomic move; lock JVM + file lock mencegah dua proses membuat identitas berbeda.
+ *
+ * Format lama dua file dimigrasikan hanya setelah pasangan kunci diverifikasi. Data rusak selalu gagal tertutup:
+ * identitas signing tidak pernah dibuat ulang diam-diam karena itu akan memutus kemampuan update APK klon lama.
  */
 class CloneKeyStore(private val dir: File) {
-    private val keyFile get() = File(dir, "clone-signing.pk8")
-    private val certFile get() = File(dir, "clone-signing.crt")
+    private val bundleFile get() = File(dir, BUNDLE_NAME)
+    private val legacyKeyFile get() = File(dir, LEGACY_KEY_NAME)
+    private val legacyCertFile get() = File(dir, LEGACY_CERT_NAME)
+    private val lockFile get() = File(dir, LOCK_NAME)
 
-    fun loadOrCreate(): SigningKey {
-        load()?.let { return it }
-        val created = SelfSignedCertificate.generate("ShinManager Clone")
-        dir.mkdirs()
-        // Tulis sertifikat dulu, kunci terakhir: pasangan hanya dianggap ada bila keduanya lengkap.
-        certFile.writeBytes(created.certificate.encoded)
-        keyFile.writeBytes(created.privateKey.encoded)
-        return created
+    fun hasStoredKey(): Boolean =
+        bundleFile.isFile || (legacyKeyFile.isFile && legacyCertFile.isFile)
+
+    @Throws(IOException::class)
+    fun loadOrCreate(): SigningKey = synchronized(processLock) {
+        if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) {
+            throw IOException("Tidak dapat membuat direktori kunci klon")
+        }
+        java.nio.channels.FileChannel.open(
+            lockFile.toPath(),
+            StandardOpenOption.CREATE,
+            StandardOpenOption.WRITE,
+        ).use { channel ->
+            channel.lock().use {
+                when {
+                    bundleFile.exists() -> readBundle()
+                    legacyKeyFile.exists() || legacyCertFile.exists() -> migrateLegacy()
+                    else -> SelfSignedCertificate.generate("ShinManager Clone").also(::writeBundle)
+                }
+            }
+        }
     }
 
-    private fun load(): SigningKey? {
-        if (!keyFile.isFile || !certFile.isFile) return null
-        return try {
-            val key = KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(keyFile.readBytes()))
-            val cert = CertificateFactory.getInstance("X.509")
-                .generateCertificate(ByteArrayInputStream(certFile.readBytes())) as X509Certificate
-            SigningKey(key, cert)
-        } catch (e: java.security.GeneralSecurityException) {
-            null
-        } catch (e: IOException) {
-            null
+    private fun migrateLegacy(): SigningKey {
+        if (!legacyKeyFile.isFile || !legacyCertFile.isFile) {
+            throw IOException("Pasangan kunci signing lama tidak lengkap; data dipertahankan")
         }
+        val key = decodeKey(legacyKeyFile.readBytes())
+        val cert = decodeCertificate(legacyCertFile.readBytes())
+        val signingKey = SigningKey(key, cert)
+        validate(signingKey)
+        writeBundle(signingKey)
+        // Bundle telah dipublikasikan. Penghapusan legacy hanya pembersihan; kegagalan tidak membatalkan migrasi.
+        legacyKeyFile.delete()
+        legacyCertFile.delete()
+        return signingKey
+    }
+
+    private fun readBundle(): SigningKey {
+        try {
+            DataInputStream(BufferedInputStream(bundleFile.inputStream())).use { input ->
+                if (input.readInt() != MAGIC || input.readInt() != VERSION) {
+                    throw IOException("Format bundle kunci signing tidak dikenal")
+                }
+                val keyLength = input.readInt()
+                if (keyLength !in 1..MAX_COMPONENT_BYTES) throw IOException("Ukuran private key tidak valid")
+                val keyBytes = ByteArray(keyLength)
+                input.readFully(keyBytes)
+                val certLength = input.readInt()
+                if (certLength !in 1..MAX_COMPONENT_BYTES) throw IOException("Ukuran sertifikat tidak valid")
+                val certBytes = ByteArray(certLength)
+                input.readFully(certBytes)
+                if (input.read() != -1) throw IOException("Data tambahan pada bundle kunci signing")
+                return SigningKey(decodeKey(keyBytes), decodeCertificate(certBytes)).also(::validate)
+            }
+        } catch (error: GeneralSecurityException) {
+            throw IOException("Bundle kunci signing rusak atau tidak valid", error)
+        } catch (error: IllegalArgumentException) {
+            throw IOException("Bundle kunci signing rusak atau tidak valid", error)
+        }
+    }
+
+    private fun writeBundle(key: SigningKey) {
+        validate(key)
+        val temp = Files.createTempFile(dir.toPath(), ".clone-signing-", ".tmp").toFile()
+        try {
+            FileOutputStream(temp).use { file ->
+                DataOutputStream(BufferedOutputStream(file)).use { output ->
+                    output.writeInt(MAGIC)
+                    output.writeInt(VERSION)
+                    val privateBytes = key.privateKey.encoded
+                    val certBytes = key.certificate.encoded
+                    output.writeInt(privateBytes.size)
+                    output.write(privateBytes)
+                    output.writeInt(certBytes.size)
+                    output.write(certBytes)
+                    output.flush()
+                    file.fd.sync()
+                }
+            }
+            try {
+                Files.move(temp.toPath(), bundleFile.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            } catch (unsupported: AtomicMoveNotSupportedException) {
+                Files.move(temp.toPath(), bundleFile.toPath())
+            }
+        } finally {
+            Files.deleteIfExists(temp.toPath())
+        }
+    }
+
+    private fun decodeKey(bytes: ByteArray): PrivateKey =
+        KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(bytes))
+
+    private fun decodeCertificate(bytes: ByteArray): X509Certificate =
+        CertificateFactory.getInstance("X.509")
+            .generateCertificate(ByteArrayInputStream(bytes)) as X509Certificate
+
+    private fun validate(key: SigningKey) {
+        try {
+            if (!key.privateKey.algorithm.equals("RSA", ignoreCase = true) ||
+                !key.certificate.publicKey.algorithm.equals("RSA", ignoreCase = true)
+            ) {
+                throw IOException("Algoritma kunci signing bukan RSA")
+            }
+            key.certificate.verify(key.certificate.publicKey)
+            val challenge = "ShinManager clone signing key validation".toByteArray(Charsets.UTF_8)
+            val signer = Signature.getInstance("SHA256withRSA")
+            signer.initSign(key.privateKey)
+            signer.update(challenge)
+            val signature = signer.sign()
+            val verifier = Signature.getInstance("SHA256withRSA")
+            verifier.initVerify(key.certificate.publicKey)
+            verifier.update(challenge)
+            if (!verifier.verify(signature)) throw IOException("Private key tidak cocok dengan sertifikat")
+        } catch (error: GeneralSecurityException) {
+            throw IOException("Pasangan kunci signing tidak valid", error)
+        }
+    }
+
+    private companion object {
+        const val BUNDLE_NAME = "clone-signing.bundle"
+        const val LEGACY_KEY_NAME = "clone-signing.pk8"
+        const val LEGACY_CERT_NAME = "clone-signing.crt"
+        const val LOCK_NAME = ".clone-signing.lock"
+        const val MAGIC = 0x53484B53
+        const val VERSION = 1
+        const val MAX_COMPONENT_BYTES = 64 * 1024
+        val processLock = Any()
     }
 }
