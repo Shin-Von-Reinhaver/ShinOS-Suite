@@ -31,6 +31,7 @@ dependencies {
     implementation(libs.apksig)
     implementation(libs.commons.compress)
     implementation(libs.xz)
+    implementation(libs.junrar)
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
