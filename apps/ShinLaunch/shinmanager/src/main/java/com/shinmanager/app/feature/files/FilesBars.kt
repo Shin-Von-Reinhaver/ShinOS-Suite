@@ -212,6 +212,7 @@ internal fun ActionBar(
     canExtract: Boolean,
     canOpenInTab: Boolean,
     onCompress: () -> Unit,
+    onAdvancedCompress: () -> Unit,
     onExtract: () -> Unit,
     onOpenInTab: () -> Unit,
     onBatchRename: () -> Unit,
@@ -274,6 +275,11 @@ internal fun ActionBar(
                         text = { Text(stringResource(R.string.action_compress)) },
                         enabled = selectedCount > 0,
                         onClick = { menu = false; onCompress() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_compress_advanced)) },
+                        enabled = selectedCount > 0,
+                        onClick = { menu = false; onAdvancedCompress() },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_extract)) },
