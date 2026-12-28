@@ -43,6 +43,9 @@ suspend fun SafStorageRepository.searchRecursively(
         when (val listing = list(treeUri, directoryUri, showHidden)) {
             is SafResult.Failure -> if (isRoot) rootFailure = listing else inaccessible++
             is SafResult.Success -> for (entry in listing.value) {
+                // Providers can return thousands of files in one directory; cancellation must
+                // be observed between entries, not only when descending into subdirectories.
+                currentCoroutineContext().ensureActive()
                 if (scanned >= maxEntries) {
                     truncated = true
                     break
