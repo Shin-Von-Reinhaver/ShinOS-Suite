@@ -439,4 +439,19 @@
     <string name="bar_rename">Rename</string>
     <string name="bar_trash">Trash</string>
     <string name="bar_more">More</string>
+    <string name="action_apk_info">APK info</string>
+    <string name="apk_info_title">APK information</string>
+    <string name="apk_info_failed">APK metadata could not be read.</string>
+    <string name="apk_info_package">Package</string>
+    <string name="apk_info_version">Version</string>
+    <string name="apk_info_version_code">Version code</string>
+    <string name="apk_info_split">Split</string>
+    <string name="apk_info_min_sdk">Minimum SDK</string>
+    <string name="apk_info_target_sdk">Target SDK</string>
+    <string name="apk_info_label">App label</string>
+    <string name="apk_info_dex">DEX files</string>
+    <string name="apk_info_entries">Archive entries</string>
+    <string name="apk_info_resources">resources.arsc size</string>
+    <string name="apk_info_permissions">Permissions</string>
+    <string name="apk_info_components">Components</string>
 </resources>
