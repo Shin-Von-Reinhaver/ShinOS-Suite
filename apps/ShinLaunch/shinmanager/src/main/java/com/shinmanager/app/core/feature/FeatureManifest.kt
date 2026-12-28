@@ -53,6 +53,7 @@ object FeatureManifest {
         Feature("files.search", R.string.feature_search, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("files.storage", R.string.feature_storage, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("files.duplicates", R.string.feature_duplicates, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
+        Feature("files.hashes", R.string.feature_file_hashes, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("files.compare", R.string.feature_compare, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("files.batch_rename", R.string.feature_batch_rename, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("apps.manager", R.string.feature_apps, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
