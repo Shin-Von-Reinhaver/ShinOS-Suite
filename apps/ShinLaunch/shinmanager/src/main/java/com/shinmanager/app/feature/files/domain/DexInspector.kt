@@ -23,6 +23,7 @@ object DexInspector {
     private const val MAX_STRINGS = 1000
     private const val MAX_STRING_BYTES = 4096
     private const val MAX_STRING_LENGTH = 512
+    private const val MAX_DECLARED_STRING_LENGTH = 10_000_000L
 
     fun inspect(file: File): DexMetadata? {
         if (!file.isFile || file.length() < HEADER_SIZE) return null
@@ -31,8 +32,11 @@ object DexInspector {
                 val magic = ByteArray(8)
                 raf.readFully(magic)
                 if (magic[0] != 'd'.code.toByte() || magic[1] != 'e'.code.toByte() ||
-                    magic[2] != 'x'.code.toByte() || magic[3] != 10.toByte() || magic[7] != 0.toByte()
+                    magic[2] != 'x'.code.toByte() || magic[3] != 10.toByte() ||
+                    String(magic, 4, 3, Charsets.US_ASCII) !in setOf("035", "037", "038", "039", "040", "041") ||
+                    magic[7] != 0.toByte()
                 ) return null
+
                 val version = String(magic, 4, 3, Charsets.US_ASCII)
                 val checksum = readUInt(raf, 8).toString(16).padStart(8, '0')
                 val declaredSize = readUInt(raf, 32)
@@ -57,23 +61,11 @@ object DexInspector {
                     val dataOffset = readUInt(raf, raf.filePointer)
                     if (dataOffset < HEADER_SIZE || dataOffset >= declaredSize) return null
                     raf.seek(dataOffset)
-                    readUleb128(raf) ?: return null
-                    val bytes = ByteArrayOutputStream()
-                    var consumed = 0
-                    var terminated = false
-                    while (raf.filePointer < declaredSize && consumed < MAX_STRING_BYTES) {
-                        val value = raf.read()
-                        if (value < 0) break
-                        if (value == 0) {
-                            terminated = true
-                            break
-                        }
-                        bytes.write(value)
-                        consumed++
-                    }
-                    if (!terminated) return null
-                    strings += String(bytes.toByteArray(), Charsets.UTF_8).take(MAX_STRING_LENGTH)
+                    val utf16Length = readUleb128(raf) ?: return null
+                    if (utf16Length > MAX_DECLARED_STRING_LENGTH) return null
+                    strings += readModifiedUtf8(raf, utf16Length, declaredSize) ?: return null
                 }
+
                 DexMetadata(
                     version = version,
                     fileSize = declaredSize,
@@ -94,6 +86,48 @@ object DexInspector {
         }
     }
 
+    private fun readModifiedUtf8(
+        file: RandomAccessFile,
+        utf16Length: Long,
+        limit: Long,
+    ): String? {
+        val result = StringBuilder(minOf(utf16Length, MAX_STRING_LENGTH.toLong()).toInt())
+        val displayLength = minOf(utf16Length, MAX_STRING_LENGTH.toLong()).toInt()
+        repeat(displayLength) {
+            if (file.filePointer >= limit) return null
+            val first = file.read()
+            if (first < 0) return null
+            val codeUnit = when {
+                first in 0x01..0x7f -> first
+                first in 0xc0..0xdf -> {
+                    val second = file.read()
+                    if (second !in 0x80..0xbf) return null
+                    val decoded = ((first and 0x1f) shl 6) or (second and 0x3f)
+                    if (decoded == 0) {
+                        if (first != 0xc0 || second != 0x80) return null
+                    } else if (decoded < 0x80) {
+                        return null
+                    }
+                    decoded
+                }
+                first in 0xe0..0xef -> {
+                    val second = file.read()
+                    val third = file.read()
+                    if (second !in 0x80..0xbf || third !in 0x80..0xbf) return null
+                    val decoded = ((first and 0x0f) shl 12) or ((second and 0x3f) shl 6) or (third and 0x3f)
+                    if (decoded < 0x800) return null
+                    decoded
+                }
+                else -> return null
+            }
+            result.append(codeUnit.toChar())
+        }
+        if (utf16Length <= MAX_STRING_LENGTH) {
+            if (file.filePointer >= limit || file.read() != 0) return null
+        }
+        return result.toString()
+    }
+
     private fun readUInt(file: RandomAccessFile, offset: Long): Long {
         file.seek(offset)
         val b0 = file.readUnsignedByte().toLong()
@@ -109,6 +143,7 @@ object DexInspector {
         repeat(5) {
             val byte = file.read()
             if (byte < 0) return null
+            if (shift == 28 && (byte and 0xf0) != 0) return null
             result = result or ((byte and 0x7f).toLong() shl shift)
             if ((byte and 0x80) == 0) return result
             shift += 7
@@ -116,10 +151,10 @@ object DexInspector {
         return null
     }
 
-    private fun Int.toIntBounded(): Int? = if (this < 0 || this > 10_000_000) null else this
+    private fun Long.toIntBounded(): Int? = if (this > 10_000_000L) null else toInt()
 
-    private fun Long.toIntBounded(): Int? = if (this < 0 || this > 10_000_000) null else toInt()
-
-    private fun rangeValid(offset: Long, count: Long, itemSize: Int, limit: Long): Boolean =
-        offset >= HEADER_SIZE && count >= 0 && count <= (limit - offset) / itemSize
+    private fun rangeValid(offset: Long, count: Long, itemSize: Int, limit: Long): Boolean {
+        if (count == 0L) return offset == 0L || (offset >= HEADER_SIZE && offset <= limit)
+        return offset >= HEADER_SIZE && offset <= limit && count <= (limit - offset) / itemSize
+    }
 }
