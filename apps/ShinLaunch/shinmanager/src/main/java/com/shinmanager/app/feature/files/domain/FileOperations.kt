@@ -197,21 +197,22 @@ object FileOperations {
     private fun copyFile(src: File, target: File): FailureReason? {
         var temporary: File? = null
         return try {
-            temporary = Files.createTempFile(
+            val temp = Files.createTempFile(
                 target.parentFile.toPath(),
                 ".${target.name}.",
                 ".shinpart",
             ).toFile()
+            temporary = temp
             src.inputStream().use { input ->
-                temporary.outputStream().use { output -> input.copyTo(output, BUFFER_SIZE) }
+                temp.outputStream().use { output -> input.copyTo(output, BUFFER_SIZE) }
             }
-            if (temporary.length() != src.length()) {
+            if (temp.length() != src.length()) {
                 FailureReason.VERIFY_FAILED
             } else {
-                temporary.setLastModified(src.lastModified())
+                temp.setLastModified(src.lastModified())
                 try {
                     // No REPLACE_EXISTING: concurrent operations must never overwrite another result.
-                    Files.move(temporary.toPath(), target.toPath())
+                    Files.move(temp.toPath(), target.toPath())
                     null
                 } catch (_: FileAlreadyExistsException) {
                     FailureReason.ALREADY_EXISTS
