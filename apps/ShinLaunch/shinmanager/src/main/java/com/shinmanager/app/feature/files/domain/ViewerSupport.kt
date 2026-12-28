@@ -62,20 +62,25 @@ object HexDump {
     }
 
     /** Membaca satu halaman tanpa memuat seluruh file. Null bila gagal. */
-    fun readPage(file: File, offset: Long, length: Int = PAGE_BYTES): Pair<ByteArray, Int>? = try {
-        RandomAccessFile(file, "r").use { raf ->
-            raf.seek(offset)
-            val buffer = ByteArray(length)
-            var total = 0
-            while (total < length) {
-                val n = raf.read(buffer, total, length - total)
-                if (n < 0) break
-                total += n
+    fun readPage(file: File, offset: Long, length: Int = PAGE_BYTES): Pair<ByteArray, Int>? {
+        if (offset < 0 || length !in 1..PAGE_BYTES) return null
+        return try {
+            RandomAccessFile(file, "r").use { raf ->
+                raf.seek(offset)
+                val buffer = ByteArray(length)
+                var total = 0
+                while (total < length) {
+                    val n = raf.read(buffer, total, length - total)
+                    if (n < 0) break
+                    total += n
+                }
+                buffer to total
             }
-            buffer to total
+        } catch (e: IOException) {
+            null
+        } catch (e: SecurityException) {
+            null
         }
-    } catch (e: IOException) {
-        null
     }
 }
 
