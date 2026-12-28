@@ -147,18 +147,16 @@ object ApkManifestEditor {
         }
         fun setBoolean(name: String, value: Boolean?, defaultValue: Boolean) {
             if (value == null) return
-            var attr = doc.findAttribute(application, name)
-            if (attr == null && value == defaultValue) return
-            val created = attr == null
-            if (attr == null) {
-                attr = AxmlAttribute(
-                    namespace = doc.addString(AxmlDocument.ANDROID_NS),
-                    name = doc.addString(name),
-                    rawValue = -1,
-                    dataType = TYPE_INT_BOOLEAN,
-                    data = 0,
-                ).also { application.attributes += it }
-            }
+            val existing = doc.findAttribute(application, name)
+            if (existing == null && value == defaultValue) return
+            val created = existing == null
+            val attr = existing ?: AxmlAttribute(
+                namespace = doc.addString(AxmlDocument.ANDROID_NS),
+                name = doc.addString(name),
+                rawValue = -1,
+                dataType = TYPE_INT_BOOLEAN,
+                data = 0,
+            ).also { application.attributes += it }
             val data = if (value) -1 else 0
             if (created || attr.dataType != TYPE_INT_BOOLEAN || attr.data != data) {
                 attr.rawValue = -1
