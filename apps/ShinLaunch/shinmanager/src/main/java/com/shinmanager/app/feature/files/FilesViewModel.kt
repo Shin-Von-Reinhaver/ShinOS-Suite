@@ -599,6 +599,17 @@ class FilesViewModel @Inject constructor(
     private val apkEditor = ApkEditorController(viewModelScope, _state, storage, ::reloadAll)
 
     fun openViewer(kind: ViewerKind, file: File) = viewers.openViewer(kind, file)
+    fun patchHex(file: File, offset: Long, hex: String) {
+        runOp {
+            when (val result = HexEditor.patch(file, offset, hex)) {
+                is HexEditResult.Ok -> {
+                    record(ActivityType.HEX_EDIT, true, result.bytesWritten, file.name)
+                    UiMessage(R.string.hex_edit_done, listOf(result.bytesWritten))
+                }
+                is HexEditResult.Failed -> UiMessage(R.string.hex_edit_failed)
+            }
+        }
+    }
     fun onTextChange(text: String) = viewers.onTextChange(text)
     fun saveText(force: Boolean = false) = viewers.saveText(force)
     fun switchTextToUtf8() = viewers.switchTextToUtf8()
