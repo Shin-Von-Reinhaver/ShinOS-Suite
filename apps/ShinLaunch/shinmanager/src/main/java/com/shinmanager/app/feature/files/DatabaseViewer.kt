@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +30,21 @@ internal fun DatabaseViewerBody(
 ) {
     Column(modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(state.file.name, style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(
+            value = state.queryText,
+            onValueChange = vm::onDatabaseQueryChange,
+            label = { Text(stringResource(R.string.database_query_hint)) },
+            minLines = 2,
+            maxLines = 4,
+            enabled = !state.loading,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        TextButton(
+            onClick = vm::runDatabaseQuery,
+            enabled = !state.loading && state.queryText.isNotBlank(),
+        ) {
+            Text(stringResource(R.string.database_query_run))
+        }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
             state.tables.forEach { table ->
                 TextButton(
@@ -67,5 +83,6 @@ internal fun DatabaseViewerBody(
             }
         }
         Text(stringResource(R.string.database_view_read_only), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.database_query_warning), style = MaterialTheme.typography.bodySmall)
     }
 }
