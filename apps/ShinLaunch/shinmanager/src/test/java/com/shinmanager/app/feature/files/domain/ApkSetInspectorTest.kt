@@ -103,6 +103,17 @@ class ApkSetInspectorTest {
     }
 
     @Test
+    fun rejectsSplitNamesThatCannotBeSafelyUsedAsOutputFileNames() {
+        val base = apk("base.apk", manifest())
+        val unsafe = apk("unsafe.apk", manifest(splitName = "../outside"))
+
+        assertEquals(
+            ApkSetProblem.MALFORMED_MANIFEST,
+            (ApkSetInspector.inspect(listOf(base, unsafe)) as ApkSetInspection.Invalid).problem,
+        )
+    }
+
+    @Test
     fun rejectsEmptyInputAndUnreadableApk() {
         assertEquals(
             ApkSetProblem.EMPTY_SET,
