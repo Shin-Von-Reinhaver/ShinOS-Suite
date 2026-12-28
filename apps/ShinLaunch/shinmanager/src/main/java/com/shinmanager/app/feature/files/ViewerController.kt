@@ -54,6 +54,8 @@ internal class ViewerController(
                     }
                 }
             }
+            ViewerKind.AUDIO -> _state.update { it.copy(viewer = ViewerState.Media(file, isVideo = false)) }
+            ViewerKind.VIDEO -> _state.update { it.copy(viewer = ViewerState.Media(file, isVideo = true)) }
         }
     }
 
