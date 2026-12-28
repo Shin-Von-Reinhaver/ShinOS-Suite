@@ -91,6 +91,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shinmanager.app.R
+import com.shinmanager.app.feature.files.domain.AdvancedArchiveFormat
 import com.shinmanager.app.feature.files.domain.ArchiveProblem
 import com.shinmanager.app.feature.files.domain.ConflictPolicy
 import com.shinmanager.app.feature.files.domain.FailureReason
@@ -212,6 +213,7 @@ private sealed interface FilesDialog {
     data class Delete(val count: Int, val where: String) : FilesDialog
     data class Transfer(val move: Boolean, val destination: String) : FilesDialog
     data class Open(val entry: FileEntry) : FilesDialog
+    data object CompressFormat : FilesDialog
 }
 
 @Composable
@@ -222,8 +224,12 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
     val onOpenFile: (FileEntry) -> Unit = { entry -> dialog = FilesDialog.Open(entry) }
     val selectedCount = active?.selection?.size ?: 0
     val selectedEntries = active?.entries?.filter { it.path in active.selection }.orEmpty()
-    val canExtract = selectedEntries.singleOrNull()
-        ?.let { !it.isDirectory && it.extension in setOf("zip", "jar", "apk") } == true
+    val canExtract = selectedEntries.singleOrNull()?.let { entry ->
+        !entry.isDirectory && (
+            entry.extension.lowercase() in setOf("zip", "jar", "apk", "7z", "tar", "tgz") ||
+                entry.name.endsWith(".tar.gz", ignoreCase = true)
+            )
+    } == true
     val canOpenInTab = selectedEntries.singleOrNull()?.isDirectory == true
 
     BackHandler(enabled = state.viewer != null || state.tools != null || state.trash != null) {
@@ -301,6 +307,7 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
             canExtract = canExtract,
             canOpenInTab = canOpenInTab,
             onCompress = vm::compressSelected,
+            onAdvancedCompress = { dialog = FilesDialog.CompressFormat },
             onExtract = vm::extractSelected,
             onOpenInTab = vm::openSelectedFolderInNewTab,
             onBatchRename = vm::openBatchRename,
@@ -352,6 +359,27 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
             },
             onViewer = { kind -> dialog = null; vm.openViewer(kind, d.entry.file) },
             onDismiss = { dialog = null },
+        )
+        FilesDialog.CompressFormat -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text(stringResource(R.string.archive_format_title)) },
+            text = {
+                Column {
+                    TextButton(onClick = { vm.compressSelectedAdvanced(AdvancedArchiveFormat.TAR); dialog = null }) {
+                        Text(stringResource(R.string.archive_format_tar))
+                    }
+                    TextButton(onClick = { vm.compressSelectedAdvanced(AdvancedArchiveFormat.TAR_GZ); dialog = null }) {
+                        Text(stringResource(R.string.archive_format_targz))
+                    }
+                    TextButton(onClick = { vm.compressSelectedAdvanced(AdvancedArchiveFormat.SEVEN_ZIP); dialog = null }) {
+                        Text(stringResource(R.string.archive_format_7z))
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
         )
         is FilesDialog.Transfer -> TransferDialog(
             move = d.move,
