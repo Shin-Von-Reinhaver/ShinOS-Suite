@@ -127,10 +127,10 @@ Status: IN_PROGRESS — source and contract tests have been added to next; tests
 - [2026-12-27] OCR static checks: image/PDF helper wiring, absence of Tesseract/CDN references, no OCR network fallback, local-tool-only token injection, WebView network blocking, and sequential PDF progress all passed. Inline JavaScript syntax parsed successfully (3 image scripts, 8 PDF scripts, and shared helper).
 - NOT RUN: OCR JUnit tests, Gradle build, APK assembly, emulator/device OCR accuracy and offline runtime checks. No GitHub Actions workflow was triggered.
 
-## Remaining work
+## Active implementation priorities
 
-1. Run Gradle configuration/build and resolve any compile or manifest-merger issues.
-2. Run the new Shizuku state-mapping unit tests and the full module test suite when local build access is available.
-3. Verify disconnected, Binder-connected, pre-v11, permission-denied, permission-granted, and Binder-death states on supported devices.
-4. Only after verification, design a narrowly scoped Shizuku-powered operation (if one is still useful) with explicit permission and confirmation.
-5. Re-audit all third-party dependency licenses before release.
+1. Finish split APK preflight validation: resolve `uses-split`, `configForSplit`, feature/config relationships, version consistency, and ABI/density/language targeting before labeling a set install-ready.
+2. Harden asynchronous file and APK inspection flows against stale results, cancellation races, and rapid navigation.
+3. Continue improving archive and file-operation safety, including source mutation checks and explicit handling of archive link metadata.
+4. Continue migrating useful ToolsWeb utilities into native ShinTools while preserving offline-first behavior.
+5. Keep feature states accurate across the UI: implemented, limited, or planned; never expose nonfunctional placeholder actions.
