@@ -1,6 +1,8 @@
 package com.shinmanager.app.feature.files.domain
 
 import java.io.File
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Files
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -193,26 +195,32 @@ object FileOperations {
     }
 
     private fun copyFile(src: File, target: File): FailureReason? {
-        val tmp = File(target.parentFile, ".${target.name}.shinpart")
+        var temporary: File? = null
         return try {
+            temporary = Files.createTempFile(
+                target.parentFile.toPath(),
+                ".${target.name}.",
+                ".shinpart",
+            ).toFile()
             src.inputStream().use { input ->
-                tmp.outputStream().use { output -> input.copyTo(output, BUFFER_SIZE) }
+                temporary.outputStream().use { output -> input.copyTo(output, BUFFER_SIZE) }
             }
-            if (tmp.length() != src.length()) {
-                tmp.delete()
+            if (temporary.length() != src.length()) {
                 FailureReason.VERIFY_FAILED
             } else {
-                tmp.setLastModified(src.lastModified())
-                if (tmp.renameTo(target)) {
+                temporary.setLastModified(src.lastModified())
+                try {
+                    // No REPLACE_EXISTING: concurrent operations must never overwrite another result.
+                    Files.move(temporary.toPath(), target.toPath())
                     null
-                } else {
-                    tmp.delete()
-                    FailureReason.IO_ERROR
+                } catch (_: FileAlreadyExistsException) {
+                    FailureReason.ALREADY_EXISTS
                 }
             }
         } catch (e: IOException) {
-            tmp.delete()
             FailureReason.IO_ERROR
+        } finally {
+            temporary?.delete()
         }
     }
 
