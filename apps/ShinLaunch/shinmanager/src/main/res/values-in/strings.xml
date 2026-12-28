@@ -94,6 +94,8 @@
     <string name="reason_io">Terjadi kesalahan baca atau tulis.</string>
     <string name="reason_verify">Salinan tidak sama ukurannya dengan aslinya dan dibuang.</string>
     <string name="reason_symlink">Symbolic link tidak didukung.</string>
+    <string name="reason_too_many_items">Folder ini berisi lebih dari 100.000 item; operasi dihentikan.</string>
+    <string name="reason_too_deep">Struktur folder melebihi batas keamanan 128 tingkat.</string>
     <string name="feature_files_permission">Alur izin akses file</string>
     <string name="feature_files_browse">Penjelajah file dua panel</string>
     <string name="feature_files_operations">Operasi file (buat, ganti nama, salin, pindah, hapus)</string>
