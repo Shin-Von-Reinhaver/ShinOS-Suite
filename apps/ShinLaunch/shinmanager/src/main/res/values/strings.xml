@@ -348,6 +348,9 @@
     <string name="activity_zip_extract">Extracted a ZIP archive (%1$d files)</string>
     <string name="activity_archive_create">Created an advanced archive (%1$d files)</string>
     <string name="activity_archive_extract">Extracted an advanced archive (%1$d files)</string>
+    <string name="activity_file_backup">Backed up files/folders (%1$d files)</string>
+    <string name="action_backup_selected">Back up selection</string>
+    <string name="backup_files_archive_note">Selected files and folders are saved as an offline TAR.GZ archive. Restore by extracting the archive.</string>
     <string name="activity_apk_export">Exported %1$d APK file(s)</string>
     <string name="activity_apk_clone">Created an APK clone</string>
     <string name="activity_text_save">Saved a text file</string>
