@@ -1,5 +1,6 @@
 package com.shinmanager.app.feature.files.domain
 
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.nio.file.FileAlreadyExistsException
@@ -90,7 +91,7 @@ object ApkSetCloner {
                 }
                 changedAttributes += transformed.changedAttributes
 
-                val outputName = entry.splitName?.let { "split-$it.apk" } ?: "base.apk"
+                val outputName = entry.splitName?.let { "split_$it.apk" } ?: "base.apk"
                 val repacked = File(staging, ".$outputName.repack")
                 val signed = File(staging, ".$outputName.signed")
                 try {
@@ -139,14 +140,24 @@ object ApkSetCloner {
         java.util.zip.ZipFile(apk).use { zip ->
             val entry = zip.getEntry("AndroidManifest.xml") ?: return null
             zip.getInputStream(entry).use { input ->
-                val bytes = input.readBytes()
-                if (bytes.size > 4 * 1024 * 1024) return null
-                AxmlDocument.parse(bytes)
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(8 * 1024)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > 4 * 1024 * 1024) return null
+                    output.write(buffer, 0, count)
+                }
+                AxmlDocument.parse(output.toByteArray())
             }
         }
     } catch (_: IOException) {
         null
     } catch (_: AxmlException) {
+        null
+    } catch (_: RuntimeException) {
         null
     }
 
