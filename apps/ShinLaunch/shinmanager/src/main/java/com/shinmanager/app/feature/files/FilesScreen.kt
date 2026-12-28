@@ -330,6 +330,7 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
     state.clone?.let { CloneDialog(it, vm) }
     state.apkEdit?.let { ApkManifestEditDialog(it, vm) }
     state.apkInfo?.let { ApkInfoDialog(it, vm) }
+    state.fileHashes?.let { FileHashDialog(it, vm) }
 
     state.properties?.let { props ->
         PropertiesDialog(props, onCompute = vm::computeChecksums, onDismiss = vm::closeProperties)
@@ -711,6 +712,7 @@ private fun OpenDialog(
     onHexEdit: () -> Unit,
     onApkInfo: () -> Unit,
     onSignApk: () -> Unit,
+    onFileHashes: () -> Unit,
     onOtherApp: () -> Unit,
     onViewer: (ViewerKind) -> Unit,
     onDismiss: () -> Unit,
@@ -766,6 +768,7 @@ private fun OpenDialog(
             add(R.string.action_apk_info to onApkInfo)
             add(R.string.action_sign_apk to onSignApk)
         }
+        add(R.string.action_file_hashes to onFileHashes)
         add(R.string.edit_hex to onHexEdit)
     }
     AlertDialog(
