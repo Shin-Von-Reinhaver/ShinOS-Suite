@@ -197,6 +197,9 @@
     <string name="database_view_rows">Table %1$s · showing %2$d rows</string>
     <string name="database_view_row">Row %1$d</string>
     <string name="database_view_read_only">Read-only database viewer. The source file is not modified.</string>
+    <string name="database_query_hint">Read-only SQL (SELECT / WITH / EXPLAIN)</string>
+    <string name="database_query_run">Run query</string>
+    <string name="database_query_warning">Data-changing statements are blocked. Results are limited to 100 rows and 32 columns.</string>
     <string name="feature_viewer_database">Read-only SQLite database viewer</string>
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
