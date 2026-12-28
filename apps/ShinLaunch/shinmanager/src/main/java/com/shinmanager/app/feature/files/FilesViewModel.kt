@@ -604,6 +604,7 @@ class FilesViewModel @Inject constructor(
     fun switchTextToUtf8() = viewers.switchTextToUtf8()
     fun hexPage(delta: Int) = viewers.hexPage(delta)
     fun pdfPage(delta: Int) = viewers.pdfPage(delta)
+    fun selectDatabaseTable(tableName: String) = viewers.selectDatabaseTable(tableName)
     fun requestCloseViewer() = viewers.requestCloseViewer()
     fun dismissDiscard() = viewers.dismissDiscard()
     fun closeViewer() = viewers.closeViewer()
