@@ -627,6 +627,7 @@ class FilesViewModel @Inject constructor(
     fun selectDatabaseTable(tableName: String) = viewers.selectDatabaseTable(tableName)
     fun onDatabaseQueryChange(value: String) = viewers.onDatabaseQueryChange(value)
     fun runDatabaseQuery() = viewers.runDatabaseQuery()
+    fun onDexSearchChange(value: String) = viewers.onDexSearchChange(value)
     fun requestCloseViewer() = viewers.requestCloseViewer()
     fun dismissDiscard() = viewers.dismissDiscard()
     fun closeViewer() = viewers.closeViewer()
