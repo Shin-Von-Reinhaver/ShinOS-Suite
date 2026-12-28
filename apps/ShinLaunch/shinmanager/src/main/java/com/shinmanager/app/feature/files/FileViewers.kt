@@ -1,5 +1,8 @@
 package com.shinmanager.app.feature.files
 
+import android.media.MediaPlayer
+import android.widget.MediaController
+import android.widget.VideoView
 import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -27,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +45,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +66,7 @@ fun ViewerScreen(viewer: ViewerState, vm: FilesViewModel, modifier: Modifier = M
             is ViewerState.Text -> TextViewerBody(viewer, vm, body)
             is ViewerState.Hex -> HexViewerBody(viewer, vm, body)
             is ViewerState.Image -> ImageViewerBody(viewer, body)
+            is ViewerState.Media -> MediaViewerBody(viewer, body)
             is PdfViewer -> PdfViewerBody(viewer, vm, body)
         }
     }
@@ -263,6 +269,66 @@ private fun ImageViewerBody(v: ViewerState.Image, modifier: Modifier) {
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun MediaViewerBody(v: ViewerState.Media, modifier: Modifier) {
+    val context = LocalContext.current
+    if (v.isVideo) {
+        val video = remember(v.file) {
+            VideoView(context).apply {
+                setVideoPath(v.file.absolutePath)
+                setMediaController(MediaController(context))
+            }
+        }
+        DisposableEffect(video) {
+            onDispose { video.stopPlayback() }
+        }
+        AndroidView(factory = { video }, modifier = modifier.fillMaxSize())
+    } else {
+        val player = remember(v.file) { MediaPlayer() }
+        var prepared by remember(v.file) { mutableStateOf(false) }
+        var playing by remember(v.file) { mutableStateOf(false) }
+        var failed by remember(v.file) { mutableStateOf(false) }
+        DisposableEffect(player) {
+            player.setOnPreparedListener { prepared = true }
+            player.setOnCompletionListener { playing = false }
+            try {
+                player.setDataSource(v.file.absolutePath)
+                player.prepareAsync()
+            } catch (_: Exception) {
+                failed = true
+            }
+            onDispose {
+                runCatching { if (player.isPlaying) player.stop() }
+                player.release()
+            }
+        }
+        Column(
+            modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(v.file.name, style = MaterialTheme.typography.titleMedium)
+            when {
+                failed -> Text(stringResource(R.string.media_failed))
+                !prepared -> CircularProgressIndicator()
+                else -> Button(onClick = {
+                    if (player.isPlaying) {
+                        player.pause()
+                        playing = false
+                    } else {
+                        player.start()
+                        playing = true
+                    }
+                }) {
+                    Text(stringResource(if (playing) R.string.media_pause else R.string.media_play))
+                }
+            }
+            if (!prepared && !failed) Text(stringResource(R.string.media_loading))
         }
     }
 }
