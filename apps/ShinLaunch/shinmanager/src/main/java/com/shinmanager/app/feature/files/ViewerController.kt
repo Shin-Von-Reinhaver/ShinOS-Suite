@@ -4,6 +4,7 @@ import com.shinmanager.app.feature.files.domain.ActivityType
 import com.shinmanager.app.feature.files.domain.HexDump
 import com.shinmanager.app.feature.files.domain.SaveResult
 import com.shinmanager.app.feature.files.domain.SqliteInspector
+import com.shinmanager.app.feature.files.domain.DexInspector
 import com.shinmanager.app.feature.files.domain.TextEncoding
 import com.shinmanager.app.feature.files.domain.TextFiles
 import com.shinmanager.app.feature.files.domain.TextLoad
@@ -57,6 +58,15 @@ internal class ViewerController(
             }
             ViewerKind.AUDIO -> _state.update { it.copy(viewer = ViewerState.Media(file, isVideo = false)) }
             ViewerKind.VIDEO -> _state.update { it.copy(viewer = ViewerState.Media(file, isVideo = true)) }
+            ViewerKind.DEX -> {
+                _state.update { it.copy(viewer = ViewerState.Dex(file)) }
+                scope.launch {
+                    val metadata = withContext(Dispatchers.IO) { DexInspector.inspect(file) }
+                    updateViewer<ViewerState.Dex>(file) {
+                        it.copy(metadata = metadata, loading = false, failed = metadata == null)
+                    }
+                }
+            }
             ViewerKind.DATABASE -> {
                 _state.update { it.copy(viewer = ViewerState.Database(file)) }
                 scope.launch {
@@ -69,6 +79,11 @@ internal class ViewerController(
                 }
             }
         }
+    }
+
+    fun onDexSearchChange(value: String) {
+        val current = _state.value.viewer as? ViewerState.Dex ?: return
+        updateViewer<ViewerState.Dex>(current.file) { it.copy(search = value.take(256)) }
     }
 
     fun onDatabaseQueryChange(value: String) {
