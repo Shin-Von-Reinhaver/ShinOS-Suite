@@ -20,7 +20,7 @@ Scope: read-only source inspection on branch `next`. No Gradle build, unit tests
 3. Consequently, a structurally valid set is not proof that it is a complete or installable application. PackageInstaller remains the final compatibility gate; preflight validation should become stricter before this feature is considered complete.
 4. DEX inspection remains a metadata/string-pool viewer, not a full disassembler or decompiler.
 5. Encrypted ZIP preflight does not fully protect against source-file mutation after preflight. ZIP symlink metadata is not recreated as filesystem symlinks; extracted entries are written as regular files.
-6. File-hash and APK-info controllers should be reviewed for stale-result races when the same file path is reopened rapidly.
+6. FileHashController and ApkInfoController now use request generations and cancellation to ignore stale results, including rapid reopen of the same path. ToolsController also guards search, compare, storage-analysis, duplicate-scan, and duplicate-trash results against navigation/cancellation races. Other asynchronous controllers still require review.
 
 ## Static source checks performed
 
@@ -28,6 +28,7 @@ Scope: read-only source inspection on branch `next`. No Gradle build, unit tests
 - Verified set clone stages outputs before publishing the complete directory.
 - Verified installer re-inspects the set and writes every APK into one PackageInstaller session.
 - Verified all inspected UI source files had balanced braces, parentheses, and brackets; this is a lightweight text check, not a Kotlin parser.
+- Re-fetched the three updated controllers and confirmed balanced braces/parentheses and no conflict markers after stale-result guards were added.
 - No conflict markers were found in the inspected files.
 
 ## Verification boundary
