@@ -31,8 +31,11 @@ internal class ToolsController(
 ) {
 
     private var toolJob: Job? = null
+    private var generation = 0L
 
     fun openTools() {
+        toolJob?.cancel()
+        generation++
         val s = _state.value
         val root = activePane()?.path ?: return
         val left = s.panes.getOrNull(0)?.path ?: root
@@ -44,17 +47,20 @@ internal class ToolsController(
     fun runCompare() {
         val t = _state.value.tools ?: return
         if (t.running) return
+        val requestGeneration = ++generation
         updateTools { it.copy(running = true, compare = null) }
         toolJob = scope.launch {
             val report = withContext(Dispatchers.IO) {
                 FolderCompare.compare(t.compareLeft, t.compareRight, t.compareContent) { isActive }
             }
-            updateTools { it.copy(running = false, compare = report) }
+            updateToolsIfCurrent(requestGeneration) { it.copy(running = false, compare = report) }
         }
     }
 
     fun closeTools() {
+        generation++
         toolJob?.cancel()
+        toolJob = null
         _state.update { it.copy(tools = null) }
         reloadAll()
     }
@@ -63,8 +69,18 @@ internal class ToolsController(
         _state.update { s -> s.tools?.let { s.copy(tools = transform(it)) } ?: s }
     }
 
+    private fun updateToolsIfCurrent(
+        requestGeneration: Long,
+        transform: (ToolsUiState) -> ToolsUiState,
+    ) {
+        if (generation != requestGeneration) return
+        updateTools(transform)
+    }
+
     fun cancelTool() {
+        generation++
         toolJob?.cancel()
+        toolJob = null
         updateTools { it.copy(running = false) }
     }
 
@@ -82,30 +98,35 @@ internal class ToolsController(
                 .toSet(),
             content = t.content,
         )
+        val requestGeneration = ++generation
         updateTools { it.copy(running = true, search = null) }
         toolJob = scope.launch {
             val outcome = withContext(Dispatchers.IO) { FileSearch.search(query) { isActive } }
-            updateTools { it.copy(running = false, search = outcome) }
+            updateToolsIfCurrent(requestGeneration) { it.copy(running = false, search = outcome) }
         }
     }
 
     fun runStorageAnalysis() {
         val t = _state.value.tools ?: return
         if (t.running) return
+        val requestGeneration = ++generation
         updateTools { it.copy(running = true, storage = null) }
         toolJob = scope.launch {
             val report = withContext(Dispatchers.IO) { StorageAnalyzer.analyze(t.root) { isActive } }
-            updateTools { it.copy(running = false, storage = report) }
+            updateToolsIfCurrent(requestGeneration) { it.copy(running = false, storage = report) }
         }
     }
 
     fun runDuplicateScan() {
         val t = _state.value.tools ?: return
         if (t.running) return
+        val requestGeneration = ++generation
         updateTools { it.copy(running = true, duplicates = null, dupSelection = emptySet()) }
         toolJob = scope.launch {
             val report = withContext(Dispatchers.IO) { DuplicateFinder.find(t.root) { isActive } }
-            updateTools { it.copy(running = false, duplicates = report) }
+            updateToolsIfCurrent(requestGeneration) {
+                it.copy(running = false, duplicates = report)
+            }
         }
     }
 
@@ -128,6 +149,7 @@ internal class ToolsController(
         val t = _state.value.tools ?: return
         val files = t.dupSelection.map { File(it) }
         if (files.isEmpty()) return
+        val requestGeneration = generation
         scope.launch {
             val result = withContext(Dispatchers.IO) { trashStore().moveToTrash(files) }
             val ids = result.trashed.map { it.id }
@@ -143,6 +165,7 @@ internal class ToolsController(
                     undoIds = ids,
                 )
             }
+            if (generation != requestGeneration) return@launch
             _state.update { s ->
                 s.copy(
                     message = message,
@@ -160,7 +183,9 @@ internal class ToolsController(
     /** Menutup alat dan membuka folder hasil di pane aktif. */
     fun revealInPane(file: File) {
         val dir = if (file.isDirectory) file else file.parentFile ?: return
+        generation++
         toolJob?.cancel()
+        toolJob = null
         _state.update { it.copy(tools = null) }
         openDirectory(_state.value.activePane, dir)
     }
