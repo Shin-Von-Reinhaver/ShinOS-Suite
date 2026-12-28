@@ -4,13 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,16 +32,25 @@ internal fun ApkManifestEditDialog(state: ApkManifestEditUiState, vm: FilesViewM
         text = {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(state.source.name, style = MaterialTheme.typography.bodySmall)
-                Text("${stringResource(R.string.app_package)}: ${state.packageName}", style = MaterialTheme.typography.bodySmall)
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(state.source.name, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "${stringResource(R.string.app_package)}: ${state.packageName}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 OutlinedTextField(
                     value = state.appLabel,
                     onValueChange = { value -> vm.updateApkManifestEdit { it.copy(appLabel = value) } },
                     label = { Text(stringResource(R.string.apk_edit_label)) },
                     singleLine = true,
                     enabled = !state.running,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -47,30 +59,48 @@ internal fun ApkManifestEditDialog(state: ApkManifestEditUiState, vm: FilesViewM
                     label = { Text(stringResource(R.string.apk_edit_version)) },
                     singleLine = true,
                     enabled = !state.running,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                ToggleRow(
-                    label = stringResource(R.string.apk_edit_debuggable),
-                    checked = state.debuggable,
-                    enabled = !state.running,
-                    onCheckedChange = { value -> vm.updateApkManifestEdit { it.copy(debuggable = value) } },
-                )
-                ToggleRow(
-                    label = stringResource(R.string.apk_edit_allow_backup),
-                    checked = state.allowBackup,
-                    enabled = !state.running,
-                    onCheckedChange = { value -> vm.updateApkManifestEdit { it.copy(allowBackup = value) } },
-                )
-                ToggleRow(
-                    label = stringResource(R.string.apk_edit_cleartext),
-                    checked = state.usesCleartextTraffic,
-                    enabled = !state.running,
-                    onCheckedChange = { value -> vm.updateApkManifestEdit { it.copy(usesCleartextTraffic = value) } },
-                )
-                Text(stringResource(R.string.apk_edit_warning), style = MaterialTheme.typography.bodySmall)
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        ToggleRow(
+                            label = stringResource(R.string.apk_edit_debuggable),
+                            checked = state.debuggable,
+                            enabled = !state.running,
+                            onCheckedChange = { value -> vm.updateApkManifestEdit { it.copy(debuggable = value) } },
+                        )
+                        ToggleRow(
+                            label = stringResource(R.string.apk_edit_allow_backup),
+                            checked = state.allowBackup,
+                            enabled = !state.running,
+                            onCheckedChange = { value -> vm.updateApkManifestEdit { it.copy(allowBackup = value) } },
+                        )
+                        ToggleRow(
+                            label = stringResource(R.string.apk_edit_cleartext),
+                            checked = state.usesCleartextTraffic,
+                            enabled = !state.running,
+                            onCheckedChange = { value -> vm.updateApkManifestEdit { it.copy(usesCleartextTraffic = value) } },
+                        )
+                    }
+                }
+                Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(14.dp)) {
+                    Text(
+                        stringResource(R.string.apk_edit_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
                 if (state.running) {
-                    CircularProgressIndicator()
-                    Text(stringResource(R.string.apk_edit_working), style = MaterialTheme.typography.bodySmall)
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        CircularProgressIndicator()
+                        Text(stringResource(R.string.apk_edit_working), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
         },
@@ -95,7 +125,7 @@ private fun ToggleRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, Modifier.weight(1f))
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
 }
