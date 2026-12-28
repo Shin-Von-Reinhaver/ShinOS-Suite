@@ -3,6 +3,7 @@ package com.shinmanager.app.core.designsystem
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -10,6 +11,8 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 
 private val FuturisticDark = darkColorScheme(
@@ -105,6 +108,12 @@ private val AmoledBlack = darkColorScheme(
     outlineVariant = Color(0xFF252B35),
 )
 
+private val ShinShapes = Shapes(
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(26.dp),
+)
+
 @Composable
 fun ShinManagerTheme(mode: ThemeMode, content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -121,5 +130,5 @@ fun ShinManagerTheme(mode: ThemeMode, content: @Composable () -> Unit) {
                 if (dark) FuturisticDark else MinimalistLight
             }
     }
-    MaterialTheme(colorScheme = colors, content = content)
+    MaterialTheme(colorScheme = colors, shapes = ShinShapes, content = content)
 }
