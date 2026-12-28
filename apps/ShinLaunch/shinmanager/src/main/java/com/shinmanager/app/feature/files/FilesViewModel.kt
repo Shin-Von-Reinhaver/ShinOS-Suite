@@ -616,6 +616,8 @@ class FilesViewModel @Inject constructor(
     fun hexPage(delta: Int) = viewers.hexPage(delta)
     fun pdfPage(delta: Int) = viewers.pdfPage(delta)
     fun selectDatabaseTable(tableName: String) = viewers.selectDatabaseTable(tableName)
+    fun onDatabaseQueryChange(value: String) = viewers.onDatabaseQueryChange(value)
+    fun runDatabaseQuery() = viewers.runDatabaseQuery()
     fun requestCloseViewer() = viewers.requestCloseViewer()
     fun dismissDiscard() = viewers.dismissDiscard()
     fun closeViewer() = viewers.closeViewer()
