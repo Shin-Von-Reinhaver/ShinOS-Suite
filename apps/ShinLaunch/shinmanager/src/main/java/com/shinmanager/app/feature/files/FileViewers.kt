@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -77,23 +79,43 @@ fun ViewerScreen(viewer: ViewerState, vm: FilesViewModel, modifier: Modifier = M
 @Composable
 private fun ViewerHeader(viewer: ViewerState, vm: FilesViewModel) {
     val dirty = (viewer as? ViewerState.Text)?.dirty == true
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        IconButton(onClick = vm::requestCloseViewer) {
-            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_close))
-        }
-        Text(
-            text = viewer.file.name + if (dirty) " *" else "",
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (viewer is ViewerState.Text && viewer.doc != null) {
-            Button(enabled = viewer.dirty && !viewer.saving, onClick = { vm.saveText() }) {
-                Text(stringResource(R.string.text_save))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = vm::requestCloseViewer) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_close))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = viewer.file.name + if (dirty) " *" else "",
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    when (viewer) {
+                        is ViewerState.Text -> stringResource(R.string.text_save)
+                        is ViewerState.Hex -> "HEX"
+                        is ViewerState.Image -> "IMAGE"
+                        is ViewerState.Media -> "MEDIA"
+                        is ViewerState.Database -> "DATABASE"
+                        is ViewerState.Dex -> "DEX"
+                        is PdfViewer -> "PDF"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (viewer is ViewerState.Text && viewer.doc != null) {
+                Button(enabled = viewer.dirty && !viewer.saving, onClick = { vm.saveText() }) {
+                    Text(stringResource(R.string.text_save))
+                }
             }
         }
     }
