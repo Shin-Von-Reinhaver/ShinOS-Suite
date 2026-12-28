@@ -66,6 +66,16 @@ class ViewerSupportTest {
     }
 
     @Test
+    fun hexReaderRejectsInvalidOrUnboundedRanges() {
+        val file = File(tmp.root, "range.bin").also { it.writeBytes(ByteArray(64)) }
+
+        assertNull(HexDump.readPage(file, offset = -1))
+        assertNull(HexDump.readPage(file, offset = 0, length = 0))
+        assertNull(HexDump.readPage(file, offset = 0, length = -1))
+        assertNull(HexDump.readPage(file, offset = 0, length = HexDump.PAGE_BYTES + 1))
+    }
+
+    @Test
     fun imageSampleSizeIsPowerOfTwoWithinBudget() {
         assertEquals(1, ImageSampling.sampleSize(100, 100, 4_000_000))
         assertEquals(2, ImageSampling.sampleSize(4000, 3000, 4_000_000))
