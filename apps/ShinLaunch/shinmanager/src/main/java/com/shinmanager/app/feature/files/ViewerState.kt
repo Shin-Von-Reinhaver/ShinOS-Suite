@@ -6,7 +6,7 @@ import com.shinmanager.app.feature.files.domain.TextDocument
 import com.shinmanager.app.feature.files.domain.TextProblem
 import java.io.File
 
-enum class ViewerKind { TEXT, HEX, IMAGE, PDF, AUDIO, VIDEO }
+enum class ViewerKind { TEXT, HEX, IMAGE, PDF, AUDIO, VIDEO, DATABASE }
 
 /** Status penampil yang sedang terbuka. Disimpan di ViewModel agar selamat dari rotasi layar. */
 sealed interface ViewerState {
@@ -47,6 +47,15 @@ sealed interface ViewerState {
     data class Media(
         override val file: File,
         val isVideo: Boolean,
+    ) : ViewerState
+
+    data class Database(
+        override val file: File,
+        val tables: List<String> = emptyList(),
+        val selectedTable: String? = null,
+        val preview: DatabaseTablePreview? = null,
+        val loading: Boolean = true,
+        val failed: Boolean = false,
     ) : ViewerState
 }
 
