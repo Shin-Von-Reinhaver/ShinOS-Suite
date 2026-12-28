@@ -54,7 +54,7 @@ object FeatureManifest {
         Feature("files.batch_rename", R.string.feature_batch_rename, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("apps.manager", R.string.feature_apps, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("apps.apk_cloning", R.string.feature_apk_clone, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
-        Feature("apps.apk_editing", R.string.feature_apk_edit, FeatureStatus.PLANNED, FeatureMode.OFFLINE),
+        Feature("apps.apk_editing", R.string.feature_apk_edit, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
         Feature("history.log", R.string.feature_history, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
         Feature("backup.settings", R.string.feature_backup_settings, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
         Feature("backup.files", R.string.feature_backup_files, FeatureStatus.PLANNED, FeatureMode.OFFLINE),
