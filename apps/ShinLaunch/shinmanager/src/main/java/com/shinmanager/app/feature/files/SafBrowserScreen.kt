@@ -1,6 +1,7 @@
 package com.shinmanager.app.feature.files
 
 import android.content.Intent
+import android.text.format.Formatter
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -26,6 +29,7 @@ import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -34,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -397,15 +402,65 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(visibleEntries, key = { it.uri.toString() }) { entry ->
                     val isSelected = selected == entry.uri
-                    Card(modifier = Modifier.fillMaxWidth().clickable {
-                        if (entry.isDirectory) { path.add(entry.uri); selected = null; syncActiveTab(); refresh++ }
-                        else selected = if (isSelected) null else entry.uri
-                    }) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(if (entry.isDirectory) Icons.Default.Folder else Icons.Default.InsertDriveFile, contentDescription = null)
+                    val marked = isSelected || entry.uri in multiSelected
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            if (entry.isDirectory) {
+                                path.add(entry.uri)
+                                selected = null
+                                syncActiveTab()
+                                refresh++
+                            } else {
+                                selected = if (isSelected) null else entry.uri
+                            }
+                        },
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (marked) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                            },
+                        ),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Surface(
+                                modifier = Modifier.size(42.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (entry.isDirectory) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                },
+                            ) {
+                                Icon(
+                                    if (entry.isDirectory) Icons.Default.Folder else Icons.Default.InsertDriveFile,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(10.dp),
+                                    tint = if (entry.isDirectory) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                            }
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                                Text(entry.name, style = MaterialTheme.typography.bodyLarge)
-                                Text(if (entry.isDirectory) "Folder" else "${entry.size} byte • ${entry.mimeType ?: "tipe tidak diketahui"}", style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    entry.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                )
+                                Text(
+                                    if (entry.isDirectory) "Folder" else
+                                        "${Formatter.formatShortFileSize(context, entry.size.coerceAtLeast(0L))} • ${entry.mimeType ?: "tipe tidak diketahui"}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
                             }
                             Checkbox(
                                 checked = entry.uri in multiSelected,
@@ -414,7 +469,6 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                                     else if (!checked) multiSelected.remove(entry.uri)
                                 },
                             )
-                            if (isSelected) Text("Dipilih", color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
