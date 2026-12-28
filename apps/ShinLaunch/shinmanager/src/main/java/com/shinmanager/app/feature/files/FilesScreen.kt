@@ -438,7 +438,7 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
                 TextButton(onClick = {
                     vm.patchHex(d.file, hexOffset.toLongOrNull() ?: -1L, hexBytes)
                     dialog = null
-                }) { Text(stringResource(R.string.action_save)) }
+                }) { Text(stringResource(R.string.text_save)) }
             },
             dismissButton = {
                 TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.action_cancel)) }
