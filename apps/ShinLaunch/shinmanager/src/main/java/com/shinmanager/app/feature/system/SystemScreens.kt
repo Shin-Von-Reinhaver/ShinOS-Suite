@@ -122,6 +122,7 @@ private fun activityRes(type: ActivityType): Int = when (type) {
     ActivityType.FILE_BACKUP -> R.string.activity_file_backup
     ActivityType.APK_EXPORT -> R.string.activity_apk_export
     ActivityType.APK_CLONE -> R.string.activity_apk_clone
+    ActivityType.APK_SIGN -> R.string.activity_apk_sign
     ActivityType.TEXT_SAVE -> R.string.activity_text_save
 }
 
