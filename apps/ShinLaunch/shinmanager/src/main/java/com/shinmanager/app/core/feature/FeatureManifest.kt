@@ -64,7 +64,7 @@ object FeatureManifest {
         Feature("files.archive_other", R.string.feature_files_archive_other, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
         Feature("files.trash", R.string.feature_files_trash, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("files.bookmarks", R.string.feature_files_bookmarks, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
-        Feature("files.sd_saf", R.string.feature_files_sd, FeatureStatus.PLANNED, FeatureMode.PERMISSION),
+        Feature("files.sd_saf", R.string.feature_files_sd, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("screen.home", R.string.nav_home, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
         Feature("screen.assistant", R.string.nav_assistant, FeatureStatus.PLANNED, FeatureMode.ONLINE),
         Feature("screen.organizer", R.string.nav_organizer, FeatureStatus.PLANNED, FeatureMode.OFFLINE),
