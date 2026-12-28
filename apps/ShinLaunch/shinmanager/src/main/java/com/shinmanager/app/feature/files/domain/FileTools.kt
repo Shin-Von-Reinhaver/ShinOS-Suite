@@ -286,10 +286,11 @@ object DuplicateFinder {
         val bySize = HashMap<Long, MutableList<File>>()
         var scanned = 0
         val stack = ArrayDeque<File>()
-        stack.addLast(root)
+        if (!Files.isSymbolicLink(root.toPath()) && root.isDirectory) stack.addLast(root)
         while (stack.isNotEmpty()) {
+            if (!shouldContinue()) return DuplicateReport(emptyList(), scanned, true)
             val dir = stack.removeLast()
-            for (child in dir.listFiles() ?: emptyArray()) {
+            for (child in dir.safeChildren()) {
                 if (!shouldContinue()) return DuplicateReport(emptyList(), scanned, true)
                 if (!includeHidden && child.name.startsWith(".")) continue
                 if (Files.isSymbolicLink(child.toPath())) continue
@@ -343,6 +344,8 @@ object DuplicateFinder {
                 }
             }
         } catch (e: IOException) {
+            return null
+        } catch (e: SecurityException) {
             return null
         }
         return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
