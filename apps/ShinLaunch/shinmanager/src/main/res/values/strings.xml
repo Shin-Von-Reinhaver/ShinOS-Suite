@@ -177,7 +177,7 @@
     <string name="archive_dest">The destination is not empty.</string>
     <string name="archive_symlink">A symbolic link was skipped.</string>
     <string name="feature_files_archive">ZIP: compress and safe extract</string>
-    <string name="feature_files_archive_other">7z, RAR, TAR and encrypted archives</string>
+    <string name="feature_files_archive_other">7z, TAR and TAR.GZ archives (RAR/encryption planned)</string>
 
     <!-- Penampil -->
     <string name="open_with_app">Open with another app</string>
@@ -369,7 +369,7 @@
     <string name="backup_p_large">The file is too large to be a settings backup.</string>
     <string name="backup_confirm_title">Restore these settings?</string>
     <string name="backup_confirm_body">Theme: %1$s. Offline Mode: %2$s. Bookmarks: %3$d (they replace your current bookmarks).</string>
-    <string name="backup_files_note">Backing up files and folders is planned and not available yet.</string>
+    <string name="backup_files_note">Use the file manager to back up selected files and folders into an offline TAR.GZ archive.</string>
     <string name="privacy_network">Network</string>
     <string name="privacy_net_no">This app has no internet permission, so it cannot send anything off your device.</string>
     <string name="privacy_net_yes">This app has the internet permission.</string>
