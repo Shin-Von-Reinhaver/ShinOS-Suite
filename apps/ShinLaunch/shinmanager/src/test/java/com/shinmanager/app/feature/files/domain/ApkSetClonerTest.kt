@@ -4,6 +4,7 @@ import com.android.apksig.ApkVerifier
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -83,7 +84,7 @@ class ApkSetClonerTest {
             key,
         )
 
-        assertEquals(CloneSetCloneResult.Failed(CloneProblem.MISSING_BASE), result)
+        assertEquals(CloneSetCloneResult.Failed(ApkSetCloneProblem.MISSING_BASE), result)
         assertEquals(emptyList<File>(), out.listFiles()!!.toList())
     }
 
