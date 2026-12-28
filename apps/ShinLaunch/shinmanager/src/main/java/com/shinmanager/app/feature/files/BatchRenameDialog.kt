@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,21 +41,32 @@ internal fun BatchRenameDialog(state: RenameUiState, vm: FilesViewModel) {
         onDismissRequest = vm::closeBatchRename,
         title = { Text(stringResource(R.string.rename_title, state.files.size)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 RenameField(R.string.rename_find, spec.find) { v -> vm.updateRenameSpec { it.copy(find = v) } }
                 RenameField(R.string.rename_replace, spec.replace) { v -> vm.updateRenameSpec { it.copy(replace = v) } }
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(16.dp),
                 ) {
-                    Switch(checked = spec.regex, onCheckedChange = { v -> vm.updateRenameSpec { it.copy(regex = v) } })
-                    Text(stringResource(R.string.rename_regex))
-                    Switch(
-                        checked = spec.caseSensitive,
-                        onCheckedChange = { v -> vm.updateRenameSpec { it.copy(caseSensitive = v) } },
-                    )
-                    Text(stringResource(R.string.rename_case_sensitive))
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Switch(checked = spec.regex, onCheckedChange = { v -> vm.updateRenameSpec { it.copy(regex = v) } })
+                            Text(stringResource(R.string.rename_regex), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Switch(
+                                checked = spec.caseSensitive,
+                                onCheckedChange = { v -> vm.updateRenameSpec { it.copy(caseSensitive = v) } },
+                            )
+                            Text(stringResource(R.string.rename_case_sensitive), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                 }
                 RenameField(R.string.rename_prefix, spec.prefix) { v -> vm.updateRenameSpec { it.copy(prefix = v) } }
                 RenameField(R.string.rename_suffix, spec.suffix) { v -> vm.updateRenameSpec { it.copy(suffix = v) } }
@@ -69,7 +83,7 @@ internal fun BatchRenameDialog(state: RenameUiState, vm: FilesViewModel) {
                         checked = spec.counterAtEnd,
                         onCheckedChange = { v -> vm.updateRenameSpec { it.copy(counterAtEnd = v) } },
                     )
-                    Text(stringResource(R.string.rename_counter_end))
+                    Text(stringResource(R.string.rename_counter_end), style = MaterialTheme.typography.bodyMedium)
                 }
                 TextButton(
                     onClick = {
@@ -77,20 +91,31 @@ internal fun BatchRenameDialog(state: RenameUiState, vm: FilesViewModel) {
                     },
                 ) { Text(stringResource(caseModeLabel(spec.caseMode))) }
 
-                Text(
-                    stringResource(R.string.rename_preview, changed, problems),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                state.plan.take(PREVIEW_LIMIT).forEach { item ->
-                    val problem = item.problem?.let { " (${stringResource(problemLabel(it))})" }.orEmpty()
-                    Text(
-                        text = if (item.changed) "${item.oldName} -> ${item.newName}$problem" else item.oldName,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (item.problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                if (state.plan.size > PREVIEW_LIMIT) {
-                    Text(stringResource(R.string.rename_preview_more, state.plan.size - PREVIEW_LIMIT), style = MaterialTheme.typography.bodySmall)
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            stringResource(R.string.rename_preview, changed, problems),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        state.plan.take(PREVIEW_LIMIT).forEach { item ->
+                            val problem = item.problem?.let { " (${stringResource(problemLabel(it))})" }.orEmpty()
+                            Text(
+                                text = if (item.changed) "${item.oldName} → ${item.newName}$problem" else item.oldName,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (item.problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        if (state.plan.size > PREVIEW_LIMIT) {
+                            Text(
+                                stringResource(R.string.rename_preview_more, state.plan.size - PREVIEW_LIMIT),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             }
         },
@@ -118,6 +143,7 @@ private fun RenameField(
         label = { Text(stringResource(label)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth(),
     )
 }
