@@ -67,6 +67,8 @@ data class UiMessage(
     val cloneProblem: CloneProblem? = null,
     /** Bila diisi, banner menampilkan tombol Pasang untuk APK ini. */
     val installPath: String? = null,
+    /** Folder berisi base + split APK yang harus dipasang dalam satu sesi. */
+    val installSetDirectory: String? = null,
 )
 
 data class CloneUiState(
