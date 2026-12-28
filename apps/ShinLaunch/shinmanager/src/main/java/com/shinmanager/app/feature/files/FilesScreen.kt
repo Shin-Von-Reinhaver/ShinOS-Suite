@@ -752,6 +752,10 @@ private fun OpenDialog(
                 add(R.string.open_database to { onViewer(ViewerKind.DATABASE) })
                 add(R.string.open_with_app to onOtherApp)
             }
+            FileKind.DEX -> {
+                add(R.string.open_dex to { onViewer(ViewerKind.DEX) })
+                add(R.string.open_with_app to onOtherApp)
+            }
             FileKind.OTHER -> {
                 add(R.string.open_with_app to onOtherApp)
                 add(R.string.open_text to { onViewer(ViewerKind.TEXT) })
