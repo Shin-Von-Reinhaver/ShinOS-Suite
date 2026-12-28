@@ -144,7 +144,16 @@ object ZipEngine {
                         issues += ArchiveIssue(entry.name, ArchiveProblem.IO_ERROR)
                         continue
                     }
-                    val tmp = File(parent, ".${finalTarget.name}.shinpart")
+                    val tmp = try {
+                        Files.createTempFile(
+                            parent.toPath(),
+                            ".${finalTarget.name.take(32)}.",
+                            ".shinpart",
+                        ).toFile()
+                    } catch (e: IOException) {
+                        issues += ArchiveIssue(entry.name, ArchiveProblem.IO_ERROR)
+                        continue
+                    }
                     var written = 0L
                     try {
                         zf.getInputStream(entry).use { input ->
@@ -180,7 +189,13 @@ object ZipEngine {
                         issues += ArchiveIssue(entry.name, ArchiveProblem.IO_ERROR)
                         continue
                     }
-                    if (tmp.renameTo(finalTarget)) {
+                    val moved = try {
+                        Files.move(tmp.toPath(), finalTarget.toPath())
+                        true
+                    } catch (e: IOException) {
+                        false
+                    }
+                    if (moved) {
                         if (entry.time > 0) finalTarget.setLastModified(entry.time)
                         files++
                         bytes += written
@@ -208,7 +223,15 @@ object ZipEngine {
             return ArchiveReport(0, 0, 0, emptyList(), ArchiveProblem.DESTINATION_NOT_EMPTY)
         }
         val parent = outZip.parentFile ?: return ArchiveReport(0, 0, 0, emptyList(), ArchiveProblem.IO_ERROR)
-        val tmp = File(parent, ".${outZip.name}.shinpart")
+        val tmp = try {
+            Files.createTempFile(
+                parent.toPath(),
+                ".${outZip.name.take(32)}.",
+                ".shinpart",
+            ).toFile()
+        } catch (e: IOException) {
+            return ArchiveReport(0, 0, 0, emptyList(), ArchiveProblem.IO_ERROR)
+        }
         val issues = mutableListOf<ArchiveIssue>()
         var files = 0
         var folders = 0
@@ -263,7 +286,13 @@ object ZipEngine {
         } catch (e: IOException) {
             aborted = aborted ?: ArchiveProblem.IO_ERROR
         }
-        if (aborted == null && !tmp.renameTo(outZip)) aborted = ArchiveProblem.IO_ERROR
+        if (aborted == null) {
+            try {
+                Files.move(tmp.toPath(), outZip.toPath())
+            } catch (e: IOException) {
+                aborted = ArchiveProblem.IO_ERROR
+            }
+        }
         if (aborted != null) {
             tmp.delete()
             return ArchiveReport(0, 0, 0, issues.toList(), aborted)
