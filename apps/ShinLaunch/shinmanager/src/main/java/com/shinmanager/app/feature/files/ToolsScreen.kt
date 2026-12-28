@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -21,11 +22,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Text
@@ -58,34 +62,47 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun ToolsScreen(tools: ToolsUiState, vm: FilesViewModel, modifier: Modifier = Modifier) {
-    Column(modifier) {
+    Column(modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                stringResource(R.string.tools_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = vm::closeTools) { Text(stringResource(R.string.action_close)) }
-        }
-        ScrollableTabRow(selectedTabIndex = tools.tab.ordinal, edgePadding = 0.dp) {
-            ToolTab.entries.forEach { tab ->
-                Tab(
-                    selected = tab == tools.tab,
-                    onClick = { vm.updateTools { it.copy(tab = tab) } },
-                    text = { Text(stringResource(tabLabel(tab))) },
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(R.string.tools_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                )
+                Text(
+                    stringResource(R.string.tools_scope, tools.root.absolutePath),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
+            TextButton(onClick = vm::closeTools) { Text(stringResource(R.string.action_close)) }
         }
-        Text(
-            stringResource(R.string.tools_scope, tools.root.absolutePath),
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            ScrollableTabRow(
+                selectedTabIndex = tools.tab.ordinal,
+                edgePadding = 6.dp,
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                divider = {},
+            ) {
+                ToolTab.entries.forEach { tab ->
+                    Tab(
+                        selected = tab == tools.tab,
+                        onClick = { vm.updateTools { it.copy(tab = tab) } },
+                        text = { Text(stringResource(tabLabel(tab))) },
+                    )
+                }
+            }
+        }
         when (tools.tab) {
             ToolTab.SEARCH -> SearchTab(tools, vm)
             ToolTab.STORAGE -> StorageTab(tools, vm)
@@ -107,12 +124,32 @@ private fun tabLabel(tab: ToolTab): Int = when (tab) {
 
 @Composable
 private fun RunRow(running: Boolean, onRun: () -> Unit, onCancel: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (running) {
-            Button(onClick = onCancel) { Text(stringResource(R.string.tools_cancel)) }
-            CircularProgressIndicator(Modifier.padding(4.dp))
-        } else {
-            Button(onClick = onRun) { Text(stringResource(R.string.tools_run)) }
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(R.string.tools_title),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    stringResource(if (running) R.string.tools_cancel else R.string.tools_run),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (running) {
+                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                Button(onClick = onCancel) { Text(stringResource(R.string.tools_cancel)) }
+            } else {
+                Button(onClick = onRun) { Text(stringResource(R.string.tools_run)) }
+            }
         }
     }
 }
