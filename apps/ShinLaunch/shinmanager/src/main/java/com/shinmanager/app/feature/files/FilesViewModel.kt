@@ -82,6 +82,13 @@ data class CloneUiState(
     val running: Boolean = false,
 )
 
+data class ApkInfoUiState(
+    val source: File,
+    val metadata: com.shinmanager.app.feature.files.domain.ApkMetadata? = null,
+    val loading: Boolean = true,
+    val failed: Boolean = false,
+)
+
 data class ApkManifestEditUiState(
     val source: File,
     val outDir: File,
@@ -132,6 +139,7 @@ data class FilesUiState(
     val rename: RenameUiState? = null,
     val clone: CloneUiState? = null,
     val apkEdit: ApkManifestEditUiState? = null,
+    val apkInfo: ApkInfoUiState? = null,
 )
 
 @HiltViewModel
@@ -597,6 +605,7 @@ class FilesViewModel @Inject constructor(
     private val renamer = BatchRenameController(viewModelScope, _state, ::selectedFiles, ::runOp, ::record, ::reloadAll)
     private val cloner = CloneController(viewModelScope, _state, storage, ::selectedFiles, ::activePane, ::record, ::reloadAll)
     private val apkEditor = ApkEditorController(viewModelScope, _state, storage, ::reloadAll)
+    private val apkInfoController = ApkInfoController(viewModelScope, _state)
 
     fun openViewer(kind: ViewerKind, file: File) = viewers.openViewer(kind, file)
     fun patchHex(file: File, offset: Long, hex: String) {
@@ -638,6 +647,8 @@ class FilesViewModel @Inject constructor(
     fun updateApkManifestEdit(transform: (ApkManifestEditUiState) -> ApkManifestEditUiState) = apkEditor.update(transform)
     fun closeApkManifestEditor() = apkEditor.close()
     fun saveApkManifestEdit() = apkEditor.save()
+    fun openApkInfo(file: File) = apkInfoController.open(file)
+    fun closeApkInfo() = apkInfoController.close()
 
     // ---- internal ----
 
