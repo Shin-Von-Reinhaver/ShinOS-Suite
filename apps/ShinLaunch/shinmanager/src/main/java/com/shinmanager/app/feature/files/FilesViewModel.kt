@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shinmanager.app.R
+import com.shinmanager.app.feature.files.domain.AdvancedArchiveEngine
+import com.shinmanager.app.feature.files.domain.AdvancedArchiveFormat
 import com.shinmanager.app.feature.files.domain.AppliedRename
 import com.shinmanager.app.core.datastore.SettingsRepository
 import com.shinmanager.app.feature.files.domain.ActivityEntry
@@ -342,17 +344,42 @@ class FilesViewModel @Inject constructor(
         }
     }
 
+    fun compressSelectedAdvanced(format: AdvancedArchiveFormat) {
+        val files = selectedFiles()
+        val parent = activePane()?.path ?: return
+        if (files.isEmpty()) return
+        runOp {
+            val base = if (files.size == 1) files.single().name else "Archive"
+            val extension = when (format) {
+                AdvancedArchiveFormat.TAR -> "tar"
+                AdvancedArchiveFormat.TAR_GZ -> "tar.gz"
+                AdvancedArchiveFormat.SEVEN_ZIP -> "7z"
+            }
+            val out = FileOperations.uniqueTarget(parent, "$base.$extension", false)
+                ?: return@runOp UiMessage(R.string.msg_failed, detail = FailureReason.IO_ERROR)
+            val report = AdvancedArchiveEngine.create(files, out, format)
+            record(ActivityType.ARCHIVE_CREATE, report.aborted == null && report.issues.isEmpty(), report.files, out.name)
+            archiveMessage(report, out.name)
+        }
+    }
+
     fun extractSelected() {
-        val zip = selectedFiles().singleOrNull()?.takeIf { it.isZipLike() } ?: return
+        val archive = selectedFiles().singleOrNull()?.takeIf { it.isExtractableArchive() } ?: return
         val parent = activePane()?.path ?: return
         runOp {
-            val dest = FileOperations.uniqueTarget(parent, zip.nameWithoutExtension.ifBlank { "Extracted" }, true)
+            val dest = FileOperations.uniqueTarget(parent, archive.nameWithoutExtension.ifBlank { "Extracted" }, true)
             if (dest == null || !dest.mkdir()) {
                 UiMessage(R.string.msg_failed, detail = FailureReason.IO_ERROR)
             } else {
-                val report = ZipEngine.extract(zip, dest)
-                if (report.aborted != null) dest.delete() // folder tujuan sudah dikosongkan oleh engine
-                record(ActivityType.ZIP_EXTRACT, report.aborted == null && report.issues.isEmpty(), report.files, dest.name)
+                val advanced = archive.isAdvancedArchive()
+                val report = if (advanced) {
+                    AdvancedArchiveEngine.extract(archive, dest)
+                } else {
+                    ZipEngine.extract(archive, dest)
+                }
+                if (report.aborted != null) dest.delete()
+                val type = if (advanced) ActivityType.ARCHIVE_EXTRACT else ActivityType.ZIP_EXTRACT
+                record(type, report.aborted == null && report.issues.isEmpty(), report.files, dest.name)
                 archiveMessage(report, dest.name)
             }
         }
@@ -370,6 +397,13 @@ class FilesViewModel @Inject constructor(
     }
 
     private fun File.isZipLike(): Boolean = extension.lowercase() in ZIP_EXTENSIONS
+
+    private fun File.isAdvancedArchive(): Boolean =
+        extension.equals("7z", true) || extension.equals("tar", true) ||
+            name.endsWith(".tar.gz", true) || extension.equals("tgz", true)
+
+    private fun File.isExtractableArchive(): Boolean =
+        isZipLike() || isAdvancedArchive()
 
     // ---- operasi file pada pane aktif ----
 
