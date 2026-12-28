@@ -41,8 +41,24 @@ internal fun ApkInfoDialog(state: ApkInfoUiState, vm: FilesViewModel) {
                     )
                 }
                 when {
-                    state.loading -> CircularProgressIndicator()
-                    state.failed || state.metadata == null -> Text(stringResource(R.string.apk_info_failed))
+                    state.loading -> Column(
+                        Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        CircularProgressIndicator()
+                        Text("Menganalisis struktur APK…", style = MaterialTheme.typography.bodySmall)
+                    }
+                    state.failed || state.metadata == null -> Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.apk_info_failed),
+                            modifier = Modifier.padding(12.dp),
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
                     else -> {
                         val info = state.metadata
                         InfoLine(stringResource(R.string.apk_info_package), info.packageName)
@@ -58,10 +74,20 @@ internal fun ApkInfoDialog(state: ApkInfoUiState, vm: FilesViewModel) {
                         InfoLine(stringResource(R.string.apk_info_signature), stringResource(if (info.signatureVerified) R.string.apk_info_signature_valid else R.string.apk_info_signature_invalid))
                         InfoLine(stringResource(R.string.apk_info_certificate), info.signerCertificateSha256 ?: "—")
                         InfoLine(stringResource(R.string.apk_info_schemes), listOfNotNull(if (info.v1Signature) "V1" else null, if (info.v2Signature) "V2" else null, if (info.v3Signature) "V3" else null).joinToString().ifBlank { "—" })
-                        Text(stringResource(R.string.apk_info_permissions), style = MaterialTheme.typography.titleMedium)
-                        info.permissions.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        Text(stringResource(R.string.apk_info_components), style = MaterialTheme.typography.titleMedium)
-                        info.components.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(stringResource(R.string.apk_info_permissions), style = MaterialTheme.typography.titleSmall)
+                                if (info.permissions.isEmpty()) Text("Tidak ada permission yang terdaftar.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                info.permissions.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            }
+                        }
+                        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(stringResource(R.string.apk_info_components), style = MaterialTheme.typography.titleSmall)
+                                if (info.components.isEmpty()) Text("Tidak ada komponen yang terdaftar.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                info.components.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            }
+                        }
                     }
                 }
             }
