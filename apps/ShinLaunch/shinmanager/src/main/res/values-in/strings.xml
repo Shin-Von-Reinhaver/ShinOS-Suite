@@ -294,8 +294,13 @@
     <string name="clone_working">Membuat klon...</string>
     <string name="clone_invalid_package">Masukkan nama paket yang valid dan berbeda dari aslinya, mis. com.contoh.app2.</string>
     <string name="msg_clone_done">Klon dibuat: %1$s.</string>
+    <string name="msg_clone_set_done">Set split APK dibuat: %1$s (%2$d berkas APK). Gunakan pemasang set untuk memasang semua berkas sekaligus.</string>
     <string name="msg_clone_failed">Kloning gagal.</string>
     <string name="action_install">Pasang</string>
+    <string name="action_install_set">Pasang set APK</string>
+    <string name="clone_install_success">Set APK berhasil dipasang.</string>
+    <string name="clone_install_failed">Pemasangan set APK gagal: %1$s</string>
+    <string name="clone_install_start_failed">Tidak dapat memulai pemasangan set APK. Periksa izin pemasangan dan berkas APK.</string>
     <string name="clone_split_unsupported">Aplikasi ini terpasang sebagai split APK (App Bundle). Kloning aplikasi split belum didukung.</string>
     <string name="clone_not_apk">Berkas itu bukan APK yang bisa dibaca.</string>
     <string name="clone_p_no_manifest">APK tidak punya manifest.</string>
