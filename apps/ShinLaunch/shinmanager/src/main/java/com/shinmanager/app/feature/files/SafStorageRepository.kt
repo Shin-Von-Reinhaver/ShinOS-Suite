@@ -397,7 +397,9 @@ class SafStorageRepository(private val context: Context) {
         var scanned = 0
         while (pending.isNotEmpty()) {
             val (parent, depth) = pending.removeLast()
-            if (depth >= MAX_TREE_DEPTH || !parent.isDirectory) continue
+            if (!parent.isDirectory) continue
+            // Reaching the depth ceiling means the target may be hidden below this folder.
+            if (depth >= MAX_TREE_DEPTH) return true
             for (child in parent.listFiles()) {
                 scanned++
                 if (child.uri == target || scanned > MAX_TREE_SCAN_ENTRIES) return true
