@@ -299,7 +299,7 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
             onExtract = vm::extractSelected,
             onOpenInTab = vm::openSelectedFolderInNewTab,
             onBatchRename = vm::openBatchRename,
-            canCloneApk = selectedEntries.singleOrNull()?.let { !it.isDirectory && it.extension == "apk" } == true,
+            canCloneApk = selectedEntries.isNotEmpty() && selectedEntries.all { !it.isDirectory && it.extension.equals("apk", ignoreCase = true) },
             onCloneApk = vm::openCloneForSelectedApk,
         )
     }
