@@ -100,7 +100,7 @@ object EncryptedZipEngine {
         return try {
             val zip = ZipFile(archive, password)
             encrypted = zip.isEncrypted
-            if (encrypted && password.isNullOrEmpty()) return abort(ArchiveProblem.ENCRYPTED)
+            if (encrypted && (password == null || password.isEmpty())) return abort(ArchiveProblem.ENCRYPTED)
             val headers = zip.fileHeaders ?: return abort(ArchiveProblem.CORRUPT)
             for (header in headers) {
                 if (!shouldContinue()) return abort(ArchiveProblem.CANCELLED)
@@ -165,8 +165,8 @@ object EncryptedZipEngine {
                 }
             }
             ArchiveReport(files, folders, bytes, issues)
-        } catch (_: EncryptedZipLimitException) {
-            abort(ArchiveProblem.TOO_LARGE)
+        } catch (error: EncryptedZipLimitException) {
+            abort(error.problem)
         } catch (_: Exception) {
             abort(if (encrypted || password != null) ArchiveProblem.ENCRYPTED else ArchiveProblem.CORRUPT)
         } finally {
@@ -176,28 +176,30 @@ object EncryptedZipEngine {
 
     private fun preflight(sources: List<File>): ArchiveProblem? {
         val names = HashSet<String>()
+        val rootNames = HashSet<String>()
         var count = 0
         var bytes = 0L
-        fun visit(file: File): ArchiveProblem? {
+        fun visit(file: File, relative: String): ArchiveProblem? {
             if (Files.isSymbolicLink(file.toPath())) return null
             if (!file.exists()) return ArchiveProblem.IO_ERROR
             count++
             if (count > MAX_ENTRIES) return ArchiveProblem.TOO_MANY_ENTRIES
-            if (!names.add(file.name)) return ArchiveProblem.UNSAFE_PATH
+            if (!names.add(relative)) return ArchiveProblem.UNSAFE_PATH
             if (file.isFile) {
                 if (file.length() > MAX_BYTES - bytes) return ArchiveProblem.TOO_LARGE
                 bytes += file.length()
             } else if (file.isDirectory) {
                 val children = file.listFiles() ?: return ArchiveProblem.IO_ERROR
                 for (child in children) {
-                    val problem = visit(child)
+                    val problem = visit(child, "$relative/${child.name}")
                     if (problem != null) return problem
                 }
             }
             return null
         }
         for (source in sources) {
-            val problem = visit(source)
+            if (!rootNames.add(source.name)) return ArchiveProblem.UNSAFE_PATH
+            val problem = visit(source, source.name)
             if (problem != null) return problem
         }
         return null
