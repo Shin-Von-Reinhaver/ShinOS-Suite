@@ -353,31 +353,58 @@ class SafStorageRepository(private val context: Context) {
     private fun findParent(treeUri: Uri, documentUri: Uri): DocumentFile? {
         val tree = DocumentFile.fromTreeUri(context, treeUri) ?: return null
         if (documentUri == treeUri || tree.uri == documentUri) return null
-
-        fun find(parent: DocumentFile, depth: Int): DocumentFile? {
-            if (depth > 128 || !parent.isDirectory) return null
-            for (child in parent.listFiles()) {
-                if (child.uri == documentUri) return parent
-                if (child.isDirectory) find(child, depth + 1)?.let { return it }
-            }
-            return null
-        }
-        return find(tree, 0)
+        return findInTree(tree, documentUri, returnParent = true)
     }
 
     private fun resolve(treeUri: Uri, documentUri: Uri): DocumentFile? {
         val tree = DocumentFile.fromTreeUri(context, treeUri) ?: return null
         if (documentUri == treeUri || tree.uri == documentUri) return tree
         // Keep TreeDocumentFile instances while walking: SingleDocumentFile cannot enumerate children.
-        fun find(parent: DocumentFile, target: Uri, depth: Int): DocumentFile? {
-            if (depth > 128 || !parent.isDirectory) return null
+        return findInTree(tree, documentUri, returnParent = false)
+    }
+
+    /**
+     * Iterative, bounded traversal avoids recursive stack growth and unbounded provider walks.
+     * Returning null on the scan limit is deliberately fail-closed for document resolution.
+     */
+    private fun findInTree(
+        root: DocumentFile,
+        target: Uri,
+        returnParent: Boolean,
+    ): DocumentFile? {
+        val pending = ArrayDeque<Pair<DocumentFile, Int>>()
+        pending.addLast(root to 0)
+        var scanned = 0
+        while (pending.isNotEmpty()) {
+            val (parent, depth) = pending.removeLast()
+            if (depth >= MAX_TREE_DEPTH || !parent.isDirectory) continue
             for (child in parent.listFiles()) {
-                if (child.uri == target) return child
-                if (child.isDirectory) find(child, target, depth + 1)?.let { return it }
+                scanned++
+                if (scanned > MAX_TREE_SCAN_ENTRIES) return null
+                if (child.uri == target) return if (returnParent) parent else child
+                if (child.isDirectory) pending.addLast(child to depth + 1)
             }
-            return null
         }
-        return find(tree, documentUri, 0)
+        return null
+    }
+
+    /**
+     * A scan-limit hit is treated as "possibly inside" so callers reject unsafe self-descendant copies.
+     */
+    private fun containsDocument(root: DocumentFile, target: Uri): Boolean {
+        val pending = ArrayDeque<Pair<DocumentFile, Int>>()
+        pending.addLast(root to 0)
+        var scanned = 0
+        while (pending.isNotEmpty()) {
+            val (parent, depth) = pending.removeLast()
+            if (depth >= MAX_TREE_DEPTH || !parent.isDirectory) continue
+            for (child in parent.listFiles()) {
+                scanned++
+                if (child.uri == target || scanned > MAX_TREE_SCAN_ENTRIES) return true
+                if (child.isDirectory) pending.addLast(child to depth + 1)
+            }
+        }
+        return false
     }
 
     private fun copyDocument(
@@ -438,18 +465,15 @@ class SafStorageRepository(private val context: Context) {
 
     private fun isDescendant(candidate: DocumentFile, ancestor: DocumentFile): Boolean {
         // SAF providers do not consistently expose parentFile for child document URIs.
-        // Walk the selected tree instead of relying on filesystem-style parent paths.
-        fun contains(folder: DocumentFile, target: Uri, depth: Int): Boolean {
-            if (depth > 128) return false
-            return folder.listFiles().any { child ->
-                child.uri == target || (child.isDirectory && contains(child, target, depth + 1))
-            }
-        }
+        // A bounded scan-limit hit is treated as unsafe rather than allowing a recursive copy.
         return candidate.uri == ancestor.uri ||
-            (ancestor.isDirectory && contains(ancestor, candidate.uri, 0))
+            (ancestor.isDirectory && containsDocument(ancestor, candidate.uri))
     }
 
     companion object {
+        private const val MAX_TREE_DEPTH = 128
+        private const val MAX_TREE_SCAN_ENTRIES = 100_000
+
         /** A single display name only: reject separators, dot segments and surrounding whitespace. */
         fun isValidName(name: String): Boolean =
             name.isNotBlank() && name != "." && name != ".." && name.trim() == name &&
