@@ -14,6 +14,8 @@ enum class ActivityType {
     CREATE_FOLDER,
     ZIP_CREATE,
     ZIP_EXTRACT,
+    ARCHIVE_CREATE,
+    ARCHIVE_EXTRACT,
     APK_EXPORT,
     APK_CLONE,
     TEXT_SAVE,
