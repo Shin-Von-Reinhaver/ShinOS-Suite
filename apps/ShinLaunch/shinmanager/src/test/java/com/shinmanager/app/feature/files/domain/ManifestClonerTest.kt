@@ -107,20 +107,8 @@ class ManifestClonerTest {
             ManifestCloner.rewriteAuthorities("com.shinmanager.app.provider", "com.shinmanager.app", "com.klon.shin"),
         )
         assertEquals(
-            "${'        assertTrue(PackageNames.isValid("com.contoh.app_1"))
-        assertFalse(PackageNames.isValid("com"))
-        assertFalse(PackageNames.isValid("com.1abc"))
-        assertFalse(PackageNames.isValid("com..x"))
-    }
-}
-}{applicationId}.provider",
-            ManifestCloner.rewriteAuthorities("${'        assertTrue(PackageNames.isValid("com.contoh.app_1"))
-        assertFalse(PackageNames.isValid("com"))
-        assertFalse(PackageNames.isValid("com.1abc"))
-        assertFalse(PackageNames.isValid("com..x"))
-    }
-}
-}{applicationId}.provider", "com.shinmanager.app", "com.klon.shin"),
+            '$' + "{applicationId}.provider",
+            ManifestCloner.rewriteAuthorities('$' + "{applicationId}.provider", "com.shinmanager.app", "com.klon.shin"),
         )
         assertTrue(PackageNames.isValid("com.contoh.app_1"))
         assertFalse(PackageNames.isValid("com"))
