@@ -70,6 +70,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -357,7 +358,15 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
         is FilesDialog.Delete -> AlertDialog(
             onDismissRequest = { dialog = null },
             title = { Text(stringResource(R.string.dialog_delete_title)) },
-            text = { Text(stringResource(R.string.dialog_delete_body, d.count, d.where)) },
+            text = {
+                Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(14.dp)) {
+                    Text(
+                        stringResource(R.string.dialog_delete_body, d.count, d.where),
+                        modifier = Modifier.padding(12.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { vm.deleteSelected(); dialog = null }) {
                     Text(stringResource(R.string.action_delete_permanently))
@@ -410,6 +419,7 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
                     )
                     OutlinedTextField(
                         value = archivePasswordConfirm,
@@ -418,8 +428,16 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
                     )
-                    Text(stringResource(R.string.archive_encrypted_zip_note), style = MaterialTheme.typography.bodySmall)
+                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
+                        Text(
+                            stringResource(R.string.archive_encrypted_zip_note),
+                            modifier = Modifier.padding(12.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -456,6 +474,7 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
                         label = { Text(stringResource(R.string.hex_edit_offset)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
                     )
                     OutlinedTextField(
                         value = hexBytes,
@@ -463,8 +482,16 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
                         label = { Text(stringResource(R.string.hex_edit_bytes)) },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
+                        shape = RoundedCornerShape(14.dp),
                     )
-                    Text(stringResource(R.string.hex_edit_warning), style = MaterialTheme.typography.bodySmall)
+                    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(12.dp)) {
+                        Text(
+                            stringResource(R.string.hex_edit_warning),
+                            modifier = Modifier.padding(12.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -676,6 +703,7 @@ private fun NameDialog(
                 onValueChange = { text = it },
                 singleLine = true,
                 label = { Text(stringResource(R.string.dialog_name_label)) },
+                shape = RoundedCornerShape(14.dp),
             )
         },
         confirmButton = { TextButton(onClick = { onConfirm(text) }) { Text(stringResource(R.string.action_ok)) } },
@@ -698,15 +726,21 @@ private fun TransferDialog(
             Text(stringResource(titleRes, destination))
         },
         text = {
-            Column {
-                Text(stringResource(R.string.dialog_conflict_label))
-                PolicyOption(R.string.conflict_keep_both, policy == ConflictPolicy.KEEP_BOTH) {
-                    policy = ConflictPolicy.KEEP_BOTH
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(12.dp)) {
+                    Text(stringResource(R.string.dialog_conflict_label), modifier = Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.titleSmall)
                 }
-                PolicyOption(R.string.conflict_skip, policy == ConflictPolicy.SKIP) {
-                    policy = ConflictPolicy.SKIP
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+                        PolicyOption(R.string.conflict_keep_both, policy == ConflictPolicy.KEEP_BOTH) {
+                            policy = ConflictPolicy.KEEP_BOTH
+                        }
+                        PolicyOption(R.string.conflict_skip, policy == ConflictPolicy.SKIP) {
+                            policy = ConflictPolicy.SKIP
+                        }
+                    }
                 }
-                Text(stringResource(R.string.conflict_note), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.conflict_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton = { TextButton(onClick = { onConfirm(policy) }) { Text(stringResource(R.string.action_ok)) } },
