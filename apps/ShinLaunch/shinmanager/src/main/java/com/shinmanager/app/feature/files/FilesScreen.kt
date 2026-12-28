@@ -912,16 +912,25 @@ private fun TrashPanel(trash: TrashUiState, vm: FilesViewModel, modifier: Modifi
             }
             TextButton(onClick = vm::closeTrash) { Text(stringResource(R.string.action_close)) }
         }
-        Text(
-            stringResource(R.string.trash_note),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-        )
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp), modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+            Text(
+                stringResource(R.string.trash_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(12.dp),
+            )
+        }
         when {
             trash.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-            trash.items.isEmpty() -> Text(stringResource(R.string.trash_empty), Modifier.padding(16.dp))
+            trash.items.isEmpty() -> Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+            ) {
+                Text(stringResource(R.string.trash_empty), Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 items(trash.items, key = { it.id }) { item ->
                     TrashRow(
@@ -1018,7 +1027,16 @@ private fun PropertiesDialog(state: PropertiesState, onCompute: () -> Unit, onDi
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.prop_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(if (entry.isDirectory) "FOLDER" else "FILE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        Text(entry.name, style = MaterialTheme.typography.titleSmall)
+                    }
+                }
                 PropRow(R.string.prop_name, entry.name)
                 PropRow(R.string.prop_location, file.parent.orEmpty())
                 PropRow(
@@ -1052,29 +1070,33 @@ private fun PropertiesDialog(state: PropertiesState, onCompute: () -> Unit, onDi
                     stringResource(R.string.prop_access_value, if (file.canRead()) yes else no, if (file.canWrite()) yes else no),
                 )
                 if (!entry.isDirectory) {
-                    Text(stringResource(R.string.prop_checksums), style = MaterialTheme.typography.titleSmall)
-                    when {
-                        state.computing -> Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(Modifier.padding(end = 12.dp))
-                            Text(stringResource(R.string.prop_calculating))
-                        }
-                        state.checksums != null -> SelectionContainer {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                state.checksums.forEach { (algorithm, value) ->
-                                    Text(
-                                        text = "${algorithm.label}: $value",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontFamily = FontFamily.Monospace,
-                                    )
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(14.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.prop_checksums), style = MaterialTheme.typography.titleSmall)
+                            when {
+                                state.computing -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(Modifier.padding(end = 12.dp))
+                                    Text(stringResource(R.string.prop_calculating))
+                                }
+                                state.checksums != null -> SelectionContainer {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        state.checksums.forEach { (algorithm, value) ->
+                                            Text(
+                                                text = "${algorithm.label}: $value",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontFamily = FontFamily.Monospace,
+                                            )
+                                        }
+                                    }
+                                }
+                                else -> {
+                                    if (state.checksumsFailed) Text(stringResource(R.string.prop_failed), color = MaterialTheme.colorScheme.error)
+                                    Button(onClick = onCompute) { Text(stringResource(R.string.prop_compute)) }
                                 }
                             }
-                        }
-                        else -> {
-                            if (state.checksumsFailed) Text(stringResource(R.string.prop_failed))
-                            Button(onClick = onCompute) { Text(stringResource(R.string.prop_compute)) }
+                            Text(stringResource(R.string.prop_checksum_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    Text(stringResource(R.string.prop_checksum_note), style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
@@ -1084,9 +1106,14 @@ private fun PropertiesDialog(state: PropertiesState, onCompute: () -> Unit, onDi
 
 @Composable
 private fun PropRow(@StringRes label: Int, value: String) {
-    Column {
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
-        Text(value, style = MaterialTheme.typography.bodyMedium)
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(10.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
