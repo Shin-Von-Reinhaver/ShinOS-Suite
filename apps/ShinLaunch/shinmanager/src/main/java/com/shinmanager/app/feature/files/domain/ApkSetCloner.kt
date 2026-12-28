@@ -44,7 +44,8 @@ sealed interface CloneSetCloneResult {
 }
 
 /**
- * Clones a complete base + split APK set as one publishable directory.
+ * Clones a structurally consistent base + split APK set as one publishable directory.
+ * Split dependency completeness is not resolved here; PackageInstaller remains the final compatibility check.
  * Every output APK receives the same local signing identity. Source APKs are read-only.
  *
  * The returned directory is an export artifact; installation must pass all files to one
