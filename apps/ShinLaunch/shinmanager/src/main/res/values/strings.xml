@@ -454,4 +454,5 @@
     <string name="apk_info_resources">resources.arsc size</string>
     <string name="apk_info_permissions">Permissions</string>
     <string name="apk_info_components">Components</string>
+    <string name="feature_apk_inspector">Offline APK metadata inspector</string>
 </resources>
