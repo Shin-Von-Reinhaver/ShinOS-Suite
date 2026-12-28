@@ -1,35 +1,35 @@
 # ShinManager Manual Audit — 2026-12-28
 
-Scope: read-only source inspection on branch `next`, commit `1036f3b2f808bf114b17c89ab58eb9ee2074e7b8`. No Gradle build, unit tests, APK assembly, emulator/device test, or GitHub Actions run.
+Scope: read-only source inspection on branch `next`. No Gradle build, unit tests, APK assembly, emulator/device test, or GitHub Actions run.
 
-## Confirmed findings
+## Confirmed implementation
 
 ### APK clone and split APK handling
 
-1. `AppRepository.sourceFiles(packageName)` correctly collects `ApplicationInfo.sourceDir` followed by `splitSourceDirs`. Installed applications can therefore be enumerated as a base APK plus split APK paths.
-2. `CloneController.openCloneForInstalled(details)` currently rejects every installed app whose `sourcePaths.size != 1`. Installed split-APK applications cannot enter the clone flow.
-3. `CloneController.openCloneForSelectedApk()` accepts exactly one selected `.apk` file. There is no selected-set workflow for a base APK and its companion splits.
-4. `ApkCloner.clone()` explicitly rejects a manifest with a `split` attribute (`CloneProblem.SPLIT_APK`). Its implementation is single-APK only.
-5. `ApkSetInspector` is an inspection foundation only. It checks ZIP/manifest readability, package-name consistency, one base, unique split names, and basic split-name safety. It does not resolve `uses-split`, `configForSplit`, feature dependencies, ABI/density/language selection, or prove that a set is installable.
-6. The current APK handoff in `FilesScreen.openWithOtherApp()` uses `Intent.ACTION_VIEW` for one APK. No `PackageInstaller.Session` implementation was found in the inspected ShinManager source. A split set therefore has no atomic multi-package install path yet.
+1. `AppRepository.sourceFiles(packageName)` collects the base APK followed by installed split APK paths.
+2. `CloneController.openCloneForInstalled(details)` forwards all installed source paths into the shared clone flow; selected APK files can also be passed as a multi-file selection.
+3. `CloneController.startClone()` runs `ApkSetInspector.inspect()` before presenting the clone dialog. The controller selects `ApkCloner` for one APK and `ApkSetCloner` for a base + split set.
+4. `ApkSetCloner` transforms each manifest, repacks and signs each APK with the same local key, stages the complete set in a private temporary directory, and publishes the finished directory without replacing an existing result.
+5. `ApkSetInstaller` re-inspects the exported set and sends all APKs through one `PackageInstaller.Session`; it does not install only the base APK.
+6. `ApkSetSigner` can re-sign a structurally valid set without changing package metadata.
 
-### AXML and current inspector tests
+## Remaining functional limitations
 
-1. `ApkSetInspectorTest` uses `AxmlDocument.parse`, mutable `AxmlElement.attributes`, `AxmlAttribute`, `addString`, and `toBytes`; these APIs and constructor parameters match the current `Axml.kt` declarations on branch `next`.
-2. The referenced `src/test/resources/shinmanager-manifest.bin` fixture exists in the repository tree.
-3. This is a source-level consistency check only. It does not establish that the test compiles or passes.
+1. `ApkSetInspector` currently validates ZIP/manifest readability, package-name consistency, one base APK, unique split names, and basic split-name safety.
+2. It does not yet resolve `uses-split`, `configForSplit`, `isFeatureSplit`, versionCode consistency, ABI/density/language targeting, complete feature/config dependency graphs, or signing compatibility.
+3. Consequently, a structurally valid set is not proof that it is a complete or installable application. PackageInstaller remains the final compatibility gate; preflight validation should become stricter before this feature is considered complete.
+4. DEX inspection remains a metadata/string-pool viewer, not a full disassembler or decompiler.
+5. Encrypted ZIP preflight does not fully protect against source-file mutation after preflight. ZIP symlink metadata is not recreated as filesystem symlinks; extracted entries are written as regular files.
+6. File-hash and APK-info controllers should be reviewed for stale-result races when the same file path is reopened rapidly.
 
-## Work required before split cloning can be considered complete
+## Static source checks performed
 
-- Transform the base and every split manifest consistently while preserving split identity and dependency metadata.
-- Validate split dependency relationships and reject incomplete/incompatible sets before writing output.
-- Repack every APK and sign every output with the same local clone key.
-- Publish the complete output set without exposing partial results; clean up all temporary artifacts on failure/cancellation.
-- Install the complete set through one `PackageInstaller.Session`, with clear user confirmation and session failure reporting.
-- Add regression tests for transformation, dependency validation, output rollback, and install-session orchestration.
+- Verified clone controller dispatches one-file and multi-file flows to their respective cloners.
+- Verified set clone stages outputs before publishing the complete directory.
+- Verified installer re-inspects the set and writes every APK into one PackageInstaller session.
+- Verified all inspected UI source files had balanced braces, parentheses, and brackets; this is a lightweight text check, not a Kotlin parser.
+- No conflict markers were found in the inspected files.
 
-## Status
+## Verification boundary
 
-Manual source review: completed for the APK clone/split pipeline files listed above.
-
-Runtime verification: not performed by instruction. No claim is made that the current code builds, tests pass, or split cloning works.
+This audit is source-level only. It does not establish that Kotlin compiles, tests pass, APK installation succeeds on a device, or split dependency sets are installable. Runtime verification is intentionally deferred; development continues on implementation and static review.
