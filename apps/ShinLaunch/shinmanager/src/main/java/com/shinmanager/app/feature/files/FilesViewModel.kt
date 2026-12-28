@@ -80,6 +80,18 @@ data class CloneUiState(
     val running: Boolean = false,
 )
 
+data class ApkManifestEditUiState(
+    val source: File,
+    val outDir: File,
+    val packageName: String,
+    val appLabel: String,
+    val versionName: String,
+    val debuggable: Boolean,
+    val allowBackup: Boolean,
+    val usesCleartextTraffic: Boolean,
+    val running: Boolean = false,
+)
+
 data class RenameUiState(
     val files: List<File>,
     val spec: RenameSpec = RenameSpec(),
@@ -117,6 +129,7 @@ data class FilesUiState(
     val tools: ToolsUiState? = null,
     val rename: RenameUiState? = null,
     val clone: CloneUiState? = null,
+    val apkEdit: ApkManifestEditUiState? = null,
 )
 
 @HiltViewModel
@@ -510,6 +523,7 @@ class FilesViewModel @Inject constructor(
     private val viewers = ViewerController(viewModelScope, _state, ::record, ::reloadAll)
     private val renamer = BatchRenameController(viewModelScope, _state, ::selectedFiles, ::runOp, ::record, ::reloadAll)
     private val cloner = CloneController(viewModelScope, _state, storage, ::selectedFiles, ::activePane, ::record, ::reloadAll)
+    private val apkEditor = ApkEditorController(viewModelScope, _state, storage, ::reloadAll)
 
     fun openViewer(kind: ViewerKind, file: File) = viewers.openViewer(kind, file)
     fun onTextChange(text: String) = viewers.onTextChange(text)
@@ -532,6 +546,11 @@ class FilesViewModel @Inject constructor(
     fun updateClone(transform: (CloneUiState) -> CloneUiState) = cloner.updateClone(transform)
     fun closeClone() = cloner.closeClone()
     fun runClone() = cloner.runClone()
+
+    fun openApkManifestEditor(file: File) = activePane()?.path?.let { apkEditor.open(file, it) }
+    fun updateApkManifestEdit(transform: (ApkManifestEditUiState) -> ApkManifestEditUiState) = apkEditor.update(transform)
+    fun closeApkManifestEditor() = apkEditor.close()
+    fun saveApkManifestEdit() = apkEditor.save()
 
     // ---- internal ----
 
