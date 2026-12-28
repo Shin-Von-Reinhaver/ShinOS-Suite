@@ -133,9 +133,10 @@ object ApkSetInspector {
             }
 
             val featureAttribute = doc.findAttribute(manifest, "isFeatureSplit")
-            val isFeatureSplit = featureAttribute?.let {
-                if (it.dataType == TYPE_INT_BOOLEAN) it.data != 0 else false
-            } ?: false
+            if (featureAttribute != null && featureAttribute.dataType != TYPE_INT_BOOLEAN) {
+                return ApkSetInspection.Invalid(ApkSetProblem.MALFORMED_MANIFEST, file)
+            }
+            val isFeatureSplit = featureAttribute?.data?.let { it != 0 } ?: false
             val configForSplit = doc.findAttribute(manifest, "configForSplit")
                 ?.let(doc::stringValue)
             if (configForSplit != null && !SAFE_SPLIT_NAME.matches(configForSplit)) {
@@ -174,6 +175,9 @@ object ApkSetInspector {
         if (bases.isEmpty()) return ApkSetInspection.Invalid(ApkSetProblem.MISSING_BASE)
         if (bases.size > 1) return ApkSetInspection.Invalid(ApkSetProblem.MULTIPLE_BASES)
         val base = bases.single()
+        if (base.isFeatureSplit || base.configForSplit != null || base.usesSplits.isNotEmpty()) {
+            return ApkSetInspection.Invalid(ApkSetProblem.INVALID_SPLIT_DEPENDENCY, base.file)
+        }
 
         val versionCodes = parsed.mapNotNull { it.versionCode }.distinct()
         if (versionCodes.size > 1) return ApkSetInspection.Invalid(ApkSetProblem.VERSION_MISMATCH)
