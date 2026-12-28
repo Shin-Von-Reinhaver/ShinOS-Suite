@@ -3,6 +3,7 @@ package com.shinmanager.app.feature.files
 import com.shinmanager.app.feature.files.domain.ActivityType
 import com.shinmanager.app.feature.files.domain.HexDump
 import com.shinmanager.app.feature.files.domain.SaveResult
+import com.shinmanager.app.feature.files.domain.SqliteInspector
 import com.shinmanager.app.feature.files.domain.TextEncoding
 import com.shinmanager.app.feature.files.domain.TextFiles
 import com.shinmanager.app.feature.files.domain.TextLoad
@@ -56,6 +57,31 @@ internal class ViewerController(
             }
             ViewerKind.AUDIO -> _state.update { it.copy(viewer = ViewerState.Media(file, isVideo = false)) }
             ViewerKind.VIDEO -> _state.update { it.copy(viewer = ViewerState.Media(file, isVideo = true)) }
+            ViewerKind.DATABASE -> {
+                _state.update { it.copy(viewer = ViewerState.Database(file)) }
+                scope.launch {
+                    val tables = withContext(Dispatchers.IO) { SqliteInspector.listTables(file) }
+                    val first = tables.firstOrNull()
+                    val preview = first?.let { withContext(Dispatchers.IO) { SqliteInspector.preview(file, it) } }
+                    updateViewer<ViewerState.Database>(file) {
+                        it.copy(tables = tables, selectedTable = first, preview = preview, loading = false, failed = tables.isEmpty())
+                    }
+                }
+            }
+        }
+    }
+
+    fun selectDatabaseTable(tableName: String) {
+        val current = _state.value.viewer as? ViewerState.Database ?: return
+        if (tableName !in current.tables || current.loading) return
+        updateViewer<ViewerState.Database>(current.file) {
+            it.copy(selectedTable = tableName, preview = null, loading = true, failed = false)
+        }
+        scope.launch {
+            val preview = withContext(Dispatchers.IO) { SqliteInspector.preview(current.file, tableName) }
+            updateViewer<ViewerState.Database>(current.file) {
+                it.copy(preview = preview, loading = false, failed = preview == null)
+            }
         }
     }
 
