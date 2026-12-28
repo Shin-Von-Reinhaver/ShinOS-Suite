@@ -214,6 +214,8 @@ internal fun ActionBar(
     onCompress: () -> Unit,
     onAdvancedCompress: () -> Unit,
     onBackupSelected: () -> Unit,
+    onSignApkSet: () -> Unit,
+    canSignApkSet: Boolean,
     onExtract: () -> Unit,
     onOpenInTab: () -> Unit,
     onBatchRename: () -> Unit,
@@ -287,6 +289,12 @@ internal fun ActionBar(
                         enabled = selectedCount > 0,
                         onClick = { menu = false; onBackupSelected() },
                     )
+                    if (canSignApkSet) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_sign_apk_set)) },
+                            onClick = { menu = false; onSignApkSet() },
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_extract)) },
                         enabled = canExtract,
