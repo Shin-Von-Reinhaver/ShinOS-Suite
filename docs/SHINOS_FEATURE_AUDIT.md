@@ -21,6 +21,7 @@ This report tracks selected Shizuku-related integration work for the unified Shi
 - Installed-app version metadata is fetched for the requested package only; exporting one APK no longer loads and maps the full installed-app list just to obtain its version.
 - APK cloning now converts key-store and unexpected I/O exceptions into a failure result while allowing coroutine cancellation to propagate.
 - Local recursive directory copies are all-or-nothing: a failed child copy rolls back the partial destination tree. Each file copy uses a unique same-directory temporary file and a no-replace move, so stale temporary files and concurrent copies cannot silently overwrite another result.
+- ZIP extraction and creation now allocate unique same-directory temporary files and publish them with a no-replace move. A stale file named like the former predictable `.shinpart` path is preserved; a concurrent destination creation is not overwritten.
 - Trash metadata accepts only a single safe payload name and ignores symlinked trash entries/payloads, preventing a crafted metadata file from restoring a path outside its trash item.
 - Regression tests were authored for rename conflict detection and trash metadata traversal. Tests are NOT RUN.
 
@@ -105,6 +106,7 @@ Status: IN_PROGRESS — source and contract tests have been added to next; tests
 - [2026-12-27] Follow-up source changes committed to `next`: SAF rename/error-boundary cleanup, trash metadata path hardening, targeted APK metadata lookup, clone failure-state handling, unique OSCore corruption quarantine, and balanced ShinTools password generation. Regression tests were added but NOT RUN. Gradle build, unit tests, APK assembly, device testing, and GitHub Actions remain intentionally unrun.
 - [2026-12-28] Additional hardening committed to `next`: ShinManager recursive copy rollback and unique no-overwrite temporary files; OSCore JSON writes now use isolated temporary files. Regression tests were authored but NOT RUN. Build, tests, APK assembly, device testing, and GitHub Actions remain unrun.
 - [2026-12-28] ShinTools update committed to `next`: Base64 decoding validates UTF-8 strictly and accepts multiline whitespace; generated passwords are excluded from saved-instance state. Regression tests were authored but NOT RUN. Build, tests, APK assembly, device testing, and GitHub Actions remain unrun.
+- [2026-12-28] ShinManager ZIP operations now use unique same-directory temporary files and no-replace publication for extraction and archive creation. Regression tests cover preservation of stale predictable temp files; tests remain NOT RUN. Build, tests, APK assembly, device testing, and GitHub Actions remain unrun.
 
 - [2026-12-27] Repository/branch audit: only `main` and `next` exist; `next` contains the integration work and `main` remains the stable branch. Commit counts are intentionally omitted because they change with each follow-up commit.
 - [2026-12-27] Source audit: Shizuku-API repository is public and MIT-licensed; Maven Central publishes API/provider 13.1.5.
