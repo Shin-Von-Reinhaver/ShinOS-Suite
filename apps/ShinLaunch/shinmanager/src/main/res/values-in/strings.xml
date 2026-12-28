@@ -281,6 +281,18 @@
     <string name="app_cannot_open">Aplikasi ini tidak bisa dibuka.</string>
     <string name="feature_apps">Pengelola aplikasi (daftar, detail, ekspor APK)</string>
     <string name="feature_apk_edit">Edit APK (manifest, dex, resource)</string>
+    <string name="action_edit_apk_manifest">Edit manifest APK</string>
+    <string name="apk_edit_title">Edit manifest APK</string>
+    <string name="apk_edit_label">Nama aplikasi</string>
+    <string name="apk_edit_version">Versi aplikasi</string>
+    <string name="apk_edit_debuggable">Mode debug</string>
+    <string name="apk_edit_allow_backup">Izinkan pencadangan</string>
+    <string name="apk_edit_cleartext">Izinkan trafik HTTP tanpa enkripsi</string>
+    <string name="apk_edit_warning">Hasil ditandatangani ulang dengan kunci lokal ShinManager. Tanda tangan asli dihapus; aplikasi mungkin tidak dapat diperbarui di atas aplikasi asli.</string>
+    <string name="apk_edit_working">Mengedit dan menandatangani APK...</string>
+    <string name="apk_edit_done">APK hasil edit dibuat: %1$s.</string>
+    <string name="apk_edit_failed">Pengeditan manifest APK gagal.</string>
+    <string name="apk_edit_unreadable">Manifest APK tidak dapat dibaca atau APK merupakan split.</string>
 
     <!-- Kloning APK, izin saat dibuka -->
     <string name="perm_not_now">Nanti saja</string>
