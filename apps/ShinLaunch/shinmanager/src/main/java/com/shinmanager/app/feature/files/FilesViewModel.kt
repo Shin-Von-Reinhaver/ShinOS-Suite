@@ -363,6 +363,20 @@ class FilesViewModel @Inject constructor(
         }
     }
 
+    fun backupSelectedFiles() {
+        val files = selectedFiles()
+        val parent = activePane()?.path ?: return
+        if (files.isEmpty()) return
+        runOp {
+            val name = "ShinManager-backup-${System.currentTimeMillis()}.tar.gz"
+            val out = FileOperations.uniqueTarget(parent, name, false)
+                ?: return@runOp UiMessage(R.string.msg_failed, detail = FailureReason.IO_ERROR)
+            val report = AdvancedArchiveEngine.create(files, out, AdvancedArchiveFormat.TAR_GZ)
+            record(ActivityType.FILE_BACKUP, report.aborted == null && report.issues.isEmpty(), report.files, out.name)
+            archiveMessage(report, out.name)
+        }
+    }
+
     fun extractSelected() {
         val archive = selectedFiles().singleOrNull()?.takeIf { it.isExtractableArchive() } ?: return
         val parent = activePane()?.path ?: return
