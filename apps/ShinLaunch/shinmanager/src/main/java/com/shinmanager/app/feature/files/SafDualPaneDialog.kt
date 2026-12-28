@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -22,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -148,12 +150,25 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
         ) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    Text("ShinManager • Dual-pane", style = MaterialTheme.typography.titleLarge)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Dual-pane manager", style = MaterialTheme.typography.titleLarge)
+                        Text("Salin, pindahkan, dan bandingkan dua folder SAF.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     TextButton(onClick = onDismiss) { Text("Tutup") }
                 }
-                Text(notice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                Surface(
+                    color = if (busy) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text(
+                        notice,
+                        modifier = Modifier.fillMaxWidth().padding(10.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (busy) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 BoxWithConstraints(Modifier.weight(1f)) {
                     val wide = maxWidth >= 700.dp
                     if (wide) {
@@ -168,13 +183,18 @@ fun SafDualPaneDialog(repository: SafStorageRepository, onDismiss: () -> Unit) {
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Button(onClick = { transfer(false, true) }, enabled = !busy && leftSelected != null && rightRoot != null) { Text("Kiri → Kanan") }
-                    OutlinedButton(onClick = { transfer(false, false) }, enabled = !busy && rightSelected != null && leftRoot != null) { Text("Kanan → Kiri") }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    TextButton(onClick = { moveFromLeft = true; confirmMove = true }, enabled = !busy && leftSelected != null && rightRoot != null) { Text("Pindah kiri → kanan") }
-                    TextButton(onClick = { moveFromLeft = false; confirmMove = true }, enabled = !busy && rightSelected != null && leftRoot != null) { Text("Pindah kanan → kiri") }
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Transfer", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Button(onClick = { transfer(false, true) }, enabled = !busy && leftSelected != null && rightRoot != null, modifier = Modifier.weight(1f)) { Text("Kiri → Kanan") }
+                            OutlinedButton(onClick = { transfer(false, false) }, enabled = !busy && rightSelected != null && leftRoot != null, modifier = Modifier.weight(1f)) { Text("Kanan → Kiri") }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            TextButton(onClick = { moveFromLeft = true; confirmMove = true }, enabled = !busy && leftSelected != null && rightRoot != null, modifier = Modifier.weight(1f)) { Text("Pindah kiri → kanan") }
+                            TextButton(onClick = { moveFromLeft = false; confirmMove = true }, enabled = !busy && rightSelected != null && leftRoot != null, modifier = Modifier.weight(1f)) { Text("Pindah kanan → kiri") }
+                        }
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(onClick = { showComparison = true }, enabled = leftRoot != null && rightRoot != null && !busy) { Text("Bandingkan folder") }
@@ -287,27 +307,66 @@ private fun DualSafPanel(
     onSelect: (SafEntry?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Panel $title", style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Button(onClick = onPick) { Text(if (path.isEmpty()) "Pilih folder" else "Ganti") }
-            OutlinedButton(onClick = { if (path.size > 1) onPath(path.dropLast(1)) }, enabled = path.size > 1) { Text("Naik") }
-        }
-        Text(path.lastOrNull()?.lastPathSegment ?: "Belum dipilih", style = MaterialTheme.typography.bodySmall, maxLines = 1)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            items(entries, key = { it.uri.toString() }) { entry ->
-                val active = selected?.uri == entry.uri
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable {
-                        if (entry.isDirectory) onPath(path + entry.uri)
-                        else onSelect(if (active) null else entry)
-                    },
+    Surface(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Panel $title", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text("${entries.size} item", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = onPick) { Text(if (path.isEmpty()) "Pilih folder" else "Ganti folder") }
+                OutlinedButton(onClick = { if (path.size > 1) onPath(path.dropLast(1)) }, enabled = path.size > 1) { Text("Naik") }
+            }
+            Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(10.dp)) {
+                Text(
+                    path.lastOrNull()?.lastPathSegment ?: "Belum ada folder dipilih",
+                    modifier = Modifier.fillMaxWidth().padding(9.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                )
+            }
+            if (entries.isEmpty()) {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        (if (active) "✓ " else "") + (if (entry.isDirectory) "📁 " else "📄 ") + entry.name,
-                        modifier = Modifier.padding(8.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    Text(if (path.isEmpty()) "Pilih folder untuk mulai." else "Folder kosong.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    items(entries, key = { it.uri.toString() }) { entry ->
+                        val active = selected?.uri == entry.uri
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                if (entry.isDirectory) onPath(path + entry.uri)
+                                else onSelect(if (active) null else entry)
+                            },
+                            color = if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(10.dp),
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            ) {
+                                Text(if (entry.isDirectory) "📁" else "📄")
+                                Text(
+                                    entry.name,
+                                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                )
+                                if (!entry.isDirectory) {
+                                    Text(SafMetadataFormatter.formatSize(entry.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (active) Text("✓", modifier = Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
                 }
             }
         }
