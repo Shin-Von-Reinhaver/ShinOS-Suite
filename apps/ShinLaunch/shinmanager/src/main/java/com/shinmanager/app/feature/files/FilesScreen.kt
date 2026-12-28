@@ -710,6 +710,7 @@ private fun OpenDialog(
     onManifestEdit: () -> Unit,
     onHexEdit: () -> Unit,
     onApkInfo: () -> Unit,
+    onSignApk: () -> Unit,
     onOtherApp: () -> Unit,
     onViewer: (ViewerKind) -> Unit,
     onDismiss: () -> Unit,
@@ -759,6 +760,7 @@ private fun OpenDialog(
         }
         if (entry.extension.equals("apk", ignoreCase = true)) {
             add(R.string.action_apk_info to onApkInfo)
+            add(R.string.action_sign_apk to onSignApk)
         }
         add(R.string.edit_hex to onHexEdit)
     }
