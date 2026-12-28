@@ -100,7 +100,7 @@ private fun ViewerHeader(viewer: ViewerState, vm: FilesViewModel) {
                 )
                 Text(
                     when (viewer) {
-                        is ViewerState.Text -> stringResource(R.string.text_save)
+                        is ViewerState.Text -> "TEXT"
                         is ViewerState.Hex -> "HEX"
                         is ViewerState.Image -> "IMAGE"
                         is ViewerState.Media -> "MEDIA"
