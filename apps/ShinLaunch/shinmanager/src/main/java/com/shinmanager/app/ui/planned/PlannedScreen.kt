@@ -52,7 +52,7 @@ fun PlannedScreen(@StringRes titleRes: Int, modifier: Modifier = Modifier) {
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    "DIRencanakan".uppercase(),
+                    "DALAM PENGEMBANGAN",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
