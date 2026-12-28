@@ -66,12 +66,12 @@ object ApkSetInspector {
                     zip.getInputStream(entry).use { input ->
                         val output = ByteArrayOutputStream()
                         val buffer = ByteArray(8 * 1024)
-                        var total = 0
+                        var total = 0L
                         while (true) {
                             val count = input.read(buffer)
                             if (count < 0) break
-                            total += count
-                            if (total > MAX_MANIFEST_BYTES) {
+                            total += count.toLong()
+                            if (total > MAX_MANIFEST_BYTES.toLong()) {
                                 return ApkSetInspection.Invalid(ApkSetProblem.MALFORMED_MANIFEST, file)
                             }
                             output.write(buffer, 0, count)
@@ -104,9 +104,14 @@ object ApkSetInspector {
             if (!PackageNames.isValid(packageName)) {
                 return ApkSetInspection.Invalid(ApkSetProblem.INVALID_PACKAGE, file)
             }
-            val splitName = doc.findAttribute(manifest, "split", android = false)
-                ?.let(doc::stringValue)
-            if (splitName != null && (splitName.isBlank() || splitName.contains('/') || splitName.contains('\\'))) {
+            val splitAttribute = doc.findAttribute(manifest, "split", android = false)
+            val splitName = splitAttribute?.let(doc::stringValue)
+            if (splitAttribute != null && (
+                    splitName.isNullOrBlank() ||
+                        splitName.contains('/') ||
+                        splitName.contains('\\')
+                )
+            ) {
                 return ApkSetInspection.Invalid(ApkSetProblem.MALFORMED_MANIFEST, file)
             }
             parsed += ParsedApk(file, packageName, splitName)
