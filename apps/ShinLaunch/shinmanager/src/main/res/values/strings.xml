@@ -177,7 +177,7 @@
     <string name="archive_dest">The destination is not empty.</string>
     <string name="archive_symlink">A symbolic link was skipped.</string>
     <string name="feature_files_archive">ZIP: compress and safe extract</string>
-    <string name="feature_files_archive_other">7z, TAR and TAR.GZ archives (RAR/encryption planned)</string>
+    <string name="feature_files_archive_other">7z, TAR, TAR.GZ and RAR extraction (RAR is read-only)</string>
 
     <!-- Penampil -->
     <string name="open_with_app">Open with another app</string>
