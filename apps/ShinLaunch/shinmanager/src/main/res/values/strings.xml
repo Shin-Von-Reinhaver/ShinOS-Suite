@@ -164,6 +164,10 @@
     <string name="archive_format_tar">TAR</string>
     <string name="archive_format_targz">TAR.GZ</string>
     <string name="archive_format_7z">7z</string>
+    <string name="archive_format_encrypted_zip">AES-256 encrypted ZIP</string>
+    <string name="archive_encrypted_zip_title">Create encrypted ZIP</string>
+    <string name="archive_password_confirm">Confirm password</string>
+    <string name="archive_encrypted_zip_note">Use at least 8 characters. Files are encrypted with AES-256; keep the password because it cannot be recovered.</string>
     <string name="action_extract">Extract here</string>
     <string name="action_open_new_tab">Open in new tab</string>
     <string name="msg_archive_done">Done: %1$d files, %2$d folders -> %3$s.</string>
