@@ -1,12 +1,17 @@
 package com.shinmanager.app.feature.files
 
 import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -16,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -61,23 +67,58 @@ fun SafTextEditorDialog(
 
     AlertDialog(
         onDismissRequest = requestDismiss,
-        title = { Text("Edit • $displayName") },
+        title = { Text("Edit dokumen") },
         text = {
-            Column {
-                if (loading) CircularProgressIndicator()
-                else if (loadError == null) OutlinedTextField(
-                    value = content,
-                    onValueChange = {
-                        content = it
-                        saveError = null
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 420.dp),
-                    label = { Text("UTF-8 (maks. 2 MiB)") },
-                    minLines = 8,
-                    maxLines = 18,
-                )
-                loadError?.let { Text(it) }
-                saveError?.let { Text(it) }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(displayName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                when {
+                    loading -> Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            CircularProgressIndicator()
+                            Text("Membaca dokumen…", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    loadError != null -> Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Text(
+                            loadError.orEmpty(),
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(12.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    else -> OutlinedTextField(
+                        value = content,
+                        onValueChange = {
+                            content = it
+                            saveError = null
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 420.dp),
+                        label = { Text("UTF-8 (maks. 2 MiB)") },
+                        minLines = 8,
+                        maxLines = 18,
+                        shape = RoundedCornerShape(14.dp),
+                    )
+                }
+                saveError?.let {
+                    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(12.dp)) {
+                        Text(it, modifier = Modifier.padding(10.dp), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (saving) {
+                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
+                        Text("Menyimpan perubahan…", modifier = Modifier.padding(10.dp), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
         },
         confirmButton = {
