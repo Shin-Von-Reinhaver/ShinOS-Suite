@@ -9,6 +9,7 @@ import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import java.util.concurrent.Executors
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -223,5 +224,75 @@ class ApkClonerTest {
         assertArrayEquals(first.certificate.encoded, second.certificate.encoded)
         assertNotNull(second.privateKey)
         first.certificate.verify(first.certificate.publicKey)
+    }
+
+    @Test
+    fun cloneSigningKeyIsStoredAsOneBundleAndReused() {
+        val dir = tmp.newFolder()
+        val first = CloneKeyStore(dir).loadOrCreate()
+
+        assertTrue(File(dir, "clone-signing.bundle").isFile)
+        assertFalse(File(dir, "clone-signing.pk8").exists())
+        assertFalse(File(dir, "clone-signing.crt").exists())
+
+        val second = CloneKeyStore(dir).loadOrCreate()
+        assertArrayEquals(first.certificate.encoded, second.certificate.encoded)
+    }
+
+    @Test
+    fun legacySigningPairIsMigratedWithoutChangingIdentity() {
+        val dir = tmp.newFolder()
+        val legacy = SelfSignedCertificate.generate("Legacy clone")
+        File(dir, "clone-signing.pk8").writeBytes(legacy.privateKey.encoded)
+        File(dir, "clone-signing.crt").writeBytes(legacy.certificate.encoded)
+
+        val migrated = CloneKeyStore(dir).loadOrCreate()
+
+        assertArrayEquals(legacy.certificate.encoded, migrated.certificate.encoded)
+        assertTrue(File(dir, "clone-signing.bundle").isFile)
+        assertFalse(File(dir, "clone-signing.pk8").exists())
+        assertFalse(File(dir, "clone-signing.crt").exists())
+    }
+
+    @Test
+    fun mismatchedLegacySigningPairIsRejectedAndPreserved() {
+        val dir = tmp.newFolder()
+        val first = SelfSignedCertificate.generate("Legacy one")
+        val second = SelfSignedCertificate.generate("Legacy two")
+        val keyFile = File(dir, "clone-signing.pk8").apply { writeBytes(first.privateKey.encoded) }
+        val certFile = File(dir, "clone-signing.crt").apply { writeBytes(second.certificate.encoded) }
+
+        val result = runCatching { CloneKeyStore(dir).loadOrCreate() }
+
+        assertTrue(result.isFailure)
+        assertTrue(keyFile.isFile)
+        assertTrue(certFile.isFile)
+        assertFalse(File(dir, "clone-signing.bundle").exists())
+    }
+
+    @Test
+    fun corruptBundleIsNotSilentlyReplaced() {
+        val dir = tmp.newFolder()
+        val bundle = File(dir, "clone-signing.bundle").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
+
+        val result = runCatching { CloneKeyStore(dir).loadOrCreate() }
+
+        assertTrue(result.isFailure)
+        assertArrayEquals(byteArrayOf(1, 2, 3, 4), bundle.readBytes())
+    }
+
+    @Test
+    fun concurrentFirstLoadsShareOneSigningIdentity() {
+        val dir = tmp.newFolder()
+        val pool = Executors.newFixedThreadPool(6)
+        try {
+            val results = (1..6).map {
+                pool.submit<ByteArray> { CloneKeyStore(dir).loadOrCreate().certificate.encoded }
+            }.map { it.get() }
+
+            results.drop(1).forEach { assertArrayEquals(results.first(), it) }
+        } finally {
+            pool.shutdownNow()
+        }
     }
 }
