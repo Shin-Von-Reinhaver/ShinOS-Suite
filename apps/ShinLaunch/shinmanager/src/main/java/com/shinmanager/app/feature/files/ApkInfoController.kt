@@ -25,7 +25,7 @@ internal class ApkInfoController(
             val metadata = withContext(Dispatchers.IO) { ApkMetadataInspector.inspect(file) }
             state.update { current ->
                 val info = current.apkInfo
-                if (generation == requestGeneration && info?.source == file) {
+                if (generation == requestGeneration && info != null && info.source == file) {
                     current.copy(
                         apkInfo = info.copy(metadata = metadata, loading = false, failed = metadata == null),
                     )
