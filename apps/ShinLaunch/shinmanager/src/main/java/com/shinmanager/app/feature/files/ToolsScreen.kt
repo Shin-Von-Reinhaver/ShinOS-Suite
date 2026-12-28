@@ -264,19 +264,29 @@ private fun StorageTab(t: ToolsUiState, vm: FilesViewModel) {
             }
             item { Text(stringResource(R.string.storage_largest_files), style = MaterialTheme.typography.titleSmall) }
             items(report.largestFiles) { f ->
-                ListItem(
-                    modifier = Modifier.clickable { vm.revealInPane(File(f.path)) },
-                    headlineContent = { Text(File(f.path).name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text(size(f.bytes)) },
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { vm.revealInPane(File(f.path)) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    ListItem(
+                        headlineContent = { Text(File(f.path).name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text(size(f.bytes)) },
+                    )
+                }
             }
             item { Text(stringResource(R.string.storage_largest_items), style = MaterialTheme.typography.titleSmall) }
             items(report.largestChildren) { c ->
-                ListItem(
-                    modifier = Modifier.clickable { vm.revealInPane(File(c.path)) },
-                    headlineContent = { Text(File(c.path).name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text(size(c.bytes)) },
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { vm.revealInPane(File(c.path)) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    ListItem(
+                        headlineContent = { Text(File(c.path).name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text(size(c.bytes)) },
+                    )
+                }
             }
         }
     }
@@ -414,10 +424,16 @@ private fun CompareTab(t: ToolsUiState, vm: FilesViewModel) {
                     entry.leftSize?.let { "L: ${Formatter.formatShortFileSize(context, it)}" },
                     entry.rightSize?.let { "R: ${Formatter.formatShortFileSize(context, it)}" },
                 ).joinToString("  ")
-                ListItem(
-                    headlineContent = { Text(entry.relativePath, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text(listOf(stringResource(compareLabel(entry.status)), sizes).filter { it.isNotEmpty() }.joinToString(" - ")) },
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    ListItem(
+                        headlineContent = { Text(entry.relativePath, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text(listOf(stringResource(compareLabel(entry.status)), sizes).filter { it.isNotEmpty() }.joinToString(" - ")) },
+                    )
+                }
             }
         }
     }
