@@ -459,4 +459,6 @@
     <string name="apk_sign_failed">Penandatanganan APK gagal.</string>
     <string name="activity_apk_sign">Menandatangani APK (%1$d file)</string>
     <string name="feature_apk_signing">Penandatangan APK offline</string>
+    <string name="action_sign_apk_set">Tanda tangani set APK</string>
+    <string name="apk_set_sign_done">Set APK berhasil ditandatangani: %1$s (%2$d APK).</string>
 </resources>
