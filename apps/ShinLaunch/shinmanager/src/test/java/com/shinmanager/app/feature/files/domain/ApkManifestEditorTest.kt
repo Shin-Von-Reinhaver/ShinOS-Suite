@@ -68,6 +68,20 @@ class ApkManifestEditorTest {
     }
 
     @Test
+    fun inspectPreservesPlatformCleartextDefaultWhenAttributeIsAbsent() {
+        val source = sourceApk()
+        val doc = AxmlDocument.parse(fixture)
+        val sdk = doc.nodes.filterIsInstance<AxmlNode.Start>()
+            .firstOrNull { doc.elementName(it.element) == "uses-sdk" }?.element
+        val targetSdk = sdk?.let { doc.findAttribute(it, "targetSdkVersion")?.data }
+        val expectedDefault = targetSdk == null || targetSdk <= 27
+
+        val info = ApkManifestEditor.inspect(source)
+
+        assertEquals(expectedDefault, info?.usesCleartextTraffic)
+    }
+
+    @Test
     fun rejectsSplitApkBecauseEditingOnePartWouldBreakTheSet() {
         val source = sourceApk()
         val doc = AxmlDocument.parse(fixture)
