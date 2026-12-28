@@ -128,6 +128,20 @@ class TextFilesTest {
     }
 
     @Test
+    fun savingDoesNotOverwriteAnExistingPredictableTemporaryFile() {
+        val dir = tmp.newFolder()
+        val f = File(dir, "a.txt").also { it.writeText("x") }
+        val reserved = File(dir, ".a.txt.shinpart").also { it.writeText("data milik operasi lain") }
+        val doc = loadOk(f)
+
+        val result = save(f, doc, "hasil")
+
+        assertTrue(result is SaveResult.Ok)
+        assertEquals("hasil", f.readText())
+        assertEquals("data milik operasi lain", reserved.readText())
+    }
+
+    @Test
     fun savingLeavesNoTemporaryFile() {
         val dir = tmp.newFolder()
         val f = File(dir, "a.txt").also { it.writeText("x") }
