@@ -276,19 +276,18 @@ object FileOperations {
         // operations merely because a tree exceeds our safety budget.
         val pending = ArrayDeque<Pair<File, Int>>()
         pending.addLast(file to 0)
-        var entries = 0
+        var discovered = 1
         while (pending.isNotEmpty()) {
             val (current, depth) = pending.removeLast()
-            entries++
-            if (entries > MAX_TREE_ENTRIES || depth > MAX_TREE_DEPTH) return false
+            if (depth > MAX_TREE_DEPTH) return false
             if (!Files.isSymbolicLink(current.toPath()) && current.isDirectory) {
                 try {
                     Files.newDirectoryStream(current.toPath()).use { children ->
                         for (childPath in children) {
                             val childDepth = depth + 1
                             if (childDepth > MAX_TREE_DEPTH) return false
-                            entries++
-                            if (entries + pending.size >= MAX_TREE_ENTRIES) return false
+                            discovered++
+                            if (discovered > MAX_TREE_ENTRIES) return false
                             pending.addLast(childPath.toFile() to childDepth)
                         }
                     }
