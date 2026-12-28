@@ -177,7 +177,7 @@
     <string name="archive_dest">Tujuan tidak kosong.</string>
     <string name="archive_symlink">Symbolic link dilewati.</string>
     <string name="feature_files_archive">ZIP: kompres dan ekstrak aman</string>
-    <string name="feature_files_archive_other">Arsip 7z, RAR, TAR, dan terenkripsi</string>
+    <string name="feature_files_archive_other">Arsip 7z, TAR, dan TAR.GZ (RAR/enkripsi direncanakan)</string>
 
     <!-- Penampil -->
     <string name="open_with_app">Buka dengan aplikasi lain</string>
@@ -368,7 +368,7 @@
     <string name="backup_p_large">File terlalu besar untuk cadangan pengaturan.</string>
     <string name="backup_confirm_title">Pulihkan pengaturan ini?</string>
     <string name="backup_confirm_body">Tema: %1$s. Mode Offline: %2$s. Bookmark: %3$d (menggantikan bookmark Anda saat ini).</string>
-    <string name="backup_files_note">Cadangan file dan folder masih direncanakan dan belum tersedia.</string>
+    <string name="backup_files_note">Gunakan pengelola file untuk mencadangkan pilihan file/folder ke arsip TAR.GZ offline.</string>
     <string name="privacy_network">Jaringan</string>
     <string name="privacy_net_no">Aplikasi ini tidak punya izin internet, jadi tidak bisa mengirim apa pun keluar dari perangkat Anda.</string>
     <string name="privacy_net_yes">Aplikasi ini punya izin internet.</string>
