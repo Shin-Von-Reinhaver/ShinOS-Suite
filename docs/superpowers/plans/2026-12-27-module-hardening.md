@@ -2,14 +2,14 @@
 
 **Date:** 2026-12-27  
 **Branch:** `next`  
-**Status:** Implementation complete; Gradle/JUnit execution pending.
+**Status:** Implementation items in this plan are committed; runtime verification is intentionally deferred.
 
 ## Workflow
 
 1. Inspect the current `next` branch and module boundaries.
 2. Identify concrete correctness, data-safety, and offline-first issues.
-3. Implement the smallest targeted changes with regression tests.
-4. Re-read the committed sources and perform static contract checks.
+3. Implement targeted changes alongside regression coverage.
+4. Re-read committed sources and perform static contract checks.
 5. Do not modify `main` or trigger GitHub Actions without explicit approval.
 
 ## ShinManager — SAF root safety
@@ -27,23 +27,24 @@
 - Prefer an atomic filesystem move and fall back to a replace move only when atomic moves are unsupported.
 - Never delete the previous destination as a precondition for installing the new file.
 - Clean up only the temporary file after a failed write.
-- Add tests for successful replacement and for preserving the previous file when replacement fails.
+- Add regression coverage for successful replacement and preserving the previous file when replacement fails.
 
 ## ShinTools — offline asset contract
 
-- Remove Google Fonts and Google Fonts static-host link dependencies from the bundled ToolsWeb home, image, PDF, and video pages.
+- Remove Google Fonts and Google Fonts static-host link dependencies from bundled ToolsWeb home, image, PDF, and video pages.
 - Keep font rendering on available device/system fonts so these pages do not depend on blocked CDN requests.
 - Correct stale help/translation copy that described OCR or decorative fonts as requiring a first-time internet download.
-- Add an asset-contract test that rejects remote Google Fonts references.
+- Add an asset-contract check that rejects remote Google Fonts references.
 
 ## Validation record
 
-- Static source checks: passed for the SAF root guards, JSON replacement flow, regression-test presence, and removal of Google Fonts references.
-- Gradle/JUnit: not executed in this session; no local build environment was used.
-- GitHub Actions: not triggered.
+- Static source checks: passed for the SAF root guards, JSON replacement flow, regression-coverage presence, and removal of Google Fonts references.
+- Gradle/JUnit and GitHub Actions were not run. Runtime verification is deferred and is not part of the active implementation queue.
 
-## Follow-up backlog
+## Active implementation focus
 
-- Evaluate an actually offline font-identification approach (model/data licensing, APK size, supported scripts, and device performance) before presenting font recognition as implemented.
-- Run the ShinLaunch unit-test suite and Android build locally or in an explicitly approved CI run.
-- Continue the next development cycle in this order: Superpowers workflow, ShinManager, OSCore, then ShinTools.
+- Continue improving ShinManager's file-operation correctness and archive safety.
+- Complete split APK preflight validation, including manifest dependency relationships and version/targeting consistency, before presenting a set as install-ready.
+- Review asynchronous file-inspection controllers for stale-result races and cancellation behavior.
+- Continue offline-first migration of useful ToolsWeb utilities into native ShinTools where it materially improves integration.
+- Keep user-facing feature status accurate: implemented, limited, or planned; do not present placeholders as working tools.
