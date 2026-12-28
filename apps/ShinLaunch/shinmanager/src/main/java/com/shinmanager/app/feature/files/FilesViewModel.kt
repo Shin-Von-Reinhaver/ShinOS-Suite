@@ -379,26 +379,26 @@ class FilesViewModel @Inject constructor(
 
     fun extractSelected(password: CharArray? = null) {
         val archive = selectedFiles().singleOrNull()?.takeIf { it.isExtractableArchive() } ?: run { password?.fill(0.toChar()); return }
-        val parent = activePane()?.path ?: return
+        val parent = activePane()?.path ?: run { password?.fill(0.toChar()); return }
         runOp {
-            val dest = FileOperations.uniqueTarget(parent, archive.nameWithoutExtension.ifBlank { "Extracted" }, true)
-            if (dest == null || !dest.mkdir()) {
-                UiMessage(R.string.msg_failed, detail = FailureReason.IO_ERROR)
-            } else {
-                val advanced = archive.isAdvancedArchive()
-                val report = try {
-                    if (advanced) {
+            try {
+                val dest = FileOperations.uniqueTarget(parent, archive.nameWithoutExtension.ifBlank { "Extracted" }, true)
+                if (dest == null || !dest.mkdir()) {
+                    UiMessage(R.string.msg_failed, detail = FailureReason.IO_ERROR)
+                } else {
+                    val advanced = archive.isAdvancedArchive()
+                    val report = if (advanced) {
                         AdvancedArchiveEngine.extract(archive, dest, password = password)
                     } else {
                         ZipEngine.extract(archive, dest)
                     }
-                } finally {
-                    password?.fill(0.toChar())
+                    if (report.aborted != null) dest.delete()
+                    val type = if (advanced) ActivityType.ARCHIVE_EXTRACT else ActivityType.ZIP_EXTRACT
+                    record(type, report.aborted == null && report.issues.isEmpty(), report.files, dest.name)
+                    archiveMessage(report, dest.name)
                 }
-                if (report.aborted != null) dest.delete()
-                val type = if (advanced) ActivityType.ARCHIVE_EXTRACT else ActivityType.ZIP_EXTRACT
-                record(type, report.aborted == null && report.issues.isEmpty(), report.files, dest.name)
-                archiveMessage(report, dest.name)
+            } finally {
+                password?.fill(0.toChar())
             }
         }
     }
