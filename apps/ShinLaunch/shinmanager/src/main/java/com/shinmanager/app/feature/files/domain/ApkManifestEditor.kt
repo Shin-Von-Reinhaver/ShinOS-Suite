@@ -62,6 +62,10 @@ object ApkManifestEditor {
                 ?.let(doc::stringValue)?.takeIf(PackageNames::isValid) ?: return null
             val application = doc.nodes.filterIsInstance<AxmlNode.Start>()
                 .firstOrNull { doc.elementName(it.element) == "application" }?.element ?: return null
+            val targetSdk = doc.nodes.filterIsInstance<AxmlNode.Start>()
+                .firstOrNull { doc.elementName(it.element) == "uses-sdk" }?.element
+                ?.let { doc.findAttribute(it, "targetSdkVersion")?.data }
+            val defaultCleartext = targetSdk == null || targetSdk <= 27
             fun bool(name: String): Boolean? = doc.findAttribute(application, name)?.let {
                 if (it.dataType == TYPE_INT_BOOLEAN) it.data != 0 else null
             }
@@ -71,7 +75,7 @@ object ApkManifestEditor {
                 versionName = doc.findAttribute(manifest, "versionName")?.let(doc::stringValue),
                 debuggable = bool("debuggable"),
                 allowBackup = bool("allowBackup"),
-                usesCleartextTraffic = bool("usesCleartextTraffic"),
+                usesCleartextTraffic = bool("usesCleartextTraffic") ?: defaultCleartext,
             )
         } catch (_: IOException) {
             null
@@ -121,6 +125,10 @@ object ApkManifestEditor {
         val application = doc.nodes.filterIsInstance<AxmlNode.Start>()
             .firstOrNull { doc.elementName(it.element) == "application" }?.element
             ?: return ApkManifestEditResult.Failed(ApkManifestEditProblem.MALFORMED_MANIFEST)
+        val targetSdk = doc.nodes.filterIsInstance<AxmlNode.Start>()
+            .firstOrNull { doc.elementName(it.element) == "uses-sdk" }?.element
+            ?.let { doc.findAttribute(it, "targetSdkVersion")?.data }
+        val defaultCleartext = targetSdk == null || targetSdk <= 27
 
         var changed = 0
         fun setString(element: AxmlElement, name: String, value: String?) {
@@ -137,17 +145,22 @@ object ApkManifestEditor {
                 changed++
             }
         }
-        fun setBoolean(name: String, value: Boolean?) {
+        fun setBoolean(name: String, value: Boolean?, defaultValue: Boolean) {
             if (value == null) return
-            val attr = doc.findAttribute(application, name) ?: AxmlAttribute(
-                namespace = doc.addString(AxmlDocument.ANDROID_NS),
-                name = doc.addString(name),
-                rawValue = -1,
-                dataType = TYPE_INT_BOOLEAN,
-                data = 0,
-            ).also { application.attributes += it }
+            var attr = doc.findAttribute(application, name)
+            if (attr == null && value == defaultValue) return
+            val created = attr == null
+            if (attr == null) {
+                attr = AxmlAttribute(
+                    namespace = doc.addString(AxmlDocument.ANDROID_NS),
+                    name = doc.addString(name),
+                    rawValue = -1,
+                    dataType = TYPE_INT_BOOLEAN,
+                    data = 0,
+                ).also { application.attributes += it }
+            }
             val data = if (value) -1 else 0
-            if (attr.dataType != TYPE_INT_BOOLEAN || attr.data != data) {
+            if (created || attr.dataType != TYPE_INT_BOOLEAN || attr.data != data) {
                 attr.rawValue = -1
                 attr.dataType = TYPE_INT_BOOLEAN
                 attr.data = data
@@ -157,9 +170,9 @@ object ApkManifestEditor {
 
         setString(application, "label", request.appLabel)
         setString(manifest, "versionName", request.versionName)
-        setBoolean("debuggable", request.debuggable)
-        setBoolean("allowBackup", request.allowBackup)
-        setBoolean("usesCleartextTraffic", request.usesCleartextTraffic)
+        setBoolean("debuggable", request.debuggable, defaultValue = false)
+        setBoolean("allowBackup", request.allowBackup, defaultValue = true)
+        setBoolean("usesCleartextTraffic", request.usesCleartextTraffic, defaultValue = defaultCleartext)
 
         var repacked: File? = null
         var signed: File? = null
