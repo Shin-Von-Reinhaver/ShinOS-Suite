@@ -377,6 +377,27 @@ class FilesViewModel @Inject constructor(
         }
     }
 
+    fun compressSelectedEncryptedZip(password: CharArray) {
+        val files = selectedFiles()
+        val parent = activePane()?.path ?: run { password.fill(0.toChar()); return }
+        if (files.isEmpty()) {
+            password.fill(0.toChar())
+            return
+        }
+        runOp {
+            val base = if (files.size == 1) files.single().nameWithoutExtension else "Archive"
+            val out = FileOperations.uniqueTarget(parent, "$base.secure.zip", false)
+            if (out == null) {
+                password.fill(0.toChar())
+                UiMessage(R.string.msg_failed, detail = FailureReason.IO_ERROR)
+            } else {
+                val report = EncryptedZipEngine.create(files, out, password)
+                record(ActivityType.ARCHIVE_CREATE, report.aborted == null && report.issues.isEmpty(), report.files, out.name)
+                archiveMessage(report, out.name)
+            }
+        }
+    }
+
     fun extractSelected(password: CharArray? = null) {
         val archive = selectedFiles().singleOrNull()?.takeIf { it.isExtractableArchive() } ?: run { password?.fill(0.toChar()); return }
         val parent = activePane()?.path ?: run { password?.fill(0.toChar()); return }
