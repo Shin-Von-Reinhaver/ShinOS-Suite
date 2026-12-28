@@ -183,6 +183,12 @@
     <string name="open_with_app">Buka dengan aplikasi lain</string>
     <string name="open_text">Penampil / editor teks</string>
     <string name="open_image">Penampil gambar</string>
+    <string name="open_audio">Putar audio</string>
+    <string name="open_video">Putar video</string>
+    <string name="media_play">Putar</string>
+    <string name="media_pause">Jeda</string>
+    <string name="media_loading">Memuat media...</string>
+    <string name="media_failed">Media tidak dapat diputar.</string>
     <string name="open_hex">Penampil hex</string>
     <string name="text_save">Simpan</string>
     <string name="text_saved">Tersimpan.</string>
