@@ -22,6 +22,7 @@ class ApkSetInspectorTest {
         versionCode: Int? = null,
         featureSplit: Boolean = false,
         configForSplit: String? = null,
+        usesSplit: String? = null,
     ): ByteArray {
         val doc = AxmlDocument.parse(baseManifest)
         val root = doc.nodes.filterIsInstance<AxmlNode.Start>()
@@ -66,6 +67,32 @@ class ApkSetInspectorTest {
             )
         }
         if (configForSplit != null) addAndroidString("configForSplit", configForSplit)
+        if (usesSplit != null) {
+            val elementName = doc.addString("uses-split")
+            val attributeName = doc.addString("name")
+            val value = doc.addString(usesSplit)
+            val element = AxmlElement(
+                lineNumber = 1,
+                comment = -1,
+                namespace = -1,
+                name = elementName,
+                attributes = mutableListOf(
+                    AxmlAttribute(
+                        namespace = doc.addString(AxmlDocument.ANDROID_NS),
+                        name = attributeName,
+                        rawValue = value,
+                        dataType = AxmlDocument.TYPE_STRING,
+                        data = value,
+                    ),
+                ),
+                idIndex = 0,
+                classIndex = 0,
+                styleIndex = 0,
+            )
+            val rootIndex = doc.nodes.indexOfFirst { it is AxmlNode.Start }
+            doc.nodes.add(rootIndex + 1, AxmlNode.Start(element))
+            doc.nodes.add(rootIndex + 2, AxmlNode.End(1, -1, -1, elementName))
+        }
         return doc.toBytes()
     }
 
@@ -187,6 +214,39 @@ class ApkSetInspectorTest {
         )
 
         assertTrue(ApkSetInspector.inspect(listOf(config, base, feature)) is ApkSetInspection.Valid)
+    }
+
+
+    @Test
+    fun rejectsMissingUsesSplitFeatureDependency() {
+        val base = apk("base.apk", manifest())
+        val feature = apk(
+            "feature.apk",
+            manifest(splitName = "feature_camera", featureSplit = true, usesSplit = "feature_missing"),
+        )
+
+        assertEquals(
+            ApkSetProblem.MISSING_SPLIT_DEPENDENCY,
+            (ApkSetInspector.inspect(listOf(base, feature)) as ApkSetInspection.Invalid).problem,
+        )
+    }
+
+    @Test
+    fun rejectsCyclesBetweenFeatureSplitDependencies() {
+        val base = apk("base.apk", manifest())
+        val first = apk(
+            "feature-one.apk",
+            manifest(splitName = "feature_one", featureSplit = true, usesSplit = "feature_two"),
+        )
+        val second = apk(
+            "feature-two.apk",
+            manifest(splitName = "feature_two", featureSplit = true, usesSplit = "feature_one"),
+        )
+
+        assertEquals(
+            ApkSetProblem.SPLIT_DEPENDENCY_CYCLE,
+            (ApkSetInspector.inspect(listOf(base, first, second)) as ApkSetInspection.Invalid).problem,
+        )
     }
 
     @Test
