@@ -46,6 +46,7 @@ sealed interface ApkSetInspection {
  */
 object ApkSetInspector {
     private const val MAX_MANIFEST_BYTES = 4 * 1024 * 1024
+    private val SAFE_SPLIT_NAME = Regex("^[A-Za-z0-9][A-Za-z0-9_.-]{0,199}$")
 
     private data class ParsedApk(
         val file: File,
@@ -108,8 +109,7 @@ object ApkSetInspector {
             val splitName = splitAttribute?.let(doc::stringValue)
             if (splitAttribute != null && (
                     splitName.isNullOrBlank() ||
-                        splitName.contains('/') ||
-                        splitName.contains('\\')
+                        !SAFE_SPLIT_NAME.matches(splitName)
                 )
             ) {
                 return ApkSetInspection.Invalid(ApkSetProblem.MALFORMED_MANIFEST, file)
