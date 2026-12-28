@@ -85,6 +85,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -214,12 +215,14 @@ private sealed interface FilesDialog {
     data class Transfer(val move: Boolean, val destination: String) : FilesDialog
     data class Open(val entry: FileEntry) : FilesDialog
     data object CompressFormat : FilesDialog
+    data object ExtractPassword : FilesDialog
 }
 
 @Composable
 private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var dialog by remember { mutableStateOf<FilesDialog?>(null) }
+    var archivePassword by remember { mutableStateOf("") }
     val active = state.panes.getOrNull(state.activePane)
     val onOpenFile: (FileEntry) -> Unit = { entry -> dialog = FilesDialog.Open(entry) }
     val selectedCount = active?.selection?.size ?: 0
@@ -309,7 +312,7 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
             onCompress = vm::compressSelected,
             onAdvancedCompress = { dialog = FilesDialog.CompressFormat },
             onBackupSelected = vm::backupSelectedFiles,
-            onExtract = vm::extractSelected,
+            onExtract = { dialog = FilesDialog.ExtractPassword },
             onOpenInTab = vm::openSelectedFolderInNewTab,
             onBatchRename = vm::openBatchRename,
             canCloneApk = selectedEntries.isNotEmpty() && selectedEntries.all { !it.isDirectory && it.extension.equals("apk", ignoreCase = true) },
@@ -360,6 +363,36 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
             },
             onViewer = { kind -> dialog = null; vm.openViewer(kind, d.entry.file) },
             onDismiss = { dialog = null },
+        )
+        FilesDialog.ExtractPassword -> AlertDialog(
+            onDismissRequest = { archivePassword = ""; dialog = null },
+            title = { Text(stringResource(R.string.archive_password_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.archive_password_optional), style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = archivePassword,
+                        onValueChange = { archivePassword = it },
+                        label = { Text(stringResource(R.string.archive_password_hint)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val password = archivePassword.takeIf { it.isNotEmpty() }?.toCharArray()
+                    archivePassword = ""
+                    dialog = null
+                    vm.extractSelected(password)
+                }) { Text(stringResource(R.string.action_extract)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { archivePassword = ""; dialog = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
         )
         FilesDialog.CompressFormat -> AlertDialog(
             onDismissRequest = { dialog = null },
