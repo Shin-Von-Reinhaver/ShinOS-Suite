@@ -16,6 +16,7 @@ import org.apache.commons.compress.archivers.sevenz.SevenZOutputFile
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
+import com.github.junrar.Archive
 
 enum class AdvancedArchiveFormat { TAR, TAR_GZ, SEVEN_ZIP }
 
@@ -66,6 +67,8 @@ object AdvancedArchiveEngine {
             ArchiveProblem.IO_ERROR
         } catch (_: RuntimeException) {
             ArchiveProblem.CORRUPT
+        } catch (_: Exception) {
+            ArchiveProblem.CORRUPT
         }
 
         if (failure != null) {
@@ -102,6 +105,7 @@ object AdvancedArchiveEngine {
                 archive.name.endsWith(".tar.gz", ignoreCase = true) ||
                     archive.name.endsWith(".tgz", ignoreCase = true) -> extractTar(archive, state, gzip = true)
                 archive.name.endsWith(".tar", ignoreCase = true) -> extractTar(archive, state, gzip = false)
+                archive.name.endsWith(".rar", ignoreCase = true) -> extractRar(archive, state)
                 else -> ArchiveProblem.CORRUPT
             }
         } catch (error: ArchiveLimitException) {
@@ -260,6 +264,26 @@ object AdvancedArchiveEngine {
                 }
                 if (problem != null) return problem
             }
+        }
+        return null
+    }
+
+
+    /** RAR is extraction-only: Junrar's license does not permit implementing a RAR-compatible archiver. */
+    private fun extractRar(archive: File, state: ExtractState): ArchiveProblem? {
+        val rar = Archive(archive)
+        try {
+            while (true) {
+                val entry = rar.nextFileHeader() ?: break
+                // RAR5 redirections include symlinks, junctions and hardlinks; never materialize them.
+                val isLink = entry.redirection != null
+                val problem = extractEntry(entry.fileName, entry.isDirectory, isLink, state) { output ->
+                    rar.getInputStream(entry).use { input -> copyToFile(input, output, state) }
+                }
+                if (problem != null) return problem
+            }
+        } finally {
+            rar.close()
         }
         return null
     }
