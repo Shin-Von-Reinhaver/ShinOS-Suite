@@ -172,6 +172,7 @@ private fun SearchTab(t: ToolsUiState, vm: FilesViewModel) {
                 onValueChange = { v -> vm.updateTools { it.copy(name = v) } },
                 label = { Text(stringResource(R.string.search_name)) },
                 singleLine = true,
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -221,11 +222,16 @@ private fun SearchTab(t: ToolsUiState, vm: FilesViewModel) {
             }
             items(outcome.hits) { hit ->
                 val relative = hit.file.absolutePath.removePrefix(t.root.absolutePath).trimStart('/')
-                ListItem(
-                    modifier = Modifier.clickable { vm.revealInPane(hit.file) },
-                    headlineContent = { Text(hit.file.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = { Text(relative, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { vm.revealInPane(hit.file) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    ListItem(
+                        headlineContent = { Text(hit.file.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text(relative, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                    )
+                }
             }
         }
     }
@@ -482,28 +488,33 @@ private fun AppsTab(t: ToolsUiState, vm: FilesViewModel) {
         } else if (apps != null) {
             item { Text(stringResource(R.string.apps_count, visible.size), style = MaterialTheme.typography.labelMedium) }
             items(visible) { app ->
-                ListItem(
-                    modifier = Modifier.clickable { vm.showAppDetails(app.packageName) },
-                    leadingContent = { AppIcon(app.packageName) },
-                    headlineContent = {
-                        val badge = buildList {
-                            if (app.isSystem) add(stringResource(R.string.app_system_badge))
-                            if (!app.enabled) add(stringResource(R.string.app_disabled))
-                        }.joinToString(", ")
-                        Text(
-                            if (badge.isEmpty()) app.label else "${app.label} ($badge)",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    supportingContent = {
-                        Text(
-                            "${app.packageName} · ${app.versionName ?: app.versionCode} · ${Formatter.formatShortFileSize(context, app.apkSize)}",
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { vm.showAppDetails(app.packageName) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    ListItem(
+                        leadingContent = { AppIcon(app.packageName) },
+                        headlineContent = {
+                            val badge = buildList {
+                                if (app.isSystem) add(stringResource(R.string.app_system_badge))
+                                if (!app.enabled) add(stringResource(R.string.app_disabled))
+                            }.joinToString(", ")
+                            Text(
+                                if (badge.isEmpty()) app.label else "${app.label} ($badge)",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        supportingContent = {
+                            Text(
+                                "${app.packageName} · ${app.versionName ?: app.versionCode} · ${Formatter.formatShortFileSize(context, app.apkSize)}",
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                    )
+                }
             }
         }
     }
