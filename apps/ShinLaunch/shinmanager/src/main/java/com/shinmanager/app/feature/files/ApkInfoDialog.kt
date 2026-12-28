@@ -51,7 +51,7 @@ internal fun ApkInfoDialog(state: ApkInfoUiState, vm: FilesViewModel) {
             }
         },
         confirmButton = {
-            TextButton(onClick = vm::closeApkInfo) { Text(stringResource(R.string.action_close)) }
+            TextButton(onClick = vm::closeApkInfo) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }
