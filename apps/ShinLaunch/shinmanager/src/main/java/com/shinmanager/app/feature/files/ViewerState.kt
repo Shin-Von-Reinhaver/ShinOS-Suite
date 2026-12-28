@@ -54,6 +54,7 @@ sealed interface ViewerState {
         val tables: List<String> = emptyList(),
         val selectedTable: String? = null,
         val preview: DatabaseTablePreview? = null,
+        val queryText: String = "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name",
         val loading: Boolean = true,
         val failed: Boolean = false,
     ) : ViewerState
