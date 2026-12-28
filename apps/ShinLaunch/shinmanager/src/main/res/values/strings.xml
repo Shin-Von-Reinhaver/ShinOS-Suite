@@ -158,6 +158,9 @@
     <string name="action_compress">Compress to ZIP</string>
     <string name="action_compress_advanced">Compress to another format</string>
     <string name="archive_format_title">Choose archive format</string>
+    <string name="archive_password_title">Archive password</string>
+    <string name="archive_password_optional">Leave blank if the archive is not password-protected.</string>
+    <string name="archive_password_hint">Password</string>
     <string name="archive_format_tar">TAR</string>
     <string name="archive_format_targz">TAR.GZ</string>
     <string name="archive_format_7z">7z</string>
