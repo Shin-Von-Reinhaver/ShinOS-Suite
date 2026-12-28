@@ -24,6 +24,8 @@ Scope: read-only source inspection on branch `next`. No Gradle build, unit tests
 
 ## Static source checks performed
 
+- FileTools follow-up: recursive search/storage/duplicate scans now reject a symlink root, tolerate inaccessible directory listings, and check cancellation at individual-entry boundaries; storage analysis preserves partial accounting when cancelled mid-folder and clamps top-N limits. Added JVM regression cases for cancellation during a large folder and non-directory input. Tests were added but not run.
+
 - Verified clone controller dispatches one-file and multi-file flows to their respective cloners.
 - Verified set clone stages outputs before publishing the complete directory.
 - Verified installer re-inspects the set and writes every APK into one PackageInstaller session.
