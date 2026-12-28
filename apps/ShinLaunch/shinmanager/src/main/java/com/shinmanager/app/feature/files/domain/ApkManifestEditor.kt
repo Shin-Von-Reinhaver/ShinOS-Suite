@@ -8,6 +8,15 @@ import java.nio.file.Files
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
 
+data class ApkManifestInfo(
+    val packageName: String,
+    val appLabel: String?,
+    val versionName: String?,
+    val debuggable: Boolean?,
+    val allowBackup: Boolean?,
+    val usesCleartextTraffic: Boolean?,
+)
+
 data class ApkManifestEditRequest(
     val source: File,
     val outDir: File,
@@ -37,6 +46,41 @@ sealed interface ApkManifestEditResult {
 object ApkManifestEditor {
     private const val MAX_MANIFEST_BYTES = 4 * 1024 * 1024
     private const val TYPE_INT_BOOLEAN = 0x12
+
+    fun inspect(source: File): ApkManifestInfo? {
+        if (!source.isFile) return null
+        return try {
+            val bytes = ZipFile(source).use { zip ->
+                val entry = zip.getEntry("AndroidManifest.xml") ?: return null
+                zip.getInputStream(entry).use(::readBoundedManifest)
+            }
+            val doc = AxmlDocument.parse(bytes)
+            val manifest = doc.nodes.filterIsInstance<AxmlNode.Start>()
+                .firstOrNull { doc.elementName(it.element) == "manifest" }?.element ?: return null
+            if (doc.findAttribute(manifest, "split", android = false) != null) return null
+            val packageName = doc.findAttribute(manifest, "package", android = false)
+                ?.let(doc::stringValue)?.takeIf(PackageNames::isValid) ?: return null
+            val application = doc.nodes.filterIsInstance<AxmlNode.Start>()
+                .firstOrNull { doc.elementName(it.element) == "application" }?.element ?: return null
+            fun bool(name: String): Boolean? = doc.findAttribute(application, name)?.let {
+                if (it.dataType == TYPE_INT_BOOLEAN) it.data != 0 else null
+            }
+            ApkManifestInfo(
+                packageName = packageName,
+                appLabel = doc.findAttribute(application, "label")?.let(doc::stringValue),
+                versionName = doc.findAttribute(manifest, "versionName")?.let(doc::stringValue),
+                debuggable = bool("debuggable"),
+                allowBackup = bool("allowBackup"),
+                usesCleartextTraffic = bool("usesCleartextTraffic"),
+            )
+        } catch (_: IOException) {
+            null
+        } catch (_: AxmlException) {
+            null
+        } catch (_: RuntimeException) {
+            null
+        }
+    }
 
     fun edit(request: ApkManifestEditRequest, key: SigningKey): ApkManifestEditResult {
         if (!valid(request.appLabel, 128) || !valid(request.versionName, 128)) {
