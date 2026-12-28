@@ -16,6 +16,10 @@ enum class ApkSetProblem {
     MULTIPLE_BASES,
     DUPLICATE_SPLIT,
     PACKAGE_MISMATCH,
+    VERSION_MISMATCH,
+    MISSING_SPLIT_DEPENDENCY,
+    INVALID_SPLIT_DEPENDENCY,
+    SPLIT_DEPENDENCY_CYCLE,
     IO_ERROR,
 }
 
@@ -38,20 +42,22 @@ sealed interface ApkSetInspection {
 }
 
 /**
- * Memvalidasi struktur satu set APK sebelum proses transformasi multi-APK.
- *
- * Pemeriksa ini sengaja hanya mengidentifikasi base dan split serta memastikan identitas paket konsisten.
- * Ia tidak menganggap set valid berarti seluruh dependency feature/config split sudah lengkap; resolusi
- * dependency dan instalasi atomik menjadi tanggung jawab tahap pipeline berikutnya.
+ * Validates APK identity and the feature/configuration split dependency graph.
+ * This is a conservative preflight, not a replacement for PackageInstaller compatibility checks.
  */
 object ApkSetInspector {
     private const val MAX_MANIFEST_BYTES = 4 * 1024 * 1024
+    private const val TYPE_INT_BOOLEAN = 0x12
     private val SAFE_SPLIT_NAME = Regex("^[A-Za-z0-9][A-Za-z0-9_.-]{0,199}$")
 
     private data class ParsedApk(
         val file: File,
         val packageName: String,
         val splitName: String?,
+        val versionCode: Long?,
+        val isFeatureSplit: Boolean,
+        val configForSplit: String?,
+        val usesSplits: Set<String>,
     )
 
     fun inspect(files: List<File>): ApkSetInspection {
@@ -105,16 +111,57 @@ object ApkSetInspector {
             if (!PackageNames.isValid(packageName)) {
                 return ApkSetInspection.Invalid(ApkSetProblem.INVALID_PACKAGE, file)
             }
+
             val splitAttribute = doc.findAttribute(manifest, "split", android = false)
             val splitName = splitAttribute?.let(doc::stringValue)
             if (splitAttribute != null && (
-                    splitName.isNullOrBlank() ||
-                        !SAFE_SPLIT_NAME.matches(splitName)
+                    splitName.isNullOrBlank() || !SAFE_SPLIT_NAME.matches(splitName)
                 )
             ) {
                 return ApkSetInspection.Invalid(ApkSetProblem.MALFORMED_MANIFEST, file)
             }
-            parsed += ParsedApk(file, packageName, splitName)
+
+            val versionCode = doc.findAttribute(manifest, "versionCode")
+                ?.let { it.data.toLong() }
+            val versionCodeMajor = doc.findAttribute(manifest, "versionCodeMajor")
+                ?.let { it.data.toLong() }
+            val combinedVersion = when {
+                versionCode == null && versionCodeMajor == null -> null
+                versionCode == null || versionCodeMajor == null -> null
+                else -> (versionCodeMajor shl 32) or (versionCode and 0xffffffffL)
+            }
+
+            val featureAttribute = doc.findAttribute(manifest, "isFeatureSplit")
+            val isFeatureSplit = featureAttribute?.let {
+                if (it.dataType == TYPE_INT_BOOLEAN) it.data != 0 else false
+            } ?: false
+            val configForSplit = doc.findAttribute(manifest, "configForSplit")
+                ?.let(doc::stringValue)
+            if (configForSplit != null && !SAFE_SPLIT_NAME.matches(configForSplit)) {
+                return ApkSetInspection.Invalid(ApkSetProblem.INVALID_SPLIT_DEPENDENCY, file)
+            }
+
+            val usesSplits = LinkedHashSet<String>()
+            for (node in doc.nodes.filterIsInstance<AxmlNode.Start>()) {
+                if (doc.elementName(node.element) != "uses-split") continue
+                val dependency = doc.findAttribute(node.element, "name")
+                    ?.let(doc::stringValue)
+                    ?.takeIf { it.isNotBlank() && SAFE_SPLIT_NAME.matches(it) }
+                    ?: return ApkSetInspection.Invalid(ApkSetProblem.INVALID_SPLIT_DEPENDENCY, file)
+                if (!usesSplits.add(dependency)) {
+                    return ApkSetInspection.Invalid(ApkSetProblem.INVALID_SPLIT_DEPENDENCY, file)
+                }
+            }
+
+            parsed += ParsedApk(
+                file = file,
+                packageName = packageName,
+                splitName = splitName,
+                versionCode = combinedVersion,
+                isFeatureSplit = isFeatureSplit,
+                configForSplit = configForSplit,
+                usesSplits = usesSplits,
+            )
         }
 
         val packageName = parsed.first().packageName
@@ -125,17 +172,89 @@ object ApkSetInspector {
         val bases = parsed.filter { it.splitName == null }
         if (bases.isEmpty()) return ApkSetInspection.Invalid(ApkSetProblem.MISSING_BASE)
         if (bases.size > 1) return ApkSetInspection.Invalid(ApkSetProblem.MULTIPLE_BASES)
+        val base = bases.single()
+
+        val versionCodes = parsed.mapNotNull { it.versionCode }.distinct()
+        if (versionCodes.size > 1) return ApkSetInspection.Invalid(ApkSetProblem.VERSION_MISMATCH)
+        if (parsed.any { it.versionCode == null } && versionCodes.isNotEmpty()) {
+            return ApkSetInspection.Invalid(ApkSetProblem.VERSION_MISMATCH)
+        }
 
         val splits = parsed.filter { it.splitName != null }
-        val duplicate = splits.groupBy { it.splitName }.values.firstOrNull { it.size > 1 }
-        if (duplicate != null) return ApkSetInspection.Invalid(ApkSetProblem.DUPLICATE_SPLIT, duplicate.last().file)
+        val byName = splits.associateBy { it.splitName!! }
+        if (byName.size != splits.size) {
+            val duplicate = splits.groupBy { it.splitName }.values.first { it.size > 1 }
+            return ApkSetInspection.Invalid(ApkSetProblem.DUPLICATE_SPLIT, duplicate.last().file)
+        }
+
+        for (split in splits) {
+            val name = split.splitName!!
+            val configTarget = split.configForSplit
+            if (configTarget != null) {
+                val target = byName[configTarget]
+                    ?: return ApkSetInspection.Invalid(ApkSetProblem.MISSING_SPLIT_DEPENDENCY, split.file)
+                if (!target.isFeatureSplit || target.splitName == name || split.isFeatureSplit) {
+                    return ApkSetInspection.Invalid(ApkSetProblem.INVALID_SPLIT_DEPENDENCY, split.file)
+                }
+            }
+            for (dependency in split.usesSplits) {
+                val target = byName[dependency]
+                    ?: return ApkSetInspection.Invalid(ApkSetProblem.MISSING_SPLIT_DEPENDENCY, split.file)
+                if (!target.isFeatureSplit || target.splitName == name || !split.isFeatureSplit) {
+                    return ApkSetInspection.Invalid(ApkSetProblem.INVALID_SPLIT_DEPENDENCY, split.file)
+                }
+            }
+        }
+
+        if (hasDependencyCycle(splits, byName)) {
+            return ApkSetInspection.Invalid(ApkSetProblem.SPLIT_DEPENDENCY_CYCLE)
+        }
 
         return ApkSetInspection.Valid(
             ApkSet(
                 packageName = packageName,
-                base = ApkSetEntry(bases.single().file, null),
+                base = ApkSetEntry(base.file, null),
                 splits = splits.sortedBy { it.splitName }.map { ApkSetEntry(it.file, it.splitName) },
             ),
         )
+    }
+
+    private fun hasDependencyCycle(
+        splits: List<ParsedApk>,
+        byName: Map<String, ParsedApk>,
+    ): Boolean {
+        val state = HashMap<String, Int>(splits.size)
+        for (split in splits) {
+            val start = split.splitName ?: continue
+            if (state[start] == 2) continue
+            val stack = ArrayDeque<Pair<String, Boolean>>()
+            stack.addLast(start to false)
+            while (stack.isNotEmpty()) {
+                val (name, exiting) = stack.removeLast()
+                if (exiting) {
+                    state[name] = 2
+                    continue
+                }
+                when (state[name]) {
+                    1 -> return true
+                    2 -> continue
+                }
+                state[name] = 1
+                stack.addLast(name to true)
+                val current = byName[name] ?: continue
+                val dependencies = buildList {
+                    current.configForSplit?.let(::add)
+                    addAll(current.usesSplits)
+                }
+                for (dependency in dependencies) {
+                    when (state[dependency]) {
+                        1 -> return true
+                        2 -> Unit
+                        else -> stack.addLast(dependency to false)
+                    }
+                }
+            }
+        }
+        return false
     }
 }
