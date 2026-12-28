@@ -455,4 +455,8 @@
     <string name="apk_info_permissions">Permissions</string>
     <string name="apk_info_components">Components</string>
     <string name="feature_apk_inspector">Offline APK metadata inspector</string>
+    <string name="action_sign_apk">Sign APK</string>
+    <string name="apk_sign_done">APK signed successfully: %1$s.</string>
+    <string name="apk_sign_failed">APK signing failed.</string>
+    <string name="activity_apk_sign">Signed APK (%1$d files)</string>
 </resources>
