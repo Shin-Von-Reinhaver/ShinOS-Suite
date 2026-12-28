@@ -31,11 +31,7 @@ data class SearchOutcome(
     val scanned: Int,
 )
 
-/**
- * Pencarian rekursif: nama (teks/regex), ekstensi, ukuran, dan isi teks. Symlink tidak diikuti.
- * Pencarian isi hanya untuk file teks <= 2 MB dan memakai pencocokan teks biasa (bukan regex)
- * agar tidak rentan terhadap regex yang membuat proses macet.
- */
+/** Reads recursively without following symlinks; content search is limited to small text files. */
 object FileSearch {
     const val MAX_CONTENT_BYTES: Long = 2L * 1024 * 1024
     private const val SNIFF_BYTES = 8192
@@ -54,11 +50,12 @@ object FileSearch {
             } catch (e: PatternSyntaxException) {
                 return SearchOutcome(emptyList(), false, false, true, 0)
             }
-            nameMatches = { n -> regex.containsMatchIn(n) }
+            nameMatches = { name -> regex.containsMatchIn(name) }
         } else {
-            nameMatches = { n -> n.contains(query.name, ignoreCase = !query.caseSensitive) }
+            nameMatches = { name -> name.contains(query.name, ignoreCase = !query.caseSensitive) }
         }
 
+        val limit = maxResults.coerceAtLeast(1)
         val hits = ArrayList<SearchHit>()
         var scanned = 0
         var truncated = false
@@ -66,12 +63,17 @@ object FileSearch {
         val folderEligible = query.extensions.isEmpty() && query.content.isEmpty() &&
             query.minSize == null && query.maxSize == null
         val stack = ArrayDeque<File>()
-        stack.addLast(query.root)
+        if (!Files.isSymbolicLink(query.root.toPath()) && query.root.isDirectory) {
+            stack.addLast(query.root)
+        }
 
         loop@ while (stack.isNotEmpty()) {
+            if (!shouldContinue()) {
+                cancelled = true
+                break
+            }
             val dir = stack.removeLast()
-            val children = dir.listFiles() ?: continue
-            for (child in children) {
+            for (child in dir.safeChildren()) {
                 if (!shouldContinue()) {
                     cancelled = true
                     break@loop
@@ -79,8 +81,7 @@ object FileSearch {
                 if (!query.includeHidden && child.name.startsWith(".")) continue
                 if (Files.isSymbolicLink(child.toPath())) continue
                 scanned++
-                val isDir = child.isDirectory
-                if (isDir) {
+                if (child.isDirectory) {
                     stack.addLast(child)
                     if (folderEligible && query.name.isNotEmpty() && nameMatches(child.name)) {
                         hits += SearchHit(child, true, 0L)
@@ -88,7 +89,7 @@ object FileSearch {
                 } else if (matchesFile(child, query, nameMatches)) {
                     hits += SearchHit(child, false, child.length())
                 }
-                if (hits.size >= maxResults) {
+                if (hits.size >= limit) {
                     truncated = true
                     break@loop
                 }
@@ -97,14 +98,13 @@ object FileSearch {
         return SearchOutcome(hits, truncated, cancelled, false, scanned)
     }
 
-    private fun matchesFile(file: File, q: SearchQuery, nameMatches: (String) -> Boolean): Boolean {
+    private fun matchesFile(file: File, query: SearchQuery, nameMatches: (String) -> Boolean): Boolean {
         if (!nameMatches(file.name)) return false
-        if (q.extensions.isNotEmpty() && file.extension.lowercase() !in q.extensions) return false
+        if (query.extensions.isNotEmpty() && file.extension.lowercase() !in query.extensions) return false
         val size = file.length()
-        if (q.minSize != null && size < q.minSize) return false
-        if (q.maxSize != null && size > q.maxSize) return false
-        if (q.content.isNotEmpty()) return contentContains(file, q.content, q.caseSensitive)
-        return true
+        if (query.minSize != null && size < query.minSize) return false
+        if (query.maxSize != null && size > query.maxSize) return false
+        return query.content.isEmpty() || contentContains(file, query.content, query.caseSensitive)
     }
 
     private fun contentContains(file: File, needle: String, caseSensitive: Boolean): Boolean {
@@ -113,9 +113,11 @@ object FileSearch {
             file.readBytes()
         } catch (e: IOException) {
             return false
+        } catch (e: SecurityException) {
+            return false
         }
         val sniff = minOf(bytes.size, SNIFF_BYTES)
-        for (i in 0 until sniff) if (bytes[i].toInt() == 0) return false
+        for (index in 0 until sniff) if (bytes[index].toInt() == 0) return false
         return String(bytes, Charsets.UTF_8).contains(needle, ignoreCase = !caseSensitive)
     }
 }
@@ -167,9 +169,10 @@ data class StorageReport(
     val cancelled: Boolean,
 )
 
-/** Hanya membaca metadata (ukuran); tidak membuka isi file dan tidak mengikuti symlink. */
+/** Reads sizes only; never opens file contents or follows symbolic links. */
 object StorageAnalyzer {
     fun analyze(root: File, top: Int = 20, shouldContinue: () -> Boolean = { true }): StorageReport {
+        val topLimit = top.coerceAtLeast(0)
         val byCategory = FileCategory.entries.associateWith { 0L }.toMutableMap()
         val largestFiles = PriorityQueue<SizedPath>(compareBy<SizedPath> { it.bytes })
         val children = ArrayList<SizedPath>()
@@ -181,14 +184,20 @@ object StorageAnalyzer {
         fun recordFile(file: File): Long {
             val size = file.length()
             files++
-            byCategory[FileCategory.of(file.name)] = (byCategory[FileCategory.of(file.name)] ?: 0L) + size
-            largestFiles.add(SizedPath(file.absolutePath, size, false))
-            if (largestFiles.size > top) largestFiles.poll()
+            val category = FileCategory.of(file.name)
+            byCategory[category] = (byCategory[category] ?: 0L) + size
+            if (topLimit > 0) {
+                largestFiles.add(SizedPath(file.absolutePath, size, false))
+                if (largestFiles.size > topLimit) largestFiles.poll()
+            }
             return size
         }
 
-        val top0 = root.listFiles() ?: emptyArray()
-        outer@ for (child in top0) {
+        if (Files.isSymbolicLink(root.toPath()) || !root.isDirectory) {
+            return StorageReport(0L, 0, 0, byCategory, emptyList(), emptyList(), false)
+        }
+
+        outer@ for (child in root.safeChildren()) {
             if (!shouldContinue()) {
                 cancelled = true
                 break
@@ -197,20 +206,28 @@ object StorageAnalyzer {
             if (!child.isDirectory) {
                 val size = recordFile(child)
                 total += size
-                children += SizedPath(child.absolutePath, size, false)
+                if (topLimit > 0) children += SizedPath(child.absolutePath, size, false)
                 continue
             }
+
             folders++
             var childBytes = 0L
+            var childCancelled = false
             val stack = ArrayDeque<File>()
             stack.addLast(child)
             while (stack.isNotEmpty()) {
                 if (!shouldContinue()) {
                     cancelled = true
-                    break@outer
+                    childCancelled = true
+                    break
                 }
                 val dir = stack.removeLast()
-                for (entry in dir.listFiles() ?: emptyArray()) {
+                for (entry in dir.safeChildren()) {
+                    if (!shouldContinue()) {
+                        cancelled = true
+                        childCancelled = true
+                        break
+                    }
                     if (Files.isSymbolicLink(entry.toPath())) continue
                     if (entry.isDirectory) {
                         folders++
@@ -219,20 +236,29 @@ object StorageAnalyzer {
                         childBytes += recordFile(entry)
                     }
                 }
+                if (childCancelled) break
             }
             total += childBytes
-            children += SizedPath(child.absolutePath, childBytes, true)
+            if (topLimit > 0) children += SizedPath(child.absolutePath, childBytes, true)
+            if (childCancelled) break@outer
         }
+
         return StorageReport(
             totalBytes = total,
             files = files,
             folders = folders,
             byCategory = byCategory,
             largestFiles = largestFiles.sortedByDescending { it.bytes },
-            largestChildren = children.sortedByDescending { it.bytes }.take(top),
+            largestChildren = children.sortedByDescending { it.bytes }.take(topLimit),
             cancelled = cancelled,
         )
     }
+}
+
+private fun File.safeChildren(): Array<File> = try {
+    listFiles() ?: emptyArray()
+} catch (e: SecurityException) {
+    emptyArray()
 }
 
 // ============================================================ duplikat
