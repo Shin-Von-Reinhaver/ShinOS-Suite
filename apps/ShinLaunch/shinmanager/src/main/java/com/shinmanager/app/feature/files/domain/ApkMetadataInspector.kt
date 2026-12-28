@@ -1,6 +1,8 @@
 package com.shinmanager.app.feature.files.domain
 
+import com.android.apksig.ApkVerifier
 import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
@@ -18,6 +20,11 @@ data class ApkMetadata(
     val dexFiles: List<String>,
     val zipEntryCount: Int,
     val resourceTableBytes: Long,
+    val signatureVerified: Boolean,
+    val signerCertificateSha256: String?,
+    val v1Signature: Boolean,
+    val v2Signature: Boolean,
+    val v3Signature: Boolean,
 )
 
 object ApkMetadataInspector {
@@ -68,6 +75,13 @@ object ApkMetadataInspector {
                     if (entries > MAX_ENTRIES) return null
                     if (entry.name == "resources.arsc" && entry.size > 0) resourcesBytes = entry.size
                 }
+                val verification = runCatching { ApkVerifier.Builder(file).build().verify() }.getOrNull()
+                val certificate = verification?.signerCertificates?.firstOrNull()?.encoded
+                val certificateSha256 = certificate?.let { encoded ->
+                    MessageDigest.getInstance("SHA-256").digest(encoded).joinToString("") {
+                        "%02x".format(it.toInt() and 0xff)
+                    }
+                }
                 ApkMetadata(
                     packageName = packageName,
                     splitName = doc.findAttribute(manifest, "split", android = false)?.let(doc::stringValue),
@@ -81,6 +95,11 @@ object ApkMetadataInspector {
                     dexFiles = dexFiles,
                     zipEntryCount = entries,
                     resourceTableBytes = resourcesBytes,
+                    signatureVerified = verification?.isVerified == true,
+                    signerCertificateSha256 = certificateSha256,
+                    v1Signature = verification?.isVerifiedUsingV1Scheme == true,
+                    v2Signature = verification?.isVerifiedUsingV2Scheme == true,
+                    v3Signature = verification?.isVerifiedUsingV3Scheme == true,
                 )
             }
         } catch (_: IOException) {
