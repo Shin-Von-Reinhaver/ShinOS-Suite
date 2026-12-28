@@ -281,6 +281,18 @@
     <string name="app_cannot_open">This app cannot be launched.</string>
     <string name="feature_apps">App manager (list, details, export APK)</string>
     <string name="feature_apk_edit">APK editing (manifest, dex, resources)</string>
+    <string name="action_edit_apk_manifest">Edit APK manifest</string>
+    <string name="apk_edit_title">Edit APK manifest</string>
+    <string name="apk_edit_label">App label</string>
+    <string name="apk_edit_version">App version</string>
+    <string name="apk_edit_debuggable">Debug mode</string>
+    <string name="apk_edit_allow_backup">Allow backup</string>
+    <string name="apk_edit_cleartext">Allow unencrypted HTTP traffic</string>
+    <string name="apk_edit_warning">The output is re-signed with the local ShinManager key. The original signature is removed; the app may not update over the original installation.</string>
+    <string name="apk_edit_working">Editing and signing APK...</string>
+    <string name="apk_edit_done">Edited APK created: %1$s.</string>
+    <string name="apk_edit_failed">APK manifest editing failed.</string>
+    <string name="apk_edit_unreadable">The APK manifest cannot be read or the APK is a split.</string>
 
     <!-- Kloning APK, izin saat dibuka -->
     <string name="perm_not_now">Not now</string>
