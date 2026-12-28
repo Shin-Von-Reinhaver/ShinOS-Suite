@@ -103,6 +103,7 @@ internal class CloneController(
                 is CloneSetCloneResult.Ok -> UiMessage(
                     R.string.msg_clone_set_done,
                     listOf(result.directory.name, result.files.size),
+                    installSetDirectory = result.directory.absolutePath,
                 )
                 is CloneSetCloneResult.Failed -> UiMessage(R.string.msg_clone_failed)
             }
