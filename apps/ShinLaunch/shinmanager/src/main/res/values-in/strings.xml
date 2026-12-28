@@ -347,6 +347,9 @@
     <string name="activity_zip_extract">Mengekstrak arsip ZIP (%1$d file)</string>
     <string name="activity_archive_create">Membuat arsip lanjutan (%1$d file)</string>
     <string name="activity_archive_extract">Mengekstrak arsip lanjutan (%1$d file)</string>
+    <string name="activity_file_backup">Mencadangkan file/folder (%1$d file)</string>
+    <string name="action_backup_selected">Cadangkan pilihan</string>
+    <string name="backup_files_archive_note">File dan folder terpilih disimpan sebagai arsip TAR.GZ offline. Pulihkan dengan mengekstrak arsip.</string>
     <string name="activity_apk_export">Mengekspor %1$d file APK</string>
     <string name="activity_apk_clone">Membuat klon APK</string>
     <string name="activity_text_save">Menyimpan file teks</string>
