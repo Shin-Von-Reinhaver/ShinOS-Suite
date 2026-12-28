@@ -1,31 +1,39 @@
 package com.shinmanager.app.navigation
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,22 +68,60 @@ fun ShinManagerRoot(settingsViewModel: SettingsViewModel = hiltViewModel()) {
         val currentTitle = Destination.entries.firstOrNull { it.route == currentRoute }?.titleRes
             ?: R.string.app_name
 
+        fun navigateTo(destination: Destination) {
+            navController.navigate(destination.route) {
+                popUpTo(Destination.Home.route) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+
         ModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = {
-                ModalDrawerSheet {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                ModalDrawerSheet(
+                    drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(22.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    Destination.Home.icon,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                                Text(
+                                    stringResource(R.string.app_name),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                                Text(
+                                    stringResource(R.string.home_intro),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
                         Destination.entries.forEach { destination ->
                             NavigationDrawerItem(
                                 label = { Text(stringResource(destination.titleRes)) },
                                 icon = { Icon(destination.icon, contentDescription = null) },
                                 selected = currentRoute == destination.route,
+                                shape = RoundedCornerShape(16.dp),
                                 onClick = {
                                     scope.launch { drawerState.close() }
-                                    navController.navigate(destination.route) {
-                                        popUpTo(Destination.Home.route)
-                                        launchSingleTop = true
-                                    }
+                                    navigateTo(destination)
                                 },
                             )
                         }
@@ -84,18 +130,35 @@ fun ShinManagerRoot(settingsViewModel: SettingsViewModel = hiltViewModel()) {
             },
         ) {
             Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(currentTitle)) },
+                        title = {
+                            Text(
+                                stringResource(currentTitle),
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                        },
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                Icon(Icons.Filled.Menu, contentDescription = stringResource(R.string.drawer_open))
+                                Icon(
+                                    Icons.Filled.Menu,
+                                    contentDescription = stringResource(R.string.drawer_open),
+                                )
                             }
                         },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            titleContentColor = MaterialTheme.colorScheme.onSurface,
+                            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
                     )
                 },
                 bottomBar = {
-                    NavigationBar {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 3.dp,
+                    ) {
                         listOf(
                             Destination.Home,
                             Destination.Files,
@@ -105,14 +168,20 @@ fun ShinManagerRoot(settingsViewModel: SettingsViewModel = hiltViewModel()) {
                         ).forEach { destination ->
                             NavigationBarItem(
                                 selected = currentRoute == destination.route,
-                                onClick = {
-                                    navController.navigate(destination.route) {
-                                        popUpTo(Destination.Home.route)
-                                        launchSingleTop = true
-                                    }
-                                },
+                                onClick = { navigateTo(destination) },
                                 icon = { Icon(destination.icon, contentDescription = null) },
-                                label = { Text(stringResource(destination.titleRes), maxLines = 1) },
+                                label = {
+                                    Text(
+                                        stringResource(destination.titleRes),
+                                        maxLines = 1,
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                ),
                             )
                         }
                     }
@@ -126,14 +195,7 @@ fun ShinManagerRoot(settingsViewModel: SettingsViewModel = hiltViewModel()) {
                     Destination.entries.forEach { destination ->
                         composable(destination.route) {
                             when (destination) {
-                                Destination.Home -> HomeScreen(
-                                    onNavigate = { target ->
-                                        navController.navigate(target.route) {
-                                            popUpTo(Destination.Home.route)
-                                            launchSingleTop = true
-                                        }
-                                    },
-                                )
+                                Destination.Home -> HomeScreen(onNavigate = ::navigateTo)
                                 Destination.Files -> FilesScreen()
                                 Destination.History -> HistoryScreen()
                                 Destination.Backup -> BackupScreen()
