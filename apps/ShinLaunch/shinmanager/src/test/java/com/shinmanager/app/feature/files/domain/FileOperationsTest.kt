@@ -143,6 +143,32 @@ class FileOperationsTest {
     }
 
     @Test
+    fun failedNestedCopyRemovesThePartialDestinationTree() {
+        val src = tmp.newFolder()
+        val dst = tmp.newFolder()
+        val folder = File(src, "project").also { it.mkdir() }
+        file(folder, "copied-first.txt", "must not remain")
+        val outside = file(src, "outside.txt", "outside")
+        val link = File(folder, "blocked-link")
+        try {
+            java.nio.file.Files.createSymbolicLink(link.toPath(), outside.toPath())
+        } catch (_: UnsupportedOperationException) {
+            return
+        } catch (_: java.io.IOException) {
+            return
+        } catch (_: SecurityException) {
+            return
+        }
+
+        val report = FileOperations.copy(listOf(folder), dst, ConflictPolicy.KEEP_BOTH)
+
+        assertEquals(FailureReason.SYMLINK_UNSUPPORTED, report.failures.single().reason)
+        assertFalse(File(dst, "project").exists())
+        assertTrue(File(folder, "copied-first.txt").exists())
+        assertEquals("must not remain", File(folder, "copied-first.txt").readText())
+    }
+
+    @Test
     fun copyDirectoryIntoItselfOrDescendantIsRefused() {
         val root = tmp.newFolder()
         val dir = File(root, "a").also { it.mkdir() }
