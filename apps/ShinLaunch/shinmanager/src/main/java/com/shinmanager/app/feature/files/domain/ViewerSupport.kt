@@ -12,6 +12,7 @@ enum class FileKind {
     PDF,
     AUDIO,
     VIDEO,
+    DATABASE,
     OTHER,
     ;
 
@@ -24,6 +25,7 @@ enum class FileKind {
         private val image = setOf("png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "heif")
         private val audio = setOf("mp3", "wav", "ogg", "flac", "m4a", "aac", "opus", "amr")
         private val video = setOf("mp4", "mkv", "webm", "3gp", "mov", "avi", "ts", "m4v")
+        private val database = setOf("db", "sqlite", "sqlite3", "db3")
         private val archive = setOf("zip", "jar", "apk", "7z", "rar", "tar", "gz")
 
         fun of(fileName: String): FileKind {
@@ -34,6 +36,7 @@ enum class FileKind {
                 in archive -> ARCHIVE
                 in audio -> AUDIO
                 in video -> VIDEO
+                in database -> DATABASE
                 "pdf" -> PDF
                 else -> OTHER
             }
