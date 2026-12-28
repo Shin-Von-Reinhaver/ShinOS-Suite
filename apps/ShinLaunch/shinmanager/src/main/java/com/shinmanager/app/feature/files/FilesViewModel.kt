@@ -45,6 +45,7 @@ import com.shinmanager.app.feature.files.domain.TrashStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -671,20 +672,27 @@ class FilesViewModel @Inject constructor(
         } ?: return
         val outDir = activePane()?.path ?: return
         runOp {
-            val key = CloneKeyStore(storage.cloneKeyDirectory()).loadOrCreate()
-            when (val result = ApkSetSigner.sign(sources, outDir, key)) {
-                is ApkSetSignResult.Ok -> {
-                    record(ActivityType.APK_SIGN, true, result.files.size, result.packageName)
-                    UiMessage(
-                        R.string.apk_set_sign_done,
-                        listOf(result.directory.name, result.files.size),
-                        installSetDirectory = result.directory.absolutePath,
-                    )
+            try {
+                val key = CloneKeyStore(storage.cloneKeyDirectory()).loadOrCreate()
+                when (val result = ApkSetSigner.sign(sources, outDir, key)) {
+                    is ApkSetSignResult.Ok -> {
+                        record(ActivityType.APK_SIGN, true, result.files.size, result.packageName)
+                        UiMessage(
+                            R.string.apk_set_sign_done,
+                            listOf(result.directory.name, result.files.size),
+                            installSetDirectory = result.directory.absolutePath,
+                        )
+                    }
+                    is ApkSetSignResult.Failed -> {
+                        record(ActivityType.APK_SIGN, false, 0, sources.size.toString())
+                        UiMessage(R.string.apk_sign_failed)
+                    }
                 }
-                is ApkSetSignResult.Failed -> {
-                    record(ActivityType.APK_SIGN, false, 0, sources.size.toString())
-                    UiMessage(R.string.apk_sign_failed)
-                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                record(ActivityType.APK_SIGN, false, 0, sources.size.toString())
+                UiMessage(R.string.apk_sign_failed)
             }
         }
     }
@@ -692,16 +700,23 @@ class FilesViewModel @Inject constructor(
     fun signApk(file: File) {
         val outDir = activePane()?.path ?: return
         runOp {
-            val key = CloneKeyStore(storage.cloneKeyDirectory()).loadOrCreate()
-            when (val result = ApkSigner.sign(ApkSignRequest(file, outDir), key)) {
-                is ApkSignResult.Ok -> {
-                    record(ActivityType.APK_SIGN, true, 1, file.name)
-                    UiMessage(R.string.apk_sign_done, listOf(result.file.name), installPath = result.file.absolutePath)
+            try {
+                val key = CloneKeyStore(storage.cloneKeyDirectory()).loadOrCreate()
+                when (val result = ApkSigner.sign(ApkSignRequest(file, outDir), key)) {
+                    is ApkSignResult.Ok -> {
+                        record(ActivityType.APK_SIGN, true, 1, file.name)
+                        UiMessage(R.string.apk_sign_done, listOf(result.file.name), installPath = result.file.absolutePath)
+                    }
+                    is ApkSignResult.Failed -> {
+                        record(ActivityType.APK_SIGN, false, 0, file.name)
+                        UiMessage(R.string.apk_sign_failed)
+                    }
                 }
-                is ApkSignResult.Failed -> {
-                    record(ActivityType.APK_SIGN, false, 0, file.name)
-                    UiMessage(R.string.apk_sign_failed)
-                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                record(ActivityType.APK_SIGN, false, 0, file.name)
+                UiMessage(R.string.apk_sign_failed)
             }
         }
     }
