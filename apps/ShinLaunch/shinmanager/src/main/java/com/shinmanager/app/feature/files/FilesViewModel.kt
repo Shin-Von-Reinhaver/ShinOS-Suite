@@ -377,8 +377,8 @@ class FilesViewModel @Inject constructor(
         }
     }
 
-    fun extractSelected() {
-        val archive = selectedFiles().singleOrNull()?.takeIf { it.isExtractableArchive() } ?: return
+    fun extractSelected(password: CharArray? = null) {
+        val archive = selectedFiles().singleOrNull()?.takeIf { it.isExtractableArchive() } ?: run { password?.fill(0.toChar()); return }
         val parent = activePane()?.path ?: return
         runOp {
             val dest = FileOperations.uniqueTarget(parent, archive.nameWithoutExtension.ifBlank { "Extracted" }, true)
@@ -386,10 +386,14 @@ class FilesViewModel @Inject constructor(
                 UiMessage(R.string.msg_failed, detail = FailureReason.IO_ERROR)
             } else {
                 val advanced = archive.isAdvancedArchive()
-                val report = if (advanced) {
-                    AdvancedArchiveEngine.extract(archive, dest)
-                } else {
-                    ZipEngine.extract(archive, dest)
+                val report = try {
+                    if (advanced) {
+                        AdvancedArchiveEngine.extract(archive, dest, password = password)
+                    } else {
+                        ZipEngine.extract(archive, dest)
+                    }
+                } finally {
+                    password?.fill(0.toChar())
                 }
                 if (report.aborted != null) dest.delete()
                 val type = if (advanced) ActivityType.ARCHIVE_EXTRACT else ActivityType.ZIP_EXTRACT
