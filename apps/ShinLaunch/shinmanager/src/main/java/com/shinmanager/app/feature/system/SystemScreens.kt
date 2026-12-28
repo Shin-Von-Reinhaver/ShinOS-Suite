@@ -119,6 +119,7 @@ private fun activityRes(type: ActivityType): Int = when (type) {
     ActivityType.ZIP_EXTRACT -> R.string.activity_zip_extract
     ActivityType.ARCHIVE_CREATE -> R.string.activity_archive_create
     ActivityType.ARCHIVE_EXTRACT -> R.string.activity_archive_extract
+    ActivityType.FILE_BACKUP -> R.string.activity_file_backup
     ActivityType.APK_EXPORT -> R.string.activity_apk_export
     ActivityType.APK_CLONE -> R.string.activity_apk_clone
     ActivityType.TEXT_SAVE -> R.string.activity_text_save
