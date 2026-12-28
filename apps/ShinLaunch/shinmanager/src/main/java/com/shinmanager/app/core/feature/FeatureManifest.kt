@@ -49,6 +49,7 @@ object FeatureManifest {
         Feature("files.viewer_pdf", R.string.feature_viewer_pdf, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("files.viewer_media", R.string.feature_viewer_media, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
         Feature("files.viewer_database", R.string.feature_viewer_database, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
+        Feature("files.viewer_dex", R.string.feature_viewer_dex, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
         Feature("files.search", R.string.feature_search, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("files.storage", R.string.feature_storage, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("files.duplicates", R.string.feature_duplicates, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
