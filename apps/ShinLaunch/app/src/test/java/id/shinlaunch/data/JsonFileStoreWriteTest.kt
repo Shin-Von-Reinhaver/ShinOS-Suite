@@ -40,6 +40,19 @@ class JsonFileStoreWriteTest {
     }
 
     @Test
+    fun writeDoesNotOverwriteAnotherWritersTemporaryFile() {
+        val destination = File(temporaryFolder.root, "settings.json")
+        val reservedTemporary = File(temporaryFolder.root, "settings.json.tmp")
+            .apply { writeText("another writer's data") }
+        val store = JsonFileStore(destination, String.serializer()) { "default" }
+
+        runBlocking { store.write("updated") }
+
+        assertEquals("\\"updated\\"", destination.readText())
+        assertEquals("another writer's data", reservedTemporary.readText())
+    }
+
+    @Test
     fun readDoesNotQuarantineFileWhenDiskReadFails() {
         val unreadable = File(temporaryFolder.root, "settings.json").apply { mkdir() }
         val store = JsonFileStore(unreadable, String.serializer()) { "default" }
