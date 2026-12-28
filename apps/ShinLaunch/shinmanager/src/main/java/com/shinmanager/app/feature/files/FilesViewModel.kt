@@ -70,7 +70,7 @@ data class UiMessage(
 )
 
 data class CloneUiState(
-    val source: File,
+    val sourceFiles: List<File>,
     val outDir: File,
     val oldPackage: String,
     val newPackage: String,
