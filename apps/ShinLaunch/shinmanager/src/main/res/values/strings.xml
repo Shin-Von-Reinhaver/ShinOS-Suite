@@ -460,4 +460,6 @@
     <string name="apk_sign_failed">APK signing failed.</string>
     <string name="activity_apk_sign">Signed APK (%1$d files)</string>
     <string name="feature_apk_signing">Offline APK signing</string>
+    <string name="action_sign_apk_set">Sign APK set</string>
+    <string name="apk_set_sign_done">APK set signed successfully: %1$s (%2$d APKs).</string>
 </resources>
