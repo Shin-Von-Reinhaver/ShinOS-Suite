@@ -30,7 +30,7 @@
     <string name="feature_offline_flag">Pengaturan Mode Offline</string>
 
     <string name="home_title">ShinManager</string>
-    <string name="home_intro">File manager sepenuhnya offline dengan alat APK. Fitur berstatus "sedang dikerjakan" sudah lulus uji otomatis tetapi masih diverifikasi di perangkat nyata.</string>
+    <string name="home_intro">File manager offline-first dengan alat APK. Fitur berstatus "sedang dikerjakan" telah diimplementasikan dengan batasan yang diketahui dan masih terus dikembangkan.</string>
     <string name="home_coverage">Status fitur</string>
     <string name="planned_body">Fitur ini masih direncanakan dan belum tersedia. Tidak ada yang berfungsi di layar ini.</string>
 
@@ -340,7 +340,6 @@
     <string name="clone_install_success">Set APK berhasil dipasang.</string>
     <string name="clone_install_failed">Pemasangan set APK gagal: %1$s</string>
     <string name="clone_install_start_failed">Tidak dapat memulai pemasangan set APK. Periksa izin pemasangan dan berkas APK.</string>
-    <string name="clone_split_unsupported">Aplikasi ini terpasang sebagai split APK (App Bundle). Kloning aplikasi split belum didukung.</string>
     <string name="clone_not_apk">Berkas itu bukan APK yang bisa dibaca.</string>
     <string name="clone_p_no_manifest">APK tidak punya manifest.</string>
     <string name="clone_p_malformed">Manifest tidak bisa dibaca.</string>
