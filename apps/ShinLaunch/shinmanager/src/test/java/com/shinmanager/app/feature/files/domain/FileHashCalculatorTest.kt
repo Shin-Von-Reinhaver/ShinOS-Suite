@@ -22,4 +22,13 @@ class FileHashCalculatorTest {
         assertEquals("a9993e364706816aba3e25717850c26c9cd0d89d", result.hashes.sha1)
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", result.hashes.sha256)
     }
+    @Test
+    fun reportsCancellationWhenCallerStopsTheCalculation() {
+        val file = tmp.newFile("large.bin").apply { writeBytes(ByteArray(1024) { 7 }) }
+
+        val result = FileHashCalculator.calculate(file) { false }
+
+        assertEquals(FileHashResult.Failed(FileHashProblem.CANCELLED), result)
+    }
+
 }
