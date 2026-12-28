@@ -27,6 +27,8 @@ Scope: read-only source inspection on branch `next`. No Gradle build, unit tests
 - Verified clone controller dispatches one-file and multi-file flows to their respective cloners.
 - Verified set clone stages outputs before publishing the complete directory.
 - Verified installer re-inspects the set and writes every APK into one PackageInstaller session.
+- Verified the library manifest declares `REQUEST_INSTALL_PACKAGES` and keeps `ApkInstallStatusReceiver` non-exported.
+- Removed stale documentation/UI claims that split APK cloning is unsupported or that in-progress features have already passed automated tests.
 - Verified all inspected UI source files had balanced braces, parentheses, and brackets; this is a lightweight text check, not a Kotlin parser.
 - Re-fetched the three updated controllers and confirmed balanced braces/parentheses and no conflict markers after stale-result guards were added.
 - No conflict markers were found in the inspected files.
