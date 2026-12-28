@@ -190,7 +190,7 @@ object FileOperations {
                 deleteTree(target)
                 return FailureReason.IO_ERROR
             }
-            for (child in children.sortedByDescending { it.name }) {
+            for (child in children) {
                 entries++
                 if (entries > MAX_TREE_ENTRIES) {
                     deleteTree(target)
@@ -274,6 +274,8 @@ object FileOperations {
             if (entries > MAX_TREE_ENTRIES || depth > MAX_TREE_DEPTH) return false
             if (!Files.isSymbolicLink(current.toPath()) && current.isDirectory) {
                 val children = current.listFiles() ?: return false
+                if (depth >= MAX_TREE_DEPTH && children.isNotEmpty()) return false
+                if (entries + pending.size + children.size > MAX_TREE_ENTRIES) return false
                 children.forEach { pending.addLast(it to depth + 1) }
             }
         }
