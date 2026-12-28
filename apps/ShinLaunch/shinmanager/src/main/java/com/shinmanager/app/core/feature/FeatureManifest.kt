@@ -44,6 +44,7 @@ object FeatureManifest {
         Feature("files.open_chooser", R.string.feature_open_chooser, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("files.viewer_text", R.string.feature_viewer_text, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("files.viewer_hex", R.string.feature_viewer_hex, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
+        Feature("files.editor_hex", R.string.feature_hex_editor, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("files.viewer_image", R.string.feature_viewer_image, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("files.viewer_pdf", R.string.feature_viewer_pdf, FeatureStatus.IN_PROGRESS, FeatureMode.PERMISSION),
         Feature("files.viewer_media", R.string.feature_viewer_media, FeatureStatus.IN_PROGRESS, FeatureMode.OFFLINE),
