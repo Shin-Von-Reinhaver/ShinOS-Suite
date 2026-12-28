@@ -4,6 +4,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.nio.file.Files
+import java.security.GeneralSecurityException
 import java.security.MessageDigest
 
 data class FileHashes(
@@ -30,9 +31,10 @@ object FileHashCalculator {
         }
         val originalLength = file.length()
         val originalModified = file.lastModified()
-        val digests = listOf("MD5", "SHA-1", "SHA-256", "SHA-512").associateWith { algorithm -> MessageDigest.getInstance(algorithm) }
         var total = 0L
         return try {
+            val digests = listOf("MD5", "SHA-1", "SHA-256", "SHA-512")
+                .associateWith { algorithm -> MessageDigest.getInstance(algorithm) }
             FileInputStream(file).buffered(BUFFER_SIZE).use { input ->
                 val buffer = ByteArray(BUFFER_SIZE)
                 while (true) {
@@ -57,6 +59,8 @@ object FileHashCalculator {
                 total,
             )
         } catch (_: IOException) {
+            FileHashResult.Failed(FileHashProblem.IO_ERROR)
+        } catch (_: GeneralSecurityException) {
             FileHashResult.Failed(FileHashProblem.IO_ERROR)
         } catch (_: SecurityException) {
             FileHashResult.Failed(FileHashProblem.IO_ERROR)
