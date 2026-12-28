@@ -454,4 +454,8 @@
     <string name="apk_info_permissions">Izin</string>
     <string name="apk_info_components">Komponen</string>
     <string name="feature_apk_inspector">Inspeksi metadata APK offline</string>
+    <string name="action_sign_apk">Tanda tangani APK</string>
+    <string name="apk_sign_done">APK berhasil ditandatangani: %1$s.</string>
+    <string name="apk_sign_failed">Penandatanganan APK gagal.</string>
+    <string name="activity_apk_sign">Menandatangani APK (%1$d file)</string>
 </resources>
