@@ -39,4 +39,17 @@ class EncryptedZipEngineTest {
         assertEquals(ArchiveProblem.ENCRYPTED, result.aborted)
         assertTrue(destination.listFiles().isNullOrEmpty())
     }
+    @Test
+    fun refusesToCreateArchiveInsideSourceDirectory() {
+        val source = tmp.newFolder("source")
+        File(source, "payload.txt").writeText("content")
+        val nested = File(source, "nested").apply { mkdir() }
+        val archive = File(nested, "backup.zip")
+
+        val result = EncryptedZipEngine.create(listOf(source), archive, "correct horse battery".toCharArray())
+
+        assertEquals(ArchiveProblem.UNSAFE_PATH, result.aborted)
+        assertTrue(nested.listFiles().isNullOrEmpty())
+    }
+
 }
