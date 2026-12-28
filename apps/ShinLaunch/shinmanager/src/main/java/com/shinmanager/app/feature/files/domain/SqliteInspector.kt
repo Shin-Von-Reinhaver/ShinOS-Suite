@@ -1,5 +1,6 @@
 package com.shinmanager.app.feature.files.domain
 
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
 
@@ -35,6 +36,7 @@ object SqliteInspector {
         }.getOrDefault(emptyList())
     }
 
+    /** Only one read-only statement is accepted; SQLite itself also opens the database read-only. */
     fun query(file: File, sql: String): DatabaseTablePreview? {
         if (!validDatabaseFile(file) || sql.length !in 1..2048) return null
         val statement = sql.trim().removeSuffix(";").trim()
@@ -43,21 +45,7 @@ object SqliteInspector {
         if (command !in setOf("SELECT", "WITH", "EXPLAIN")) return null
         return runCatching {
             SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-                db.rawQuery(statement, null).use { cursor ->
-                    val columns = cursor.columnNames.take(MAX_COLUMNS)
-                    val rows = buildList {
-                        while (cursor.moveToNext() && size < MAX_ROWS) {
-                            add(List(minOf(cursor.columnCount, MAX_COLUMNS)) { index ->
-                                when (cursor.getType(index)) {
-                                    android.database.Cursor.FIELD_TYPE_NULL -> "NULL"
-                                    android.database.Cursor.FIELD_TYPE_BLOB -> "[BLOB ${cursor.getBlob(index)?.size ?: 0} bytes]"
-                                    else -> cursor.getString(index).orEmpty().take(MAX_CELL_CHARS)
-                                }
-                            })
-                        }
-                    }
-                    DatabaseTablePreview("SQL", columns, rows)
-                }
+                db.rawQuery(statement, null).use { cursor -> cursor.toPreview("SQL") }
             }
         }.getOrNull()
     }
@@ -66,8 +54,8 @@ object SqliteInspector {
         if (!validDatabaseFile(file) || tableName.isBlank() || tableName.length > 256) return null
         return runCatching {
             SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-                val safeIdentifier = tableName.replace(""", """")
-                val columns = db.rawQuery("PRAGMA table_info("$safeIdentifier")", null).use { cursor ->
+                val safeIdentifier = tableName.replace("\"", "\"\"")
+                val columns = db.rawQuery("PRAGMA table_info(\"$safeIdentifier\")", null).use { cursor ->
                     buildList {
                         while (cursor.moveToNext() && size < MAX_COLUMNS) {
                             add(cursor.getString(cursor.getColumnIndexOrThrow("name")))
@@ -75,22 +63,27 @@ object SqliteInspector {
                     }
                 }
                 if (columns.isEmpty()) return null
-                val rows = db.rawQuery("SELECT * FROM "$safeIdentifier" LIMIT $MAX_ROWS", null).use { cursor ->
-                    buildList {
-                        while (cursor.moveToNext()) {
-                            add(List(minOf(cursor.columnCount, MAX_COLUMNS)) { index ->
-                                when (cursor.getType(index)) {
-                                    android.database.Cursor.FIELD_TYPE_NULL -> "NULL"
-                                    android.database.Cursor.FIELD_TYPE_BLOB -> "[BLOB ${cursor.getBlob(index)?.size ?: 0} bytes]"
-                                    else -> cursor.getString(index).orEmpty().take(MAX_CELL_CHARS)
-                                }
-                            })
-                        }
-                    }
+                db.rawQuery("SELECT * FROM \"$safeIdentifier\" LIMIT $MAX_ROWS", null).use { cursor ->
+                    cursor.toPreview(tableName, columns)
                 }
-                DatabaseTablePreview(tableName, columns, rows)
             }
         }.getOrNull()
+    }
+
+    private fun Cursor.toPreview(tableName: String, knownColumns: List<String>? = null): DatabaseTablePreview {
+        val columns = knownColumns ?: columnNames.take(MAX_COLUMNS)
+        val rows = buildList {
+            while (moveToNext() && size < MAX_ROWS) {
+                add(List(minOf(columnCount, MAX_COLUMNS)) { index ->
+                    when (getType(index)) {
+                        Cursor.FIELD_TYPE_NULL -> "NULL"
+                        Cursor.FIELD_TYPE_BLOB -> "[BLOB ${getBlob(index)?.size ?: 0} bytes]"
+                        else -> getString(index).orEmpty().take(MAX_CELL_CHARS)
+                    }
+                })
+            }
+        }
+        return DatabaseTablePreview(tableName, columns, rows)
     }
 
     private fun validDatabaseFile(file: File): Boolean =
