@@ -2,10 +2,8 @@ package com.shinmanager.app.feature.files.domain
 
 import java.io.File
 import java.io.IOException
-import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 
 data class CloneSetRequest(
     val sources: List<File>,
@@ -156,12 +154,8 @@ object ApkSetCloner {
         repeat(100_000) {
             val target = FileOperations.uniqueTarget(outDir, "$packageName.apks", true) ?: return null
             try {
-                try {
-                    return Files.move(staging.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE).toFile()
-                } catch (_: AtomicMoveNotSupportedException) {
-                    // Same-volume directory rename is still all-or-nothing on supported Android filesystems.
-                    return Files.move(staging.toPath(), target.toPath()).toFile()
-                }
+                // Same-volume directory rename publishes the complete set without replacing an existing target.
+                return Files.move(staging.toPath(), target.toPath()).toFile()
             } catch (_: FileAlreadyExistsException) {
                 // Another operation claimed this name after uniqueTarget checked it.
             }
