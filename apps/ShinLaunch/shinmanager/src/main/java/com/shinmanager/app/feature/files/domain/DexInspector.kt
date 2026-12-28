@@ -21,7 +21,6 @@ data class DexMetadata(
 object DexInspector {
     private const val HEADER_SIZE = 0x70
     private const val MAX_STRINGS = 1000
-    private const val MAX_STRING_BYTES = 4096
     private const val MAX_STRING_LENGTH = 512
     private const val MAX_DECLARED_STRING_LENGTH = 10_000_000L
 
@@ -100,6 +99,7 @@ object DexInspector {
             val codeUnit = when {
                 first in 0x01..0x7f -> first
                 first in 0xc0..0xdf -> {
+                    if (file.filePointer >= limit) return null
                     val second = file.read()
                     if (second !in 0x80..0xbf) return null
                     val decoded = ((first and 0x1f) shl 6) or (second and 0x3f)
@@ -111,7 +111,9 @@ object DexInspector {
                     decoded
                 }
                 first in 0xe0..0xef -> {
+                    if (file.filePointer >= limit) return null
                     val second = file.read()
+                    if (file.filePointer >= limit) return null
                     val third = file.read()
                     if (second !in 0x80..0xbf || third !in 0x80..0xbf) return null
                     val decoded = ((first and 0x0f) shl 12) or ((second and 0x3f) shl 6) or (third and 0x3f)
