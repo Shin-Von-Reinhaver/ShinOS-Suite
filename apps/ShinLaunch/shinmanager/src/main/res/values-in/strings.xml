@@ -438,4 +438,19 @@
     <string name="bar_trash">Sampah</string>
     <string name="bar_more">Lainnya</string>
     <string name="feature_hex_editor">Editor byte biner</string>
+    <string name="action_apk_info">Info APK</string>
+    <string name="apk_info_title">Informasi APK</string>
+    <string name="apk_info_failed">Metadata APK tidak dapat dibaca.</string>
+    <string name="apk_info_package">Paket</string>
+    <string name="apk_info_version">Versi</string>
+    <string name="apk_info_version_code">Kode versi</string>
+    <string name="apk_info_split">Split</string>
+    <string name="apk_info_min_sdk">Minimum SDK</string>
+    <string name="apk_info_target_sdk">Target SDK</string>
+    <string name="apk_info_label">Label aplikasi</string>
+    <string name="apk_info_dex">File DEX</string>
+    <string name="apk_info_entries">Entri arsip</string>
+    <string name="apk_info_resources">Ukuran resources.arsc</string>
+    <string name="apk_info_permissions">Izin</string>
+    <string name="apk_info_components">Komponen</string>
 </resources>
