@@ -1,5 +1,7 @@
 package com.shinmanager.app.feature.files
 
+import com.shinmanager.app.R
+
 import com.shinmanager.app.feature.files.domain.ApkSetInspection
 import com.shinmanager.app.feature.files.domain.ApkSetInspector
 
