@@ -156,6 +156,11 @@
     <string name="tab_close">Tutup tab</string>
     <string name="tab_reopen">Buka lagi tab yang ditutup</string>
     <string name="action_compress">Kompres ke ZIP</string>
+    <string name="action_compress_advanced">Kompres format lain</string>
+    <string name="archive_format_title">Pilih format arsip</string>
+    <string name="archive_format_tar">TAR</string>
+    <string name="archive_format_targz">TAR.GZ</string>
+    <string name="archive_format_7z">7z</string>
     <string name="action_extract">Ekstrak di sini</string>
     <string name="action_open_new_tab">Buka di tab baru</string>
     <string name="msg_archive_done">Selesai: %1$d file, %2$d folder -> %3$s.</string>
