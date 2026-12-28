@@ -847,10 +847,19 @@ private fun OpenDialog(
         onDismissRequest = onDismiss,
         title = { Text(entry.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    entry.file.absolutePath,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 options.forEach { (label, action) ->
-                    TextButton(onClick = action, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(label), Modifier.fillMaxWidth())
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp)) {
+                        TextButton(onClick = action, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(label), Modifier.fillMaxWidth())
+                        }
                     }
                 }
             }
