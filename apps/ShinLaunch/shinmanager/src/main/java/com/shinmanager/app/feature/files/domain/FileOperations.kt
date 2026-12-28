@@ -193,6 +193,10 @@ object FileOperations {
                             deleteTree(target)
                             return FailureReason.TOO_MANY_ITEMS
                         }
+                        if (frame.depth + 1 > MAX_TREE_DEPTH) {
+                            deleteTree(target)
+                            return FailureReason.TOO_DEEP
+                        }
                         val child = childPath.toFile()
                         if (Files.isSymbolicLink(childPath)) {
                             deleteTree(target)
@@ -200,10 +204,6 @@ object FileOperations {
                         }
                         val childTarget = File(frame.target, child.name)
                         if (child.isDirectory) {
-                            if (frame.depth + 1 > MAX_TREE_DEPTH) {
-                                deleteTree(target)
-                                return FailureReason.TOO_DEEP
-                            }
                             if (!childTarget.mkdir()) {
                                 deleteTree(target)
                                 return FailureReason.IO_ERROR
