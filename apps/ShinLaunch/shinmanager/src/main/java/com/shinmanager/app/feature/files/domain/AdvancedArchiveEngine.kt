@@ -17,6 +17,7 @@ import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import com.github.junrar.Archive
+import com.github.junrar.ArchiveOptions
 
 enum class AdvancedArchiveFormat { TAR, TAR_GZ, SEVEN_ZIP }
 
@@ -89,6 +90,7 @@ object AdvancedArchiveEngine {
         destination: File,
         limits: AdvancedArchiveLimits = AdvancedArchiveLimits(),
         shouldContinue: () -> Boolean = { true },
+        password: CharArray? = null,
     ): ArchiveReport {
         if (!destination.isDirectory || !destination.list().isNullOrEmpty()) {
             return ArchiveReport(0, 0, 0, emptyList(), ArchiveProblem.DESTINATION_NOT_EMPTY)
@@ -105,7 +107,7 @@ object AdvancedArchiveEngine {
                 archive.name.endsWith(".tar.gz", ignoreCase = true) ||
                     archive.name.endsWith(".tgz", ignoreCase = true) -> extractTar(archive, state, gzip = true)
                 archive.name.endsWith(".tar", ignoreCase = true) -> extractTar(archive, state, gzip = false)
-                archive.name.endsWith(".rar", ignoreCase = true) -> extractRar(archive, state)
+                archive.name.endsWith(".rar", ignoreCase = true) -> extractRar(archive, state, password)
                 else -> ArchiveProblem.CORRUPT
             }
         } catch (error: ArchiveLimitException) {
@@ -270,8 +272,12 @@ object AdvancedArchiveEngine {
 
 
     /** RAR is extraction-only: Junrar's license does not permit implementing a RAR-compatible archiver. */
-    private fun extractRar(archive: File, state: ExtractState): ArchiveProblem? {
-        val rar = Archive(archive)
+    private fun extractRar(archive: File, state: ExtractState, password: CharArray?): ArchiveProblem? {
+        val rar = if (password == null) {
+            Archive(archive)
+        } else {
+            Archive(archive, ArchiveOptions.builder().password(password).build())
+        }
         try {
             while (true) {
                 val entry = rar.nextFileHeader() ?: break
