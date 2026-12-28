@@ -39,7 +39,7 @@ object SqliteInspector {
         if (!validDatabaseFile(file) || sql.length !in 1..2048) return null
         val statement = sql.trim().removeSuffix(";").trim()
         if (statement.isEmpty() || statement.contains(';')) return null
-        val command = statement.substringBefore(Regex("\\s")).uppercase()
+        val command = statement.split(Regex("\\s+"), limit = 2).first().uppercase()
         if (command !in setOf("SELECT", "WITH", "EXPLAIN")) return null
         return runCatching {
             SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { db ->
