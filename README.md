@@ -22,7 +22,7 @@ JDK 17, from `apps/ShinLaunch`:
 APK: `apps/ShinLaunch/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Storage access notes
-ShinFile Manager uses Android's Storage Access Framework and only accesses folders the user selects. Some advanced ShinManager operations still rely on Android's all-files access capability; it is not requested automatically when opening the workspace. SAF mode remains available without that broad permission. APK cloning only supports single APK files; split APK/App Bundle sets are not yet supported. Cloned APKs use a separate local signing key, and applications tied to their original signature or package identity may not work. Android's package installer and user consent still control installation.
+ShinFile Manager uses Android's Storage Access Framework and only accesses folders the user selects. Some advanced ShinManager operations still rely on Android's all-files access capability; it is not requested automatically when opening the workspace. SAF mode remains available without that broad permission. APK cloning supports single APK files and structurally consistent base + split APK sets. Split dependency completeness and device compatibility are not fully prevalidated; Android PackageInstaller remains the final installation check. Cloned APKs use a separate local signing key, and applications tied to their original signature or package identity may not work. Android's package installer and user consent still control installation.
 
 ## Source layout
 - `apps/ShinLaunch/` — unified Android app and primary build.
