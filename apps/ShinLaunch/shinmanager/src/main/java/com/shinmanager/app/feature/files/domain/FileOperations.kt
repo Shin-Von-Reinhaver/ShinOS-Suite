@@ -172,14 +172,24 @@ object FileOperations {
 
     private fun copyDirectory(src: File, target: File): FailureReason? {
         if (!target.mkdir()) return FailureReason.IO_ERROR
-        val children = src.listFiles() ?: return FailureReason.IO_ERROR
-        var firstFailure: FailureReason? = null
+
+        val children = src.listFiles()
+        if (children == null) {
+            deleteTree(target)
+            return FailureReason.IO_ERROR
+        }
+
         for (child in children) {
             val reason = copyTree(child, File(target, child.name))
-            if (reason != null && firstFailure == null) firstFailure = reason
+            if (reason != null) {
+                // A directory copy is all-or-nothing: never leave a partial tree that looks complete.
+                deleteTree(target)
+                return reason
+            }
         }
+
         target.setLastModified(src.lastModified())
-        return firstFailure
+        return null
     }
 
     private fun copyFile(src: File, target: File): FailureReason? {
