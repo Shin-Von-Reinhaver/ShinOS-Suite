@@ -280,7 +280,7 @@
     <string name="app_disabled">nonaktif</string>
     <string name="app_cannot_open">Aplikasi ini tidak bisa dibuka.</string>
     <string name="feature_apps">Pengelola aplikasi (daftar, detail, ekspor APK)</string>
-    <string name="feature_apk_edit">Edit APK (manifest, dex, resource)</string>
+    <string name="feature_apk_edit">Editor manifest APK offline (label, versi, dan flag aplikasi)</string>
     <string name="action_edit_apk_manifest">Edit manifest APK</string>
     <string name="apk_edit_title">Edit manifest APK</string>
     <string name="apk_edit_label">Nama aplikasi</string>
