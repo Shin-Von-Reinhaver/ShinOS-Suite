@@ -31,7 +31,7 @@ internal class FileHashController(
             }
             state.update { current ->
                 val currentHash = current.fileHashes
-                if (generation == requestGeneration && currentHash?.source == file) {
+                if (generation == requestGeneration && currentHash != null && currentHash.source == file) {
                     when (result) {
                         is FileHashResult.Ok ->
                             current.copy(
