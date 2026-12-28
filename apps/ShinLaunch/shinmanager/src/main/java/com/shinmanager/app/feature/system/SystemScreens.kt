@@ -14,12 +14,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -70,17 +74,41 @@ fun HistoryScreen(modifier: Modifier = Modifier, vm: HistoryViewModel = hiltView
             }
         }
         if (entries.isEmpty()) {
-            Text(stringResource(R.string.history_empty), Modifier.padding(16.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Text(
+                    stringResource(R.string.history_empty),
+                    Modifier.padding(20.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         } else {
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            ) {
                 items(entries) { e ->
-                    ListItem(
-                        headlineContent = { Text(activityLabel(e)) },
-                        supportingContent = {
-                            val detail = if (e.detail.isNotEmpty()) " - ${e.detail}" else ""
-                            Text(format.format(Date(e.time)) + detail)
-                        },
-                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    ) {
+                        ListItem(
+                            headlineContent = { Text(activityLabel(e), style = MaterialTheme.typography.bodyLarge) },
+                            supportingContent = {
+                                val detail = if (e.detail.isNotEmpty()) " · ${e.detail}" else ""
+                                Text(format.format(Date(e.time)) + detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            },
+                            colors = androidx.compose.material3.ListItemDefaults.colors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -142,22 +170,41 @@ fun BackupScreen(modifier: Modifier = Modifier, vm: BackupViewModel = hiltViewMo
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.backup_includes))
-        Text(stringResource(R.string.backup_excludes), style = MaterialTheme.typography.bodySmall)
-        Button(
-            enabled = !state.busy,
-            onClick = {
-                val stamp = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(Date())
-                exportLauncher.launch("shinmanager-$stamp.shinbak")
-            },
-        ) { Text(stringResource(R.string.backup_export)) }
-        Button(enabled = !state.busy, onClick = { importLauncher.launch(arrayOf("*/*")) }) {
-            Text(stringResource(R.string.backup_restore))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(stringResource(R.string.backup_includes), color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(stringResource(R.string.backup_excludes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
         }
-        if (state.busy) CircularProgressIndicator()
-        state.message?.let { Text(stringResource(it, *state.messageArgs.toTypedArray())) }
-        Text(stringResource(R.string.backup_files_note), style = MaterialTheme.typography.bodySmall)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.busy,
+                    onClick = {
+                        val stamp = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(Date())
+                        exportLauncher.launch("shinmanager-$stamp.shinbak")
+                    },
+                ) { Text(stringResource(R.string.backup_export)) }
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.busy,
+                    onClick = { importLauncher.launch(arrayOf("*/*")) },
+                ) { Text(stringResource(R.string.backup_restore)) }
+                if (state.busy) CircularProgressIndicator()
+                state.message?.let { Text(stringResource(it, *state.messageArgs.toTypedArray())) }
+            }
+        }
+        Text(stringResource(R.string.backup_files_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
     state.pending?.let { snapshot ->
