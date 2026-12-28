@@ -71,6 +71,25 @@ internal class ViewerController(
         }
     }
 
+    fun onDatabaseQueryChange(value: String) {
+        val current = _state.value.viewer as? ViewerState.Database ?: return
+        updateViewer<ViewerState.Database>(current.file) { it.copy(queryText = value.take(2048)) }
+    }
+
+    fun runDatabaseQuery() {
+        val current = _state.value.viewer as? ViewerState.Database ?: return
+        if (current.loading) return
+        updateViewer<ViewerState.Database>(current.file) {
+            it.copy(selectedTable = "SQL", preview = null, loading = true, failed = false)
+        }
+        scope.launch {
+            val preview = withContext(Dispatchers.IO) { SqliteInspector.query(current.file, current.queryText) }
+            updateViewer<ViewerState.Database>(current.file) {
+                it.copy(preview = preview, loading = false, failed = preview == null)
+            }
+        }
+    }
+
     fun selectDatabaseTable(tableName: String) {
         val current = _state.value.viewer as? ViewerState.Database ?: return
         if (tableName !in current.tables || current.loading) return
