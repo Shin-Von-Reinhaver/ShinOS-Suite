@@ -311,6 +311,7 @@ private fun FilesContent(state: FilesUiState, vm: FilesViewModel, modifier: Modi
 
     state.rename?.let { BatchRenameDialog(it, vm) }
     state.clone?.let { CloneDialog(it, vm) }
+    state.apkEdit?.let { ApkManifestEditDialog(it, vm) }
 
     state.properties?.let { props ->
         PropertiesDialog(props, onCompute = vm::computeChecksums, onDismiss = vm::closeProperties)
@@ -555,6 +556,7 @@ private fun PolicyOption(@StringRes label: Int, selected: Boolean, onSelect: () 
 @Composable
 private fun OpenDialog(
     entry: FileEntry,
+    onManifestEdit: () -> Unit,
     onOtherApp: () -> Unit,
     onViewer: (ViewerKind) -> Unit,
     onDismiss: () -> Unit,
@@ -573,6 +575,9 @@ private fun OpenDialog(
                 add(R.string.open_hex to { onViewer(ViewerKind.HEX) })
             }
             FileKind.ARCHIVE -> {
+                if (entry.extension.equals("apk", ignoreCase = true)) {
+                    add(R.string.action_edit_apk_manifest to onManifestEdit)
+                }
                 add(R.string.open_with_app to onOtherApp)
                 add(R.string.open_hex to { onViewer(ViewerKind.HEX) })
             }
