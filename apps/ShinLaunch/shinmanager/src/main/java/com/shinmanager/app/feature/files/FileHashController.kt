@@ -18,9 +18,11 @@ internal class FileHashController(
     private val state: MutableStateFlow<FilesUiState>,
 ) {
     private var calculation: Job? = null
+    private var generation = 0L
 
     fun open(file: File) {
         calculation?.cancel()
+        val requestGeneration = ++generation
         state.update { it.copy(fileHashes = FileHashUiState(file)) }
         calculation = scope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -29,7 +31,7 @@ internal class FileHashController(
             }
             state.update { current ->
                 val currentHash = current.fileHashes
-                if (currentHash?.source == file) {
+                if (generation == requestGeneration && currentHash?.source == file) {
                     when (result) {
                         is FileHashResult.Ok ->
                             current.copy(
@@ -48,6 +50,7 @@ internal class FileHashController(
     }
 
     fun close() {
+        generation++
         calculation?.cancel()
         calculation = null
         state.update { it.copy(fileHashes = null) }
