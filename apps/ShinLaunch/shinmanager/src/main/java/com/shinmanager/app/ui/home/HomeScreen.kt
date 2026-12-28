@@ -9,15 +9,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -63,79 +68,232 @@ fun HomeScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        item { Text(stringResource(R.string.home_title), style = MaterialTheme.typography.headlineSmall) }
-        item { Text(stringResource(R.string.home_intro), style = MaterialTheme.typography.bodyMedium) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    stringResource(R.string.home_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    stringResource(R.string.home_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
 
         item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.home_storage_title), style = MaterialTheme.typography.titleMedium)
-                    val storage = state.storage
-                    if (storage != null) {
-                        LinearProgressIndicator(progress = { storage.usedFraction }, modifier = Modifier.fillMaxWidth())
+            val storage = state.storage
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(
+                                imageVector = Destination.Files.icon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(12.dp),
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
                         Text(
-                            stringResource(
-                                R.string.home_storage_value,
-                                Formatter.formatShortFileSize(context, storage.used),
-                                Formatter.formatShortFileSize(context, storage.total),
-                                Formatter.formatShortFileSize(context, storage.free),
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
+                            stringResource(R.string.home_storage_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontWeight = FontWeight.SemiBold,
                         )
-                    } else {
-                        Text(stringResource(R.string.home_storage_unknown), style = MaterialTheme.typography.bodySmall)
                     }
-                    Button(onClick = { onNavigate(Destination.Files) }) { Text(stringResource(R.string.home_open_files)) }
+                    if (storage != null) {
+                        Text(
+                            Formatter.formatShortFileSize(context, storage.used),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        LinearProgressIndicator(
+                            progress = { storage.usedFraction.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().height(8.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f),
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                stringResource(R.string.home_storage_value,
+                                    Formatter.formatShortFileSize(context, storage.used),
+                                    Formatter.formatShortFileSize(context, storage.total),
+                                    Formatter.formatShortFileSize(context, storage.free)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                    } else {
+                        Text(
+                            stringResource(R.string.home_storage_unknown),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                    TextButton(onClick = { onNavigate(Destination.Files) }) {
+                        Text(stringResource(R.string.home_open_files), color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
                 }
             }
         }
 
-        item { Text(stringResource(R.string.home_quick), style = MaterialTheme.typography.titleMedium) }
-        items(QuickActions.chunked(2)) { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { destination ->
-                    Card(Modifier.weight(1f).clickable { onNavigate(destination) }) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(destination.icon, contentDescription = null)
-                            Text(stringResource(destination.titleRes), style = MaterialTheme.typography.titleSmall)
+        item { SectionHeading(stringResource(R.string.home_quick)) }
+        items(QuickActions.chunked(2)) { destinations ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                destinations.forEach { destination ->
+                    Card(
+                        modifier = Modifier.weight(1f).clickable { onNavigate(destination) },
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                modifier = Modifier.size(42.dp),
+                            ) {
+                                Icon(
+                                    destination.icon,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(10.dp),
+                                )
+                            }
+                            Text(
+                                stringResource(destination.titleRes),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                            )
                         }
                     }
                 }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                if (destinations.size == 1) Spacer(Modifier.weight(1f))
             }
         }
 
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.home_recent),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { onNavigate(Destination.History) }) { Text(stringResource(R.string.home_view_all)) }
+                SectionHeading(stringResource(R.string.home_recent), Modifier.weight(1f))
+                TextButton(onClick = { onNavigate(Destination.History) }) {
+                    Text(stringResource(R.string.home_view_all))
+                }
             }
         }
         if (state.recent.isEmpty()) {
-            item { Text(stringResource(R.string.home_recent_empty), style = MaterialTheme.typography.bodySmall) }
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    Text(
+                        stringResource(R.string.home_recent_empty),
+                        modifier = Modifier.padding(18.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         } else {
-            items(state.recent) { entry ->
-                ListItem(
-                    headlineContent = { Text(activityLabel(entry)) },
-                    supportingContent = { Text(dateFormat.format(Date(entry.time))) },
-                )
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    Column {
+                        state.recent.take(5).forEachIndexed { index, entry ->
+                            ListItem(
+                                headlineContent = {
+                                    Text(activityLabel(entry), fontWeight = FontWeight.Medium)
+                                },
+                                supportingContent = {
+                                    Text(dateFormat.format(Date(entry.time)))
+                                },
+                                leadingContent = {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                        modifier = Modifier.size(40.dp),
+                                    ) {
+                                        Icon(
+                                            Destination.History.icon,
+                                            contentDescription = null,
+                                            modifier = Modifier.padding(10.dp),
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        )
+                                    }
+                                },
+                                colors = androidx.compose.material3.ListItemDefaults.colors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                ),
+                            )
+                            if (index < state.recent.take(5).lastIndex) {
+                                androidx.compose.material3.HorizontalDivider(
+                                    modifier = Modifier.padding(start = 72.dp, end = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
         item {
             val counts = FeatureManifest.countsByStatus()
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Text(stringResource(R.string.home_coverage), style = MaterialTheme.typography.titleMedium)
                     FeatureStatus.entries.forEach { status ->
-                        Text("${stringResource(status.labelRes)}: ${counts[status] ?: 0}")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(status.labelRes), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                (counts[status] ?: 0).toString(),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                     TextButton(onClick = { showFeatures = !showFeatures }) {
                         Text(stringResource(if (showFeatures) R.string.home_features_hide else R.string.home_features_show))
@@ -152,4 +310,17 @@ fun HomeScreen(
             }
         }
     }
+}
+
+@Composable
+private fun SectionHeading(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        title,
+        modifier = modifier,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold,
+    )
 }
