@@ -48,6 +48,54 @@ class DexInspectorTest {
         assertEquals(listOf("hello"), metadata.strings)
     }
 
+
+    @Test
+    fun acceptsValidDexWithEmptyStringPool() {
+        val file = tmp.newFile("empty-strings.dex")
+        RandomAccessFile(file, "rw").use { dex ->
+            dex.setLength(112)
+            dex.seek(0)
+            dex.write(byteArrayOf('d'.code.toByte(), 'e'.code.toByte(), 'x'.code.toByte(), 10, '0'.code.toByte(), '3'.code.toByte(), '5'.code.toByte(), 0))
+            writeInt(dex, 32, 112)
+            writeInt(dex, 36, 0x70)
+            writeInt(dex, 40, 0x12345678)
+            writeInt(dex, 56, 0)
+            writeInt(dex, 60, 0)
+        }
+
+        val metadata = DexInspector.inspect(file)
+
+        assertNotNull(metadata)
+        assertEquals(0, metadata!!.stringCount)
+        assertEquals(emptyList<String>(), metadata.strings)
+    }
+
+    @Test
+    fun decodesModifiedUtf8NullCharacter() {
+        val file = tmp.newFile("mutf8.dex")
+        RandomAccessFile(file, "rw").use { dex ->
+            dex.setLength(120)
+            dex.seek(0)
+            dex.write(byteArrayOf('d'.code.toByte(), 'e'.code.toByte(), 'x'.code.toByte(), 10, '0'.code.toByte(), '3'.code.toByte(), '5'.code.toByte(), 0))
+            writeInt(dex, 32, 120)
+            writeInt(dex, 36, 0x70)
+            writeInt(dex, 40, 0x12345678)
+            writeInt(dex, 56, 1)
+            writeInt(dex, 60, 112)
+            writeInt(dex, 112, 116)
+            dex.seek(116)
+            dex.write(1)
+            dex.write(0xc0)
+            dex.write(0x80)
+            dex.write(0)
+        }
+
+        val metadata = DexInspector.inspect(file)
+
+        assertNotNull(metadata)
+        assertEquals(listOf("\u0000"), metadata!!.strings)
+    }
+
     @Test
     fun rejectsInvalidDexHeader() {
         val file = tmp.newFile("bad.dex").apply { writeBytes(ByteArray(128)) }
