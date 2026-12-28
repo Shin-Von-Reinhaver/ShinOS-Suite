@@ -1197,4 +1197,6 @@ private fun reasonRes(reason: FailureReason): Int = when (reason) {
     FailureReason.IO_ERROR -> R.string.reason_io
     FailureReason.VERIFY_FAILED -> R.string.reason_verify
     FailureReason.SYMLINK_UNSUPPORTED -> R.string.reason_symlink
+    FailureReason.TOO_MANY_ITEMS -> R.string.reason_too_many_items
+    FailureReason.TOO_DEEP -> R.string.reason_too_deep
 }
