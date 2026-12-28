@@ -76,7 +76,7 @@ internal fun ApkManifestEditDialog(state: ApkManifestEditUiState, vm: FilesViewM
         },
         confirmButton = {
             TextButton(enabled = !state.running, onClick = vm::saveApkManifestEdit) {
-                Text(stringResource(R.string.action_save))
+                Text(stringResource(R.string.text_save))
             }
         },
         dismissButton = {
