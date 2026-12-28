@@ -48,7 +48,7 @@ class JsonFileStoreWriteTest {
 
         runBlocking { store.write("updated") }
 
-        assertEquals("\\"updated\\"", destination.readText())
+        assertEquals("\"updated\"", destination.readText())
         assertEquals("another writer's data", reservedTemporary.readText())
     }
 
