@@ -8,7 +8,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
-import android.util.Base64
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
@@ -208,16 +207,16 @@ private fun Base64Tool() {
             Modifier.fillMaxWidth().heightIn(min = 110.dp), label = { Text("Teks atau Base64") }, minLines = 3)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
-                result = Base64.encodeToString(source.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+                result = encodeBase64Utf8(source)
                 error = ""
             }, enabled = source.isNotEmpty()) { Text("Encode") }
             OutlinedButton(onClick = {
                 try {
-                    result = String(Base64.decode(source.trim(), Base64.DEFAULT), Charsets.UTF_8)
+                    result = decodeBase64Utf8(source)
                     error = ""
-                } catch (_: IllegalArgumentException) {
+                } catch (decodeError: IllegalArgumentException) {
                     result = ""
-                    error = "Input Base64 tidak valid."
+                    error = decodeError.message ?: "Input Base64 tidak valid."
                 }
             }, enabled = source.isNotBlank()) { Text("Decode") }
         }
