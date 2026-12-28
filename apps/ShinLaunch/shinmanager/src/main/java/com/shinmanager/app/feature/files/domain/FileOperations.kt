@@ -185,40 +185,43 @@ object FileOperations {
                 deleteTree(target)
                 return FailureReason.TOO_DEEP
             }
-            val children = frame.source.listFiles()
-            if (children == null) {
+            try {
+                Files.newDirectoryStream(frame.source.toPath()).use { children ->
+                    for (childPath in children) {
+                        entries++
+                        if (entries > MAX_TREE_ENTRIES) {
+                            deleteTree(target)
+                            return FailureReason.TOO_MANY_ITEMS
+                        }
+                        val child = childPath.toFile()
+                        if (Files.isSymbolicLink(childPath)) {
+                            deleteTree(target)
+                            return FailureReason.SYMLINK_UNSUPPORTED
+                        }
+                        val childTarget = File(frame.target, child.name)
+                        if (child.isDirectory) {
+                            if (frame.depth + 1 > MAX_TREE_DEPTH) {
+                                deleteTree(target)
+                                return FailureReason.TOO_DEEP
+                            }
+                            if (!childTarget.mkdir()) {
+                                deleteTree(target)
+                                return FailureReason.IO_ERROR
+                            }
+                            childTarget.setLastModified(child.lastModified())
+                            pending.addLast(CopyFrame(child, childTarget, frame.depth + 1))
+                        } else {
+                            val reason = copyFile(child, childTarget)
+                            if (reason != null) {
+                                deleteTree(target)
+                                return reason
+                            }
+                        }
+                    }
+                }
+            } catch (_: IOException) {
                 deleteTree(target)
                 return FailureReason.IO_ERROR
-            }
-            for (child in children) {
-                entries++
-                if (entries > MAX_TREE_ENTRIES) {
-                    deleteTree(target)
-                    return FailureReason.TOO_MANY_ITEMS
-                }
-                if (Files.isSymbolicLink(child.toPath())) {
-                    deleteTree(target)
-                    return FailureReason.SYMLINK_UNSUPPORTED
-                }
-                val childTarget = File(frame.target, child.name)
-                if (child.isDirectory) {
-                    if (frame.depth + 1 > MAX_TREE_DEPTH) {
-                        deleteTree(target)
-                        return FailureReason.TOO_DEEP
-                    }
-                    if (!childTarget.mkdir()) {
-                        deleteTree(target)
-                        return FailureReason.IO_ERROR
-                    }
-                    childTarget.setLastModified(child.lastModified())
-                    pending.addLast(CopyFrame(child, childTarget, frame.depth + 1))
-                } else {
-                    val reason = copyFile(child, childTarget)
-                    if (reason != null) {
-                        deleteTree(target)
-                        return reason
-                    }
-                }
             }
             frame.target.setLastModified(frame.source.lastModified())
         }
@@ -273,10 +276,19 @@ object FileOperations {
             entries++
             if (entries > MAX_TREE_ENTRIES || depth > MAX_TREE_DEPTH) return false
             if (!Files.isSymbolicLink(current.toPath()) && current.isDirectory) {
-                val children = current.listFiles() ?: return false
-                if (depth >= MAX_TREE_DEPTH && children.isNotEmpty()) return false
-                if (entries + pending.size + children.size > MAX_TREE_ENTRIES) return false
-                children.forEach { pending.addLast(it to depth + 1) }
+                try {
+                    Files.newDirectoryStream(current.toPath()).use { children ->
+                        for (childPath in children) {
+                            val childDepth = depth + 1
+                            if (childDepth > MAX_TREE_DEPTH) return false
+                            entries++
+                            if (entries + pending.size > MAX_TREE_ENTRIES) return false
+                            pending.addLast(childPath.toFile() to childDepth)
+                        }
+                    }
+                } catch (_: IOException) {
+                    return false
+                }
             }
         }
         return deleteTreeBounded(file)
@@ -285,8 +297,15 @@ object FileOperations {
     private fun deleteTreeBounded(file: File): Boolean {
         val isLink = Files.isSymbolicLink(file.toPath())
         if (!isLink && file.isDirectory) {
-            val children = file.listFiles() ?: return false
-            for (child in children) if (!deleteTreeBounded(child)) return false
+            try {
+                Files.newDirectoryStream(file.toPath()).use { children ->
+                    for (child in children) {
+                        if (!deleteTreeBounded(child.toFile())) return false
+                    }
+                }
+            } catch (_: IOException) {
+                return false
+            }
         }
         return file.delete()
     }
