@@ -177,7 +177,7 @@
     <string name="archive_dest">Tujuan tidak kosong.</string>
     <string name="archive_symlink">Symbolic link dilewati.</string>
     <string name="feature_files_archive">ZIP: kompres dan ekstrak aman</string>
-    <string name="feature_files_archive_other">Arsip 7z, TAR, dan TAR.GZ (RAR/enkripsi direncanakan)</string>
+    <string name="feature_files_archive_other">Ekstraksi arsip 7z, TAR, TAR.GZ, dan RAR (RAR hanya baca)</string>
 
     <!-- Penampil -->
     <string name="open_with_app">Buka dengan aplikasi lain</string>
