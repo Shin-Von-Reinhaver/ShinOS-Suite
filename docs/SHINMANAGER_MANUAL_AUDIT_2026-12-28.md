@@ -15,9 +15,9 @@ Scope: read-only source inspection on branch `next`. No Gradle build, unit tests
 
 ## Remaining functional limitations
 
-1. `ApkSetInspector` currently validates ZIP/manifest readability, package-name consistency, one base APK, unique split names, and basic split-name safety.
-2. It does not yet resolve `uses-split`, `configForSplit`, `isFeatureSplit`, versionCode consistency, ABI/density/language targeting, complete feature/config dependency graphs, or signing compatibility.
-3. Consequently, a structurally valid set is not proof that it is a complete or installable application. PackageInstaller remains the final compatibility gate; preflight validation should become stricter before this feature is considered complete.
+1. `ApkSetInspector` validates ZIP/manifest readability, package-name consistency, one base APK, unique split names, safe split names, versionCode consistency when version metadata is present, feature/config split references, and feature dependency cycles.
+2. It rejects missing `configForSplit` targets, invalid config-to-feature references, missing `uses-split` targets, invalid feature dependency references, and cycles in the inspected split dependency graph.
+3. ABI/density/language targeting compatibility, complete device-specific split selection, and signing-certificate compatibility are still not preflighted. A structurally valid set is not proof that it is complete or installable; PackageInstaller remains the final compatibility gate.
 4. DEX inspection remains a metadata/string-pool viewer, not a full disassembler or decompiler.
 5. Encrypted ZIP preflight does not fully protect against source-file mutation after preflight. ZIP symlink metadata is not recreated as filesystem symlinks; extracted entries are written as regular files.
 6. FileHashController and ApkInfoController now use request generations and cancellation to ignore stale results, including rapid reopen of the same path. ToolsController also guards search, compare, storage-analysis, duplicate-scan, and duplicate-trash results against navigation/cancellation races. Other asynchronous controllers still require review.
@@ -29,6 +29,7 @@ Scope: read-only source inspection on branch `next`. No Gradle build, unit tests
 
 - FileTools follow-up: recursive search/storage/duplicate scans now reject a symlink root, tolerate inaccessible directory listings, and check cancellation at individual-entry boundaries; storage analysis preserves partial accounting when cancelled mid-folder and clamps top-N limits. Added JVM regression cases for cancellation during a large folder and non-directory input. Tests were added but not run.
 - Local file-operation follow-up: directory copies now use an explicit stack and enforce 100,000-entry / 128-level limits; recursive deletion performs a complete bounded preflight before removing anything, so over-limit trees remain untouched. Added JVM regression cases for excessive copy/delete depth. Tests were added but not run.
+- APK split preflight follow-up: manifest metadata now checks consistent versionCode/versionCodeMajor values, validates configForSplit targets against feature splits, validates uses-split feature dependencies, and rejects dependency cycles. Added regression cases for version mismatch and config split target validation. Tests were added but not run.
 
 - Verified clone controller dispatches one-file and multi-file flows to their respective cloners.
 - Verified set clone stages outputs before publishing the complete directory.
