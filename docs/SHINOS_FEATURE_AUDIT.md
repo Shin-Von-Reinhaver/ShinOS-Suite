@@ -20,6 +20,7 @@ This report tracks selected Shizuku-related integration work for the unified Shi
 - SAF operations share one exception-mapping boundary: revoked permissions become `ACCESS_REVOKED`, while I/O/provider failures become `IO_ERROR`. ZIP rollback and recursive-copy cleanup remain inside their operations and rethrow to the shared boundary.
 - Installed-app version metadata is fetched for the requested package only; exporting one APK no longer loads and maps the full installed-app list just to obtain its version.
 - APK cloning now converts key-store and unexpected I/O exceptions into a failure result while allowing coroutine cancellation to propagate.
+- Local recursive directory copies are all-or-nothing: a failed child copy rolls back the partial destination tree. Each file copy uses a unique same-directory temporary file and a no-replace move, so stale temporary files and concurrent copies cannot silently overwrite another result.
 - Trash metadata accepts only a single safe payload name and ignores symlinked trash entries/payloads, preventing a crafted metadata file from restoring a path outside its trash item.
 - Regression tests were authored for rename conflict detection and trash metadata traversal. Tests are NOT RUN.
 
@@ -50,6 +51,7 @@ Status: `IN_PROGRESS` — code changes are committed to `next`; Gradle build, un
 - Writes flush the temporary file before replacement, prefer an atomic move, and fall back only when atomic moves are unsupported; the previous destination is never deleted first.
 - Reads now distinguish malformed JSON from storage failures: only `SerializationException` triggers a quarantine attempt and default value. File read I/O errors propagate instead of moving a potentially valid file to `.corrupt`.
 - Malformed JSON is moved to a unique same-directory `.corrupt.*.bak` backup created without reusing an existing name. If quarantine itself fails, the storage error propagates instead of silently returning defaults while leaving the malformed source in place.
+- JSON writes also use unique same-directory temporary files. Separate `JsonFileStore` instances targeting the same destination no longer share and truncate a predictable `.tmp` path.
 - Regression tests were added for read I/O failure preservation and malformed JSON quarantine. Tests are authored but NOT RUN.
 
 Status: `IN_PROGRESS` — source changes are committed to `next`; Gradle/JUnit execution and Android runtime behavior remain unverified.
@@ -99,6 +101,7 @@ Status: IN_PROGRESS — source and contract tests have been added to next; tests
 ## Verification log
 
 - [2026-12-27] Follow-up source changes committed to `next`: SAF rename/error-boundary cleanup, trash metadata path hardening, targeted APK metadata lookup, clone failure-state handling, unique OSCore corruption quarantine, and balanced ShinTools password generation. Regression tests were added but NOT RUN. Gradle build, unit tests, APK assembly, device testing, and GitHub Actions remain intentionally unrun.
+- [2026-12-28] Additional hardening committed to `next`: ShinManager recursive copy rollback and unique no-overwrite temporary files; OSCore JSON writes now use isolated temporary files. Regression tests were authored but NOT RUN. Build, tests, APK assembly, device testing, and GitHub Actions remain unrun.
 
 - [2026-12-27] Repository/branch audit: only `main` and `next` exist; `next` contains the integration work and `main` remains the stable branch. Commit counts are intentionally omitted because they change with each follow-up commit.
 - [2026-12-27] Source audit: Shizuku-API repository is public and MIT-licensed; Maven Central publishes API/provider 13.1.5.
