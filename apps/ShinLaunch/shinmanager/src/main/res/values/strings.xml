@@ -280,7 +280,7 @@
     <string name="app_disabled">disabled</string>
     <string name="app_cannot_open">This app cannot be launched.</string>
     <string name="feature_apps">App manager (list, details, export APK)</string>
-    <string name="feature_apk_edit">APK editing (manifest, dex, resources)</string>
+    <string name="feature_apk_edit">Offline APK manifest editor (label, version and runtime flags)</string>
     <string name="action_edit_apk_manifest">Edit APK manifest</string>
     <string name="apk_edit_title">Edit APK manifest</string>
     <string name="apk_edit_label">App label</string>
