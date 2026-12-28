@@ -146,6 +146,33 @@ class FileToolsTest {
         assertTrue(StorageAnalyzer.analyze(root) { false }.cancelled)
     }
 
+    @Test
+    fun storageCancellationIsCheckedBetweenEntriesInLargeFolder() {
+        val large = File(root, "large").apply { mkdirs() }
+        repeat(200) { index -> File(large, "file-$index.bin").writeText("x") }
+        var checks = 0
+
+        val report = StorageAnalyzer.analyze(root) {
+            checks++
+            checks <= 8
+        }
+
+        assertTrue(report.cancelled)
+        assertTrue(report.files in 1..6)
+        assertTrue(checks <= 9)
+    }
+
+    @Test
+    fun storageAnalyzerHandlesNonDirectoryRoot() {
+        val file = write("plain.txt", "content")
+
+        val report = StorageAnalyzer.analyze(file)
+
+        assertEquals(0L, report.totalBytes)
+        assertEquals(0, report.files)
+        assertFalse(report.cancelled)
+    }
+
     // ---------------- duplikat ----------------
 
     @Test
