@@ -28,7 +28,11 @@ internal fun CloneDialog(state: CloneUiState, vm: FilesViewModel) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    stringResource(R.string.clone_source, state.source.name, state.oldPackage),
+                    stringResource(
+                        R.string.clone_source,
+                        if (state.sourceFiles.size == 1) state.sourceFiles.single().name else "${state.sourceFiles.size} APK files",
+                        state.oldPackage,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 OutlinedTextField(
