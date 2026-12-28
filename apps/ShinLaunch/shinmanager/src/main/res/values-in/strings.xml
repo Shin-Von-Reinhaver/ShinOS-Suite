@@ -470,4 +470,9 @@
     <string name="dex_view_strings">Menampilkan %1$d dari %2$d string awal</string>
     <string name="dex_view_read_only">Inspector DEX hanya-baca. Tidak mengubah bytecode.</string>
     <string name="feature_viewer_dex">Inspector header dan string pool DEX</string>
+    <string name="action_file_hashes">Hitung checksum</string>
+    <string name="file_hash_title">Checksum file</string>
+    <string name="file_hash_failed">Checksum tidak dapat dihitung.</string>
+    <string name="file_hash_bytes">Dibaca %1$d byte</string>
+    <string name="feature_file_hashes">Checksum MD5, SHA-1, SHA-256, SHA-512</string>
 </resources>
