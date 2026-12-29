@@ -430,6 +430,11 @@ private fun CompareTab(t: ToolsUiState, vm: FilesViewModel) {
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (report.invalidRoots) Text(
+                    stringResource(R.string.cmp_invalid_roots),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
                 if (report.cancelled) Text(stringResource(R.string.cmp_cancelled), style = MaterialTheme.typography.bodySmall)
             }
             items(report.entries.filter { t.compareShowSame || it.status != CompareStatus.SAME }) { entry ->
