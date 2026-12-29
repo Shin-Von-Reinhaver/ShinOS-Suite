@@ -31,6 +31,35 @@ class BackupCodecTest {
         assertTrue(BackupCodec.decode(text.replace("shinlaunch-backup", "lain")) is BackupResult.Invalid)
     }
 
+    @Test fun rejectsOversizedInputBeforeParsing() {
+        val oversized = " ".repeat(10 * 1024 * 1024 + 1)
+        assertTrue(BackupCodec.decode(oversized) is BackupResult.Invalid)
+    }
+
+    @Test fun rejectsExcessiveRestoreCollections() {
+        val tooManyTasks = sample().copy(
+            tasks = List(10_001) { TaskItem("task-$it", "Task $it", false, it.toLong()) },
+        )
+        assertTrue(BackupCodec.decode(BackupCodec.encode(tooManyTasks)) is BackupResult.Invalid)
+
+        val tooManyItems = sample().copy(
+            layout = HomeLayout(1, List(5_001) {
+                HomeItem("item-$it", ItemType.APP, 0, 0, 0, component = "pkg/$it")
+            }),
+        )
+        assertTrue(BackupCodec.decode(BackupCodec.encode(tooManyItems)) is BackupResult.Invalid)
+    }
+
+    @Test fun rejectsInvalidWidgetAndTaskMetadata() {
+        val invalidWidget = sample().copy(
+            widgets = listOf(WidgetBackup("provider/.Widget", "UNKNOWN")),
+        )
+        assertTrue(BackupCodec.decode(BackupCodec.encode(invalidWidget)) is BackupResult.Invalid)
+
+        val invalidTask = sample().copy(tasks = listOf(TaskItem("", "Task", false, 1L)))
+        assertTrue(BackupCodec.decode(BackupCodec.encode(invalidTask)) is BackupResult.Invalid)
+    }
+
     @Test fun backupContainsNoCredentialFields() {
         val text = BackupCodec.encode(sample()).lowercase()
         assertTrue(!text.contains("token") && !text.contains("password") && !text.contains("secret"))
