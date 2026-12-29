@@ -38,9 +38,9 @@ data class LauncherSettings(
     // Tema
     val themeMode: ThemeMode = ThemeMode.DARK,
     val dynamicColor: Boolean = false,
-    val accentColor: Long = 0xFF0F6CBD,
+    val accentColor: Long = 0xFF55E6FF,
     val cardOpacity: Float = 0.94f,
-    val cornerRadiusDp: Int = 16,
+    val cornerRadiusDp: Int = 24,
     val customTextColor: Long = 0L,      // 0 = ikuti tema
     // Grid Home
     val rows: Int = 5,

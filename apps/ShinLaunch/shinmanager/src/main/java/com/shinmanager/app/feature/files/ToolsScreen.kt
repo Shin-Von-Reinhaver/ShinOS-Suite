@@ -126,7 +126,8 @@ private fun tabLabel(tab: ToolTab): Int = when (tab) {
 private fun RunRow(running: Boolean, onRun: () -> Unit, onCancel: () -> Unit) {
     Card(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
@@ -228,7 +229,8 @@ private fun SearchTab(t: ToolsUiState, vm: FilesViewModel) {
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable { vm.revealInPane(hit.file) },
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                 ) {
                     ListItem(
                         headlineContent = { Text(hit.file.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },

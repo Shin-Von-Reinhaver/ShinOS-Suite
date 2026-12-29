@@ -94,8 +94,8 @@ object Themes {
 
     /** Tema bawaan tanpa membutuhkan Android; null untuk indeks Custom (4) dan indeks tak dikenal. */
     fun builtin(index: Int): KbTheme? = when (index) {
-        0 -> KbTheme(names[0], 0xFF1B1F23.toInt(), 0xFF2F3338.toInt(), 0xFF454B52.toInt(),
-            0xFFE8EAED.toInt(), 0xFFA9AFB6.toInt(), 0xFF8AB4F8.toInt())
+        0 -> KbTheme(names[0], 0xFF080B12.toInt(), 0xFF111827.toInt(), 0xFF192235.toInt(),
+            0xFFF4F7FF.toInt(), 0xFFAAB7CC.toInt(), 0xFF55E6FF.toInt())
         1 -> KbTheme(names[1], 0xFFD9DEE3.toInt(), 0xFFFFFFFF.toInt(), 0xFFB7C0C8.toInt(),
             0xFF202124.toInt(), 0xFF565B61.toInt(), 0xFF1A73E8.toInt())
         2 -> KbTheme(names[2], 0xFF14002E.toInt(), 0xFF2A1458.toInt(), 0xFF3D2080.toInt(),

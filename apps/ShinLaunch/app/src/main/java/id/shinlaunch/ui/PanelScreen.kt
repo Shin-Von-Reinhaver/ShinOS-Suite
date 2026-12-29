@@ -88,11 +88,18 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
             item { PanelHero(vm, host, now, showGreeting = CardId.GREETING in ids) }
             item { SearchPill("Cari aplikasi, kontak, atau web", Modifier.fillMaxWidth()) { vm.openSearch() } }
             item {
+                ShinSectionHeader(
+                    title = "Workspace",
+                    subtitle = "Akses cepat ke ruang kerja dan alat utama",
+                )
+            }
+            item {
                 Surface(
                     modifier = Modifier.fillMaxWidth().clickable { showShinManager = true },
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                    tonalElevation = 2.dp,
+                    shape = RoundedCornerShape(ShinMetrics.CardRadius),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)),
+                    tonalElevation = 1.dp,
                 ) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
@@ -110,9 +117,10 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth().clickable { showSafFileManager = true },
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                    tonalElevation = 2.dp,
+                    shape = RoundedCornerShape(ShinMetrics.CardRadius),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)),
+                    tonalElevation = 1.dp,
                 ) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
@@ -130,9 +138,10 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth().clickable { showShinTools = true },
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                    tonalElevation = 2.dp,
+                    shape = RoundedCornerShape(ShinMetrics.CardRadius),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)),
+                    tonalElevation = 1.dp,
                 ) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
@@ -146,6 +155,12 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
                         Text("Buka", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                     }
                 }
+            }
+            item {
+                ShinSectionHeader(
+                    title = "Your glance",
+                    subtitle = "Informasi penting dalam satu tampilan",
+                )
             }
             val cardIds = ids.filter { it != CardId.GREETING }
             items(cardIds, key = { it.name }) { id ->
@@ -183,8 +198,18 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
 @Composable
 private fun CardShell(content: @Composable ColumnScope.() -> Unit) {
     val style = LocalShin.current
-    Surface(shape = style.cardShape, color = style.cardColor, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), content = content)
+    Surface(
+        shape = RoundedCornerShape(ShinMetrics.CardRadius),
+        color = style.cardColor,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            Modifier.padding(horizontal = ShinMetrics.Space4, vertical = ShinMetrics.Space3),
+            verticalArrangement = Arrangement.spacedBy(ShinMetrics.Space2),
+            content = content,
+        )
     }
 }
 

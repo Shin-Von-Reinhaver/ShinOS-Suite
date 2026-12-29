@@ -38,7 +38,8 @@ fun ShinToolsHub(onDismiss: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+            tonalElevation = 2.dp,
         ) {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 640.dp)
@@ -47,7 +48,7 @@ fun ShinToolsHub(onDismiss: () -> Unit) {
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
-                        Text("ShinTools", style = MaterialTheme.typography.headlineSmall)
+                        Text("ShinTools", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
                         Text("Utilitas cepat • diproses di perangkat", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(onClick = onDismiss) { Text("Tutup") }
@@ -94,7 +95,7 @@ private fun PercentTool() {
         Text("Hitung persentase", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(amount, { amount = it }, Modifier.fillMaxWidth(), label = { Text("Nilai awal") }, singleLine = true)
         OutlinedTextField(percent, { percent = it }, Modifier.fillMaxWidth(), label = { Text("Persentase (%)") }, singleLine = true)
-        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(18.dp)) {
+        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Text("Hasil persentase", style = MaterialTheme.typography.labelMedium)
                 Text(result?.let { "%,.2f".format(it) } ?: "Masukkan angka yang valid", style = MaterialTheme.typography.headlineSmall)
@@ -125,7 +126,7 @@ private fun TextAnalysisTool() {
 
 @Composable
 private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(modifier, color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(16.dp)) {
+    Surface(modifier, color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))) {
         Column(Modifier.padding(12.dp)) {
             Text(value, style = MaterialTheme.typography.titleLarge)
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
