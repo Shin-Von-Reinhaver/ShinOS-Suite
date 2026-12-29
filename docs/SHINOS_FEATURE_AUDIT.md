@@ -73,6 +73,7 @@ Status: `IN_PROGRESS` — code changes are committed to `next`; Gradle build, un
 - Malformed JSON is moved to a unique same-directory `.corrupt.*.bak` backup created without reusing an existing name. If quarantine itself fails, the storage error propagates instead of silently returning defaults while leaving the malformed source in place.
 - JSON writes also use unique same-directory temporary files. Separate `JsonFileStore` instances targeting the same destination no longer share and truncate a predictable `.tmp` path.
 - Regression tests were added for read I/O failure preservation and malformed JSON quarantine. Tests are authored but NOT RUN.
+- Backup import now rejects payloads above 10 Mi characters before JSON parsing, then bounds layout items, folder children, tasks, widgets, settings, and text fields before restore. It also validates item coordinates/spans, widget slots and dimensions, and task identifiers. Regression tests cover oversized payloads, excessive collections, and malformed task/widget metadata; tests are authored but NOT RUN.
 
 Status: `IN_PROGRESS` — source changes are committed to `next`; Gradle/JUnit execution and Android runtime behavior remain unverified.
 
