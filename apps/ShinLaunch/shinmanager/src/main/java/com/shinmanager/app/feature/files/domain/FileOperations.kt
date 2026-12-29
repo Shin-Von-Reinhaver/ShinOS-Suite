@@ -6,6 +6,7 @@ import java.io.IOException
 import java.nio.channels.Channels
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.OpenOption
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.BasicFileAttributes
 
@@ -266,7 +267,7 @@ object FileOperations {
             ).toFile()
             temporary = temp
             var copied = 0L
-            val options = setOf< java.nio.file.OpenOption >(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)
+            val options = setOf<OpenOption>(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)
             Files.newByteChannel(src.toPath(), options).use { channel ->
                 Channels.newInputStream(channel).use { input ->
                     temp.outputStream().use { output ->
