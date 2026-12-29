@@ -501,13 +501,20 @@ internal fun drainZipEntryPayload(
     previousBytes: Long,
     maxBytes: Long = 1_073_741_824L,
 ): Long {
+    if (previousBytes < 0L || maxBytes < 0L || previousBytes > maxBytes) {
+        throw IOException("Invalid extracted byte counter or limit")
+    }
     var totalBytes = previousBytes
     val buffer = ByteArray(64 * 1024)
     while (true) {
         val count = zip.read(buffer)
         if (count < 0) break
-        totalBytes += count.toLong()
-        if (totalBytes > maxBytes) throw IOException("Extracted data exceeds the configured limit")
+        val amount = count.toLong()
+        // Check against the remaining allowance before addition to prevent Long overflow.
+        if (amount > maxBytes - totalBytes) {
+            throw IOException("Extracted data exceeds the configured limit")
+        }
+        totalBytes += amount
         output?.write(buffer, 0, count)
     }
     return totalBytes
