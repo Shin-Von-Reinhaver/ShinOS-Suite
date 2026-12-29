@@ -49,6 +49,20 @@ class SafZipListingReaderTest {
         assertTrue(error is IOException)
     }
 
+
+    @Test fun expandedByteCounterRejectsLongOverflowAndInvalidState() {
+        assertTrue(runCatching {
+            nextZipExpandedByteTotal(Long.MAX_VALUE, 1, Long.MAX_VALUE)
+        }.exceptionOrNull() is IOException)
+        assertTrue(runCatching {
+            nextZipExpandedByteTotal(-1L, 1, Long.MAX_VALUE)
+        }.exceptionOrNull() is IOException)
+        assertTrue(runCatching {
+            nextZipExpandedByteTotal(6L, 0, 5L)
+        }.exceptionOrNull() is IOException)
+        assertEquals(Long.MAX_VALUE, nextZipExpandedByteTotal(Long.MAX_VALUE - 1, 1, Long.MAX_VALUE))
+    }
+
     @Test fun countsPayloadStoredInDirectoryEntriesAgainstExpansionLimit() {
         val bytes = archive("odd-directory/" to "123456")
         val error = runCatching {
