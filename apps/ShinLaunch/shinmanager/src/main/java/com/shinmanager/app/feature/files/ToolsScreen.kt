@@ -216,6 +216,9 @@ private fun SearchTab(t: ToolsUiState, vm: FilesViewModel) {
                         append(stringResource(R.string.search_results, outcome.hits.size, outcome.scanned))
                         if (outcome.truncated) append(' ').append(stringResource(R.string.search_truncated))
                         if (outcome.cancelled) append(' ').append(stringResource(R.string.search_cancelled))
+                        if (outcome.inaccessibleDirectories > 0) append(' ').append(
+                            stringResource(R.string.scan_inaccessible, outcome.inaccessibleDirectories),
+                        )
                     }
                 }
                 Text(text, style = MaterialTheme.typography.bodyMedium)
@@ -257,6 +260,11 @@ private fun StorageTab(t: ToolsUiState, vm: FilesViewModel) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (report.cancelled) Text(stringResource(R.string.storage_cancelled), style = MaterialTheme.typography.bodySmall)
+                if (report.inaccessibleDirectories > 0) Text(
+                    stringResource(R.string.scan_inaccessible, report.inaccessibleDirectories),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
             item { Text(stringResource(R.string.storage_categories), style = MaterialTheme.typography.titleSmall) }
             items(report.byCategory.entries.filter { it.value > 0 }.sortedByDescending { it.value }) { (category, bytes) ->
@@ -329,6 +337,11 @@ private fun DuplicatesTab(t: ToolsUiState, vm: FilesViewModel) {
                     )
                 }
                 Text(text, style = MaterialTheme.typography.bodyMedium)
+                if (report.inaccessibleDirectories > 0) Text(
+                    stringResource(R.string.scan_inaccessible, report.inaccessibleDirectories),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
             if (report.groups.isNotEmpty()) {
                 item {
