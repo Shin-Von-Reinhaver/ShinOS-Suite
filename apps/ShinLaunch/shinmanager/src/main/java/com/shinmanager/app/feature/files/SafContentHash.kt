@@ -18,8 +18,9 @@ fun SafStorageRepository.sha256(
                 val count = input.read(buffer)
                 if (count < 0) break
                 if (count == 0) continue
-                total += count
-                if (total > maxBytes) return SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+                val nextTotal = nextHashByteCount(total, count, maxBytes)
+                    ?: return SafResult.Failure(SafFailure.UNSUPPORTED_OPERATION)
+                total = nextTotal
                 digest.update(buffer, 0, count)
             }
         }
@@ -33,3 +34,11 @@ fun SafStorageRepository.sha256(
 
 internal fun sha256Hex(content: ByteArray): String =
     MessageDigest.getInstance("SHA-256").digest(content).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+/** Returns the next byte count without allowing overflow or exceeding the configured budget. */
+internal fun nextHashByteCount(total: Long, count: Int, maxBytes: Long): Long? {
+    if (total < 0L || count < 0 || maxBytes < 0L || total > maxBytes) return null
+    val increment = count.toLong()
+    if (increment > maxBytes - total) return null
+    return total + increment
+}
