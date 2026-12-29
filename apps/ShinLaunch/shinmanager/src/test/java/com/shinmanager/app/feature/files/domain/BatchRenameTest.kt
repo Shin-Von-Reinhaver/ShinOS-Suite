@@ -181,6 +181,23 @@ class BatchRenameTest {
     }
 
     @Test
+    fun folderCompareReportsCancellationDuringContentRead() {
+        val left = tmp.newFolder("left")
+        val right = tmp.newFolder("right")
+        File(left, "same.bin").writeBytes(ByteArray(128 * 1024) { 1 })
+        File(right, "same.bin").writeBytes(ByteArray(128 * 1024) { 1 })
+        var checks = 0
+
+        val report = FolderCompare.compare(left, right, contentCompare = true) {
+            checks++
+            checks < 4
+        }
+
+        assertTrue(report.cancelled)
+        assertTrue(report.entries.isEmpty())
+    }
+
+    @Test
     fun applyRefusesPlansWithProblems() {
         val a = file("a.txt")
         file("b.txt")
