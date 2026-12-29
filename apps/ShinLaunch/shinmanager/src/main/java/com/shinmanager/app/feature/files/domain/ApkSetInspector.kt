@@ -9,6 +9,7 @@ import java.util.zip.ZipFile
 
 enum class ApkSetProblem {
     EMPTY_SET,
+    TOO_MANY_APKS,
     INVALID_APK,
     MISSING_MANIFEST,
     MALFORMED_MANIFEST,
@@ -47,6 +48,7 @@ sealed interface ApkSetInspection {
  * This is a conservative preflight, not a replacement for PackageInstaller compatibility checks.
  */
 object ApkSetInspector {
+    const val MAX_APK_FILES = 512
     private const val MAX_MANIFEST_BYTES = 4 * 1024 * 1024
     private const val TYPE_INT_BOOLEAN = 0x12
     private val SAFE_SPLIT_NAME = Regex("^[A-Za-z0-9][A-Za-z0-9_.-]{0,199}$")
@@ -63,6 +65,7 @@ object ApkSetInspector {
 
     fun inspect(files: List<File>): ApkSetInspection {
         if (files.isEmpty()) return ApkSetInspection.Invalid(ApkSetProblem.EMPTY_SET)
+        if (files.size > MAX_APK_FILES) return ApkSetInspection.Invalid(ApkSetProblem.TOO_MANY_APKS)
 
         val parsed = ArrayList<ParsedApk>(files.size)
         for (file in files) {
