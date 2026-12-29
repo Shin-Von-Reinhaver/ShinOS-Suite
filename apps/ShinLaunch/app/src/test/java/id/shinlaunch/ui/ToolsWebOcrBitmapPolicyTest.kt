@@ -29,6 +29,13 @@ class ToolsWebOcrBitmapPolicyTest {
     }
 
     @Test
+    fun accountsForRoundedUpDecodedDimensionsAtOddEdges() {
+        // Integer division of sourcePixels / sample² is below 12 MP here,
+        // but BitmapFactory's rounded-up 2x dimensions exceed the limit.
+        assertEquals(4, ToolsWebOcrBitmapPolicy.sampleSize(3001, 15989))
+    }
+
+    @Test
     fun refusesToCalculateSampleForInvalidDimensions() {
         assertNull(ToolsWebOcrBitmapPolicy.sampleSize(0, 100))
         assertNull(ToolsWebOcrBitmapPolicy.sampleSize(16001, 1))
