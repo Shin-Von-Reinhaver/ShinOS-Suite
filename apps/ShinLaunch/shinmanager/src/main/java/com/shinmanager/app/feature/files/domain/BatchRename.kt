@@ -266,7 +266,13 @@ object FolderCompare {
         while (total < buffer.size) {
             val n = input.read(buffer, total, buffer.size - total)
             if (n < 0) break
-            total += n
+            if (n == 0) {
+                val single = input.read()
+                if (single < 0) break
+                buffer[total++] = single.toByte()
+            } else {
+                total += n
+            }
         }
         return total
     }
