@@ -43,7 +43,7 @@ class DriveClient {
     private fun parse(text: String): DriveFile {
         val o = Json.parseToJsonElement(text).jsonObject
         val id = o["id"]?.jsonPrimitive?.contentOrNull
-            ?.takeIf { it.isNotBlank() && it.length <= 256 && it.all { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '-' } }
+            ?.takeIf { it.isNotBlank() && it.length <= 256 && it.all { ch -> ch in 'a'..'z' || ch in 'A'..'Z' || ch in '0'..'9' || ch == '_' || ch == '-' } }
             ?: throw IOException("ID file Drive tidak valid")
         val modifiedText = o["modifiedTime"]?.jsonPrimitive?.contentOrNull
             ?: throw IOException("Waktu perubahan file Drive tidak tersedia")
@@ -53,7 +53,7 @@ class DriveClient {
     }
 
     private fun safeFileId(raw: String): String =
-        raw.takeIf { it.isNotBlank() && it.length <= 256 && it.all { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '-' } }
+        raw.takeIf { it.isNotBlank() && it.length <= 256 && it.all { ch -> ch in 'a'..'z' || ch in 'A'..'Z' || ch in '0'..'9' || ch == '_' || ch == '-' } }
             ?: throw IOException("ID file Drive tidak valid")
 
     suspend fun find(token: String): DriveFile? = withContext(Dispatchers.IO) {
