@@ -232,4 +232,42 @@ class FileToolsTest {
         // path tak dikenal diabaikan
         assertEquals(emptySet<String>(), DuplicateSelection.toggle(groups, emptySet(), "/tidak/ada"))
     }
+    @Test
+    fun searchReportsUnreadableRootDirectory() {
+        val unreadable = UnreadableDirectory(File(root, "unreadable"))
+
+        val report = FileSearch.search(SearchQuery(unreadable, name = "target"))
+
+        assertTrue(report.hits.isEmpty())
+        assertEquals(1, report.inaccessibleDirectories)
+        assertFalse(report.cancelled)
+    }
+
+    @Test
+    fun storageAnalyzerReportsUnreadableRootDirectory() {
+        val unreadable = UnreadableDirectory(File(root, "unreadable"))
+
+        val report = StorageAnalyzer.analyze(unreadable)
+
+        assertEquals(0L, report.totalBytes)
+        assertEquals(1, report.inaccessibleDirectories)
+        assertFalse(report.cancelled)
+    }
+
+    @Test
+    fun duplicateFinderReportsUnreadableRootDirectory() {
+        val unreadable = UnreadableDirectory(File(root, "unreadable"))
+
+        val report = DuplicateFinder.find(unreadable)
+
+        assertTrue(report.groups.isEmpty())
+        assertEquals(1, report.inaccessibleDirectories)
+        assertFalse(report.cancelled)
+    }
+
+    private class UnreadableDirectory(path: File) : File(path.absolutePath) {
+        override fun isDirectory(): Boolean = true
+        override fun listFiles(): Array<File>? = null
+    }
+
 }
