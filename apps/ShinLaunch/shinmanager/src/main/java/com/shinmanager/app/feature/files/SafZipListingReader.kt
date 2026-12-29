@@ -4,6 +4,17 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.zip.ZipInputStream
 
+internal fun nextZipExpandedByteTotal(total: Long, count: Int, maxBytes: Long): Long {
+    if (total < 0L || maxBytes < 0L || total > maxBytes || count < 0) {
+        throw IOException("Invalid ZIP expanded-byte counter or limit")
+    }
+    val amount = count.toLong()
+    if (amount > maxBytes - total) {
+        throw IOException("ZIP expanded data exceeds the listing limit")
+    }
+    return total + amount
+}
+
 data class SafZipEntryInfo(
     val name: String,
     val isDirectory: Boolean,
@@ -34,11 +45,8 @@ object SafZipListingReader {
                 while (true) {
                     val count = zip.read(buffer)
                     if (count < 0) break
-                    entryBytes += count
-                    total += count
-                    if (total > maxExpandedBytes) {
-                        throw IOException("ZIP expanded data exceeds the listing limit")
-                    }
+                    total = nextZipExpandedByteTotal(total, count, maxExpandedBytes)
+                    entryBytes += count.toLong()
                 }
                 result += SafZipEntryInfo(
                     name = entry.name,
