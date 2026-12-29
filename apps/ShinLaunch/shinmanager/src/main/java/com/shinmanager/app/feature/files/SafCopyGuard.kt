@@ -23,9 +23,12 @@ internal class SafCopyGuard(
         private set
 
     fun enter(depth: Int) {
-        if (depth > maxDepth) throw IOException("Folder nesting exceeds $maxDepth levels")
+        if (depth < 0 || depth > maxDepth) {
+            throw IOException("Folder nesting must be between 0 and $maxDepth levels")
+        }
+        // Check before incrementing: entries + 1 could overflow when maxEntries is Int.MAX_VALUE.
+        if (entries >= maxEntries) throw IOException("Copy contains more than $maxEntries items")
         entries++
-        if (entries > maxEntries) throw IOException("Copy contains more than $maxEntries items")
     }
 
     fun addBytes(count: Int) {
