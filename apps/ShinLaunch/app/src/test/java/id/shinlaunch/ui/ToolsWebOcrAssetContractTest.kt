@@ -53,6 +53,14 @@ class ToolsWebOcrAssetContractTest {
         assertFalse(helper.contains("tesseract"))
     }
     @Test
+    fun serviceWorkerOnlyDeletesItsOwnVersionedCaches() {
+        val worker = File("src/main/assets/toolsweb/sw.js").readText()
+
+        assertTrue(worker.contains("x.startsWith('shin-tools-')"))
+        assertFalse(worker.contains("k.filter(x=>x!==VERSION).map(x=>caches.delete(x))"))
+    }
+
+    @Test
     fun nativeOcrTokenIsInjectedOnlyIntoBundledToolPages() {
         val screen = File("src/main/java/id/shinlaunch/ui/ToolsWebScreen.kt").readText()
 
