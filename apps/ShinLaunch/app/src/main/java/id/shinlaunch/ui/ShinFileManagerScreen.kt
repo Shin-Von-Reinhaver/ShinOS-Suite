@@ -469,7 +469,6 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                             items(visibleEntries, key = { it.uri.toString() }) { entry ->
                                 ListItem(
                                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
-                                    modifier = Modifier.clip(RoundedCornerShape(16.dp)),
                                     headlineContent = { Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     supportingContent = {
                                         Text(
@@ -573,7 +572,7 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                                             }
                                         }
                                     },
-                                    modifier = Modifier.clickable {
+                                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable {
                                         if (!entry.isDirectory) {
                                             val intent = Intent(Intent.ACTION_VIEW).apply {
                                                 setDataAndType(entry.uri, entry.mimeType ?: "*/*")

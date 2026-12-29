@@ -14,6 +14,9 @@ import androidx.compose.ui.platform.LocalContext
 import id.shinlaunch.access.ShizukuAccessMonitor
 import id.shinlaunch.access.ShizukuStatus
 import id.shinlaunch.tools.formatJsonDocument
+import id.shinlaunch.tools.decodeBase64Utf8
+import id.shinlaunch.tools.encodeBase64Utf8
+import id.shinlaunch.tools.generateSecurePassword
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
