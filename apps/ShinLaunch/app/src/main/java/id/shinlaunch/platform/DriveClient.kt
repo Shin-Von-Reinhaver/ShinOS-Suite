@@ -7,6 +7,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -41,8 +42,19 @@ class DriveClient {
 
     private fun parse(text: String): DriveFile {
         val o = Json.parseToJsonElement(text).jsonObject
-        return DriveFile(o["id"]!!.jsonPrimitive.content, SyncMath.parseRfc3339(o["modifiedTime"]?.jsonPrimitive?.content))
+        val id = o["id"]?.jsonPrimitive?.contentOrNull
+            ?.takeIf { it.isNotBlank() && it.length <= 256 && it.all { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '-' } }
+            ?: throw IOException("ID file Drive tidak valid")
+        val modifiedText = o["modifiedTime"]?.jsonPrimitive?.contentOrNull
+            ?: throw IOException("Waktu perubahan file Drive tidak tersedia")
+        val modified = SyncMath.parseRfc3339(modifiedText)
+        if (modified == 0L) throw IOException("Waktu perubahan file Drive tidak valid")
+        return DriveFile(id, modified)
     }
+
+    private fun safeFileId(raw: String): String =
+        raw.takeIf { it.isNotBlank() && it.length <= 256 && it.all { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '-' } }
+            ?: throw IOException("ID file Drive tidak valid")
 
     suspend fun find(token: String): DriveFile? = withContext(Dispatchers.IO) {
         val url = "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=1&orderBy=${enc("modifiedTime desc")}" +
@@ -55,7 +67,8 @@ class DriveClient {
     }
 
     suspend fun download(token: String, fileId: String): String = withContext(Dispatchers.IO) {
-        val c = open("https://www.googleapis.com/drive/v3/files/$fileId?alt=media", token)
+        val id = safeFileId(fileId)
+        val c = open("https://www.googleapis.com/drive/v3/files/$id?alt=media", token)
         try { read(c) } finally { c.disconnect() }
     }
 
@@ -75,7 +88,8 @@ class DriveClient {
                 parse(read(c))
             } finally { c.disconnect() }
         } else {
-            val c = open("https://www.googleapis.com/upload/drive/v3/files/$existingId?uploadType=media&fields=$fields", token, "PATCH")
+            val id = safeFileId(existingId)
+            val c = open("https://www.googleapis.com/upload/drive/v3/files/$id?uploadType=media&fields=$fields", token, "PATCH")
             c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
             try {
