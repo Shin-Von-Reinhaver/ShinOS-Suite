@@ -122,10 +122,16 @@ object ApkSetInspector {
                 return ApkSetInspection.Invalid(ApkSetProblem.MALFORMED_MANIFEST, file)
             }
 
-            val versionCode = doc.findAttribute(manifest, "versionCode")
-                ?.let { it.data.toLong() }
-            val versionCodeMajor = doc.findAttribute(manifest, "versionCodeMajor")
-                ?.let { it.data.toLong() }
+            val versionCodeAttribute = doc.findAttribute(manifest, "versionCode")
+            val versionCodeMajorAttribute = doc.findAttribute(manifest, "versionCodeMajor")
+            if (listOfNotNull(versionCodeAttribute, versionCodeMajorAttribute).any {
+                    it.dataType != 0x10 && it.dataType != 0x11
+                }
+            ) {
+                return ApkSetInspection.Invalid(ApkSetProblem.MALFORMED_MANIFEST, file)
+            }
+            val versionCode = versionCodeAttribute?.data?.toLong()
+            val versionCodeMajor = versionCodeMajorAttribute?.data?.toLong()
             val combinedVersion = when {
                 versionCode == null && versionCodeMajor == null -> null
                 versionCode == null -> return ApkSetInspection.Invalid(ApkSetProblem.MALFORMED_MANIFEST, file)
