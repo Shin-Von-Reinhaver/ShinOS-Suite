@@ -60,6 +60,7 @@ Status: `IN_PROGRESS` — code changes are committed to `next`; Gradle build, un
 
 - Automatic sync no longer consumes its one-shot attempt when the setting is disabled. Enabling automatic sync later in the same app session can still trigger the first attempt.
 - Cloud sync and conflict-resolution coroutines now rethrow cancellation instead of converting lifecycle cancellation into a visible sync failure.
+- Conflict resolution now explicitly rethrows `CancellationException` as well, matching the normal sync path; lifecycle cancellation is no longer reported as a failed upload/download.
 - Google Drive file IDs returned by the API are validated before being interpolated into download/update URLs. Drive metadata parsing now rejects missing/invalid IDs and modification timestamps instead of treating malformed metadata as epoch zero.
 - Added JVM regression coverage for all sync decision branches and invalid RFC 3339 timestamps. Tests are authored but NOT RUN.
 - Google sign-in, OAuth consent, Drive network behavior, conflict resolution, and account lifecycle still require configured-client and device/runtime verification.
