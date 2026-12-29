@@ -382,8 +382,7 @@ object AdvancedArchiveEngine {
             return ArchiveProblem.IO_ERROR
         }
         try {
-            val written = temporary.outputStream().buffered().use(write)
-            if (written > state.root.usableSpace) return ArchiveProblem.NO_SPACE
+            temporary.outputStream().buffered().use(write)
             Files.move(temporary.toPath(), target.toPath())
             state.files++
             return null
@@ -414,6 +413,11 @@ object AdvancedArchiveEngine {
     private fun ExtractState.addBytes(count: Long) {
         if (count < 0 || count > limits.maxTotalBytes - bytes) {
             throw ArchiveLimitException(ArchiveProblem.TOO_LARGE)
+        }
+        // Check before writing each chunk so a nearly-full volume aborts atomically,
+        // instead of discovering the shortage only after a temporary file is complete.
+        if (count > root.usableSpace) {
+            throw ArchiveLimitException(ArchiveProblem.NO_SPACE)
         }
         bytes += count
     }
