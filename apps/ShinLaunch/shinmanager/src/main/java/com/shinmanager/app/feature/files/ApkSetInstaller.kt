@@ -22,20 +22,23 @@ internal object ApkSetInstaller {
             ?.filter { it.isFile && it.extension.equals("apk", ignoreCase = true) }
             ?.sortedWith(compareBy<File> { it.name != "base.apk" }.thenBy { it.name })
             .orEmpty()
-        if (files.isEmpty() || files.first().name != "base.apk" || files.any { it.length() <= 0L }) return false
+        if (files.isEmpty() || files.first().name != "base.apk") return false
+        val fileSizes = files.map { it.length() }
+        if (fileSizes.any { it <= 0L }) return false
+        val totalSize = checkedApkSetSize(fileSizes) ?: return false
         if (ApkSetInspector.inspect(files) !is ApkSetInspection.Valid) return false
 
         val installer = context.packageManager.packageInstaller
         var sessionId = -1
         try {
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-            params.setSize(files.sumOf { it.length() })
+            params.setSize(totalSize)
             sessionId = installer.createSession(params)
             installer.openSession(sessionId).use { session ->
-                files.forEach { file ->
+                files.zip(fileSizes).forEach { (file, expectedSize) ->
                     file.inputStream().buffered().use { input ->
-                        session.openWrite(file.name, 0, file.length()).use { output ->
-                            input.copyTo(output, 64 * 1024)
+                        session.openWrite(file.name, 0, expectedSize).use { output ->
+                            copyApkBytesExactly(input, output, expectedSize)
                             session.fsync(output)
                         }
                     }
