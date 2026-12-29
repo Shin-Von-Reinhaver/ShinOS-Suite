@@ -19,14 +19,22 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Test and build unified ShinOS APK
+      - name: Run JVM unit tests
         working-directory: apps/ShinLaunch
-        run: ./gradlew :app:testDebugUnitTest :shinmanager:testDebugUnitTest :app:assembleDebug
+        run: ./gradlew :app:testDebugUnitTest :shinmanager:testDebugUnitTest
+      - name: Assemble unified ShinOS APK
+        id: assemble
+        if: always()
+        working-directory: apps/ShinLaunch
+        run: ./gradlew :app:assembleDebug
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: shinos-unified-debug-apk
           path: apps/ShinLaunch/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: ignore
       - name: Locate preinstalled Android SDK tools
+        if: steps.assemble.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -42,6 +50,7 @@ jobs:
           echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
           "$SDKMANAGER" --version
       - name: Emulator UI smoke test
+        if: steps.assemble.outcome == 'success'
         timeout-minutes: 20
         run: |
           set -euo pipefail
