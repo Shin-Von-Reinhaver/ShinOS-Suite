@@ -131,15 +131,13 @@ fun SettingsHost(vm: LauncherViewModel, host: HostActions) {
 /** Tema layar pengaturan: pada mode gelap tanpa warna dinamis memakai latar abu gelap dan kartu hitam (gaya REX). */
 @Composable
 private fun SettingsTheme(vm: LauncherViewModel, content: @Composable () -> Unit) {
-    val st by vm.settings.collectAsStateWithLifecycle()
-    val base = MaterialTheme.colorScheme
-    val scheme = if (!st.dynamicColor && base.background.luminance() < 0.2f)
-        base.copy(
-            background = Color(0xFF121212), surface = Color.Black, surfaceVariant = Color(0xFF1E1E1E),
-            primary = androidx.compose.ui.graphics.lerp(base.primary, Color.White, 0.40f),   // judul/aksen terbaca di latar gelap
-        )
-    else base
-    MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes, content = content)
+    // Settings inherit the shared ShinOS tokens; do not replace the premium palette locally.
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        typography = MaterialTheme.typography,
+        shapes = MaterialTheme.shapes,
+        content = content,
+    )
 }
 
 // ---------- Komponen ----------
@@ -148,9 +146,14 @@ private fun SettingsTheme(vm: LauncherViewModel, content: @Composable () -> Unit
 @Composable
 private fun RowCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(ShinMetrics.ControlRadius),
         color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp).then(modifier),   // klik/riak hanya di dalam kartu
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f),
+        ),
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).then(modifier),
         content = content,
     )
 }
@@ -180,7 +183,7 @@ private fun NavRow(title: String, subtitle: String, icon: ImageVector? = null, t
 
 @Composable
 private fun Header(text: String) {
-    Text(text, Modifier.padding(start = 28.dp, top = 20.dp, bottom = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    Text(text, Modifier.padding(start = 28.dp, top = 24.dp, bottom = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
 }
 
 @Composable
