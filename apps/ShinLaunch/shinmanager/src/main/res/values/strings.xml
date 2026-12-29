@@ -279,6 +279,7 @@
     <string name="cmp_same">Identical</string>
     <string name="cmp_type">File vs folder</string>
     <string name="cmp_cancelled">Comparison cancelled; results are partial.</string>
+    <string name="cmp_invalid_roots">Both comparison locations must be accessible directories, not symbolic links.</string>
 
     <!-- Pengelola aplikasi -->
     <string name="tab_apps">Apps</string>
