@@ -22,7 +22,7 @@ Use Google ML Kit Text Recognition v2 with the bundled Latin model:
 
 ## Resource and security limits
 - Reject malformed data URLs and non-image MIME types.
-- Bound encoded image input before decoding; bound decoded bytes and bitmap dimensions/pixel count.
+- Bound encoded image input before decoding; bound decoded bytes and bitmap dimensions/pixel count. Compute the decoded pixel budget using rounded-up sampled dimensions, matching BitmapFactory's allocation behavior for odd source dimensions.
 - Do not accept arbitrary file paths, URLs, shell commands, or network requests through the bridge.
 - Handle native recognizer errors and WebView disposal without retaining the screen.
 - Close the recognizer when the screen is disposed.
