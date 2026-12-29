@@ -32,6 +32,16 @@ class ZipEngineTest {
     private fun emptyDest(): File = tmp.newFolder()
 
     @Test
+    fun rejectsInvalidZipLimits() {
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            ZipLimits(maxEntries = 0)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            ZipLimits(maxTotalBytes = -1)
+        }
+    }
+
+    @Test
     fun extractsFilesAndFolders() {
         val zip = zipOf("a.txt" to "satu", "sub/" to null, "sub/b.txt" to "dua")
         val dest = emptyDest()
