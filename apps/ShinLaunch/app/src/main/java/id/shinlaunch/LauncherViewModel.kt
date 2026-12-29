@@ -13,6 +13,7 @@ import id.shinlaunch.data.WidgetEntry
 import id.shinlaunch.domain.*
 import id.shinlaunch.platform.*
 import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -396,9 +397,13 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun autoSyncIfEnabled() {
         if (autoSyncDone || _account.value !is AccountState.SignedIn) return
-        autoSyncDone = true
         viewModelScope.launch {
-            if (stores.settings.settings.first().autoSync) syncNow(silent = true)
+            // Do not consume the one-shot attempt while auto-sync is disabled: the user may enable
+            // it later during this same app session.
+            if (!stores.settings.settings.first().autoSync) return@launch
+            if (autoSyncDone || _account.value !is AccountState.SignedIn) return@launch
+            autoSyncDone = true
+            syncNow(silent = true)
         }
     }
 
@@ -444,6 +449,8 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
                         }
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _syncStatus.value = SyncStatus.Failed(e.message ?: "Sinkronisasi gagal")
                 if (!silent) emit("Sinkronisasi gagal: ${e.message}")
