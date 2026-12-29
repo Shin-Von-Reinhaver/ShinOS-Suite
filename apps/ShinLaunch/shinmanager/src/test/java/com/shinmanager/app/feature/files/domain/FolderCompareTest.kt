@@ -3,6 +3,8 @@ package com.shinmanager.app.feature.files.domain
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeNoException
+import java.nio.file.Files
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -91,6 +93,20 @@ class FolderCompareTest {
 
         assertEquals(CompareStatus.TYPE_MISMATCH, s["x"])
         assertEquals(CompareStatus.ONLY_LEFT, s["kosong"])
+    }
+
+    @Test
+    fun rejectsNonDirectoryRootsWithoutFollowingLinks() {
+        val regularFile = tmp.newFile("not-a-folder")
+        assertTrue(FolderCompare.compare(regularFile, right).invalidRoots)
+
+        val link = File(tmp.root, "linked-folder")
+        try {
+            Files.createSymbolicLink(link.toPath(), left.toPath())
+        } catch (error: Exception) {
+            assumeNoException(error)
+        }
+        assertTrue(FolderCompare.compare(link, right).invalidRoots)
     }
 
     @Test
