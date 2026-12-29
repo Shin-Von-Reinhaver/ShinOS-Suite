@@ -1,5 +1,6 @@
 package com.shinmanager.app.ui.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,9 +11,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,10 +40,16 @@ fun SettingsScreen(
 
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.tertiary)
         ThemeMode.entries.forEach { mode ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = if (mode == theme) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f) else MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+            ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -54,12 +63,19 @@ fun SettingsScreen(
             ) {
                 RadioButton(selected = mode == theme, onClick = null)
                 Spacer(Modifier.width(12.dp))
-                Text(stringResource(mode.labelRes))
+                Text(stringResource(mode.labelRes), style = MaterialTheme.typography.bodyLarge)
+            }
             }
         }
 
-        Spacer(Modifier.padding(top = 16.dp))
-        Text(stringResource(R.string.settings_network), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.padding(top = 12.dp))
+        Text(stringResource(R.string.settings_network), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.tertiary)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+        ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -79,6 +95,7 @@ fun SettingsScreen(
                 )
             }
             Switch(checked = offline, onCheckedChange = null)
+        }
         }
     }
 }
