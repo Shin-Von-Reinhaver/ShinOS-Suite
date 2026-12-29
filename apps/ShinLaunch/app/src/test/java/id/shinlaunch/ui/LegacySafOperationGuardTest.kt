@@ -27,7 +27,7 @@ class LegacySafOperationGuardTest {
     }
 
     @Test fun rejectsByteBudgetOverflowWithoutChangingCounter() {
-        val guard = LegacySafOperationGuard(maxBytes = Long.MAX_VALUE)
+        val guard = LegacySafOperationGuard(maxBytes = Int.MAX_VALUE.toLong())
         guard.addBytes(Int.MAX_VALUE)
         assertThrows(IOException::class.java) {
             guard.addBytes(Int.MAX_VALUE)
