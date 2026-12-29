@@ -29,6 +29,7 @@ data class SearchOutcome(
     val cancelled: Boolean,
     val invalidPattern: Boolean,
     val scanned: Int,
+    val inaccessibleDirectories: Int = 0,
 )
 
 /** Reads recursively without following symlinks; content search is limited to small text files. */
@@ -60,6 +61,7 @@ object FileSearch {
         var scanned = 0
         var truncated = false
         var cancelled = false
+        var inaccessibleDirectories = 0
         val folderEligible = query.extensions.isEmpty() && query.content.isEmpty() &&
             query.minSize == null && query.maxSize == null
         val stack = ArrayDeque<File>()
@@ -73,7 +75,9 @@ object FileSearch {
                 break
             }
             val dir = stack.removeLast()
-            for (child in dir.safeChildren()) {
+            val listing = dir.safeChildren()
+            if (listing.inaccessible) inaccessibleDirectories++
+            for (child in listing.entries) {
                 if (!shouldContinue()) {
                     cancelled = true
                     break@loop
@@ -95,7 +99,7 @@ object FileSearch {
                 }
             }
         }
-        return SearchOutcome(hits, truncated, cancelled, false, scanned)
+        return SearchOutcome(hits, truncated, cancelled, false, scanned, inaccessibleDirectories)
     }
 
     private fun matchesFile(file: File, query: SearchQuery, nameMatches: (String) -> Boolean): Boolean {
@@ -167,6 +171,7 @@ data class StorageReport(
     val largestFiles: List<SizedPath>,
     val largestChildren: List<SizedPath>,
     val cancelled: Boolean,
+    val inaccessibleDirectories: Int = 0,
 )
 
 /** Reads sizes only; never opens file contents or follows symbolic links. */
@@ -180,6 +185,7 @@ object StorageAnalyzer {
         var files = 0
         var folders = 0
         var cancelled = false
+        var inaccessibleDirectories = 0
 
         fun recordFile(file: File): Long {
             val size = file.length()
@@ -197,7 +203,9 @@ object StorageAnalyzer {
             return StorageReport(0L, 0, 0, byCategory, emptyList(), emptyList(), false)
         }
 
-        outer@ for (child in root.safeChildren()) {
+        val rootListing = root.safeChildren()
+        if (rootListing.inaccessible) inaccessibleDirectories++
+        outer@ for (child in rootListing.entries) {
             if (!shouldContinue()) {
                 cancelled = true
                 break
@@ -222,7 +230,9 @@ object StorageAnalyzer {
                     break
                 }
                 val dir = stack.removeLast()
-                for (entry in dir.safeChildren()) {
+                val listing = dir.safeChildren()
+                if (listing.inaccessible) inaccessibleDirectories++
+                for (entry in listing.entries) {
                     if (!shouldContinue()) {
                         cancelled = true
                         childCancelled = true
@@ -251,14 +261,20 @@ object StorageAnalyzer {
             largestFiles = largestFiles.sortedByDescending { it.bytes },
             largestChildren = children.sortedByDescending { it.bytes }.take(topLimit),
             cancelled = cancelled,
+            inaccessibleDirectories = inaccessibleDirectories,
         )
     }
 }
 
-private fun File.safeChildren(): Array<File> = try {
-    listFiles() ?: emptyArray()
+private data class DirectoryListing(val entries: Array<File>, val inaccessible: Boolean)
+
+/** Keeps partial scans honest: inaccessible folders are counted instead of appearing empty. */
+private fun File.safeChildren(): DirectoryListing = try {
+    val children = listFiles()
+    if (children == null) DirectoryListing(emptyArray(), true)
+    else DirectoryListing(children, false)
 } catch (e: SecurityException) {
-    emptyArray()
+    DirectoryListing(emptyArray(), true)
 }
 
 // ============================================================ duplikat
@@ -267,7 +283,12 @@ data class DuplicateGroup(val size: Long, val hash: String, val files: List<File
     val reclaimableBytes: Long get() = size * (files.size - 1)
 }
 
-data class DuplicateReport(val groups: List<DuplicateGroup>, val scanned: Int, val cancelled: Boolean)
+data class DuplicateReport(
+    val groups: List<DuplicateGroup>,
+    val scanned: Int,
+    val cancelled: Boolean,
+    val inaccessibleDirectories: Int = 0,
+)
 
 /**
  * Duplikat berdasarkan isi: kelompokkan per ukuran, lalu hash sebagian (64 KB pertama), lalu SHA-256 penuh.
@@ -285,12 +306,15 @@ object DuplicateFinder {
     ): DuplicateReport {
         val bySize = HashMap<Long, MutableList<File>>()
         var scanned = 0
+        var inaccessibleDirectories = 0
         val stack = ArrayDeque<File>()
         if (!Files.isSymbolicLink(root.toPath()) && root.isDirectory) stack.addLast(root)
         while (stack.isNotEmpty()) {
-            if (!shouldContinue()) return DuplicateReport(emptyList(), scanned, true)
+            if (!shouldContinue()) return DuplicateReport(emptyList(), scanned, true, inaccessibleDirectories)
             val dir = stack.removeLast()
-            for (child in dir.safeChildren()) {
+            val listing = dir.safeChildren()
+            if (listing.inaccessible) inaccessibleDirectories++
+            for (child in listing.entries) {
                 if (!shouldContinue()) return DuplicateReport(emptyList(), scanned, true)
                 if (!includeHidden && child.name.startsWith(".")) continue
                 if (Files.isSymbolicLink(child.toPath())) continue
@@ -326,7 +350,7 @@ object DuplicateFinder {
                 }
             }
         }
-        return DuplicateReport(groups.sortedByDescending { it.reclaimableBytes }, scanned, false)
+        return DuplicateReport(groups.sortedByDescending { it.reclaimableBytes }, scanned, false, inaccessibleDirectories)
     }
 
     private fun hash(file: File, limit: Long, shouldContinue: () -> Boolean): String? {
