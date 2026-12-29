@@ -8,6 +8,16 @@ import org.junit.Test
 class ApkRepackBudgetTest {
 
     @Test
+    fun rejectsInvalidBudgetConfiguration() {
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            ApkRepackBudget(maxEntries = 0)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            ApkRepackBudget(maxBytes = -1)
+        }
+    }
+
+    @Test
     fun acceptsEntryAndExpandedByteLimitsExactly() {
         val budget = ApkRepackBudget(maxEntries = 2, maxBytes = 5)
 
