@@ -299,8 +299,9 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
     ) {
         Surface(
             modifier = Modifier.fillMaxSize().padding(8.dp),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surface,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)),
         ) {
             Scaffold(
                 topBar = {
@@ -371,7 +372,8 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                 ) {
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
@@ -423,10 +425,12 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                         else -> LazyColumn(
                             Modifier.weight(1f),
                             contentPadding = PaddingValues(bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             items(visibleEntries, key = { it.uri.toString() }) { entry ->
                                 ListItem(
+                                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
+                                    modifier = Modifier.clip(RoundedCornerShape(16.dp)),
                                     headlineContent = { Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     supportingContent = {
                                         Text(
