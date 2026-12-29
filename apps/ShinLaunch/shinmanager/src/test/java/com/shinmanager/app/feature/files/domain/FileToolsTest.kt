@@ -232,6 +232,7 @@ class FileToolsTest {
         // path tak dikenal diabaikan
         assertEquals(emptySet<String>(), DuplicateSelection.toggle(groups, emptySet(), "/tidak/ada"))
     }
+
     @Test
     fun searchReportsUnreadableRootDirectory() {
         val unreadable = UnreadableDirectory(File(root, "unreadable"))
