@@ -74,6 +74,23 @@ class ApkSetClonerTest {
     }
 
     @Test
+    fun rejectsOversizedSetBeforeOpeningApkFilesOrPublishingOutput() {
+        val notOpened = File(tmp.newFolder(), "not-opened.apk")
+        val out = tmp.newFolder("oversized-output")
+        val result = ApkSetCloner.clone(
+            CloneSetRequest(
+                List(ApkSetInspector.MAX_APK_FILES + 1) { notOpened },
+                out,
+                "com.clone.shin",
+                null,
+            ),
+            SelfSignedCertificate.generate("Split clone"),
+        )
+        assertEquals(CloneSetCloneResult.Failed(ApkSetCloneProblem.TOO_MANY_APKS), result)
+        assertEquals(emptyList<File>(), out.listFiles()!!.toList())
+    }
+
+    @Test
     fun refusesIncompleteSetBeforePublishingAnyOutput() {
         val split = apk("config.apk", "config.arm64_v8a")
         val out = tmp.newFolder("output")
