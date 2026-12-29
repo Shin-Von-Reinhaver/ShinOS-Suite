@@ -20,6 +20,39 @@ import id.shinlaunch.domain.LauncherSettings
 import id.shinlaunch.domain.ThemeMode
 import kotlin.math.roundToInt
 
+/**
+ * ShinOS visual system.
+ *
+ * Centralizes design decisions while keeping user-configurable launcher settings,
+ * wallpaper contrast, animation preferences and icon geometry intact.
+ */
+object ShinPalette {
+    val Canvas = Color(0xFF080B12)
+    val Surface = Color(0xFF111827)
+    val SurfaceElevated = Color(0xFF192235)
+    val SurfaceHighest = Color(0xFF202D43)
+    val ElectricCyan = Color(0xFF55E6FF)
+    val NeonViolet = Color(0xFF9B7CFF)
+    val TextPrimary = Color(0xFFF4F7FF)
+    val TextSecondary = Color(0xFFAAB7CC)
+    val Outline = Color(0xFF2B3A52)
+    val Error = Color(0xFFFF7185)
+    val Success = Color(0xFF65E6B1)
+}
+
+object ShinMetrics {
+    val Space1 = 4.dp
+    val Space2 = 8.dp
+    val Space3 = 12.dp
+    val Space4 = 16.dp
+    val Space5 = 20.dp
+    val Space6 = 24.dp
+    val Space8 = 32.dp
+    val CardRadius = 24.dp
+    val ControlRadius = 16.dp
+    val MinimumTouchTarget = 48.dp
+}
+
 /** Gaya turunan dari pengaturan yang dipakai di seluruh UI. */
 class ShinStyle(
     val settings: LauncherSettings,
@@ -39,24 +72,37 @@ class ShinStyle(
         IconShape.SQUARE -> RoundedCornerShape(6.dp)
     }
 
-    /** Latar permukaan melayang di atas wallpaper (dock, kolom pencarian): semi-transparan. */
-    fun glass(alpha: Float = 0.72f): Color = (if (dark) Color(0xFF1B1B1F) else Color.White).copy(alpha = alpha)
+    /** Permukaan transparan untuk elemen yang melayang di atas wallpaper. */
+    fun glass(alpha: Float = 0.82f): Color =
+        (if (dark) ShinPalette.SurfaceElevated else Color.White).copy(alpha = alpha)
 }
 
 val LocalShin = staticCompositionLocalOf<ShinStyle> { error("ShinStyle belum disediakan") }
 
 private val ShinTypography = Typography(
-    displaySmall = TextStyle(fontSize = 44.sp, lineHeight = 48.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.5).sp),
+    displayLarge = TextStyle(fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.Light, letterSpacing = (-1.2).sp),
+    displayMedium = TextStyle(fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.8).sp),
+    displaySmall = TextStyle(fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.5).sp),
+    headlineLarge = TextStyle(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp),
     headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold),
     headlineSmall = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold),
+    titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
     titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
     titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 22.sp),
+    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
     bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
-    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 17.sp),
+    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
     labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
     labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium),
+)
+
+private val ShinShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp),
 )
 
 @Composable
@@ -68,30 +114,55 @@ fun ShinTheme(settings: LauncherSettings, content: @Composable () -> Unit) {
     }
     val ctx = LocalContext.current
     val accent = Color(settings.accentColor)
-    val onAccent = if (accent.luminance() > 0.5f) Color.Black else Color.White
+    val onAccent = if (accent.luminance() > 0.5f) Color(0xFF071018) else Color(0xFF061018)
+
     val scheme = when {
         settings.dynamicColor && Build.VERSION.SDK_INT >= 31 ->
             if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        // Palet netral bergaya Fluent: permukaan datar, aksen biru, kontras tinggi.
         dark -> darkColorScheme(
-            primary = accent, onPrimary = onAccent,
-            primaryContainer = accent.copy(alpha = 0.28f), onPrimaryContainer = Color.White,
-            background = Color(0xFF1C1C1E), onBackground = Color(0xFFF5F5F7),
-            surface = Color(0xFF2B2B2E), onSurface = Color(0xFFF5F5F7),
-            surfaceVariant = Color(0xFF3A3A3F), onSurfaceVariant = Color(0xFFC7C7CC),
-            outline = Color(0xFF5A5A60), outlineVariant = Color(0xFF3F3F44),
-            error = Color(0xFFFF6B6B),
+            primary = accent,
+            onPrimary = onAccent,
+            primaryContainer = accent.copy(alpha = 0.20f),
+            onPrimaryContainer = ShinPalette.TextPrimary,
+            secondary = ShinPalette.NeonViolet,
+            onSecondary = Color(0xFF100B20),
+            secondaryContainer = ShinPalette.NeonViolet.copy(alpha = 0.20f),
+            onSecondaryContainer = ShinPalette.TextPrimary,
+            tertiary = ShinPalette.ElectricCyan,
+            onTertiary = Color(0xFF061018),
+            background = ShinPalette.Canvas,
+            onBackground = ShinPalette.TextPrimary,
+            surface = ShinPalette.Surface,
+            onSurface = ShinPalette.TextPrimary,
+            surfaceVariant = ShinPalette.SurfaceElevated,
+            onSurfaceVariant = ShinPalette.TextSecondary,
+            surfaceTint = accent,
+            outline = ShinPalette.Outline,
+            outlineVariant = ShinPalette.Outline.copy(alpha = 0.62f),
+            error = ShinPalette.Error,
+            onError = Color(0xFF24050B),
         )
         else -> lightColorScheme(
-            primary = accent, onPrimary = onAccent,
-            primaryContainer = accent.copy(alpha = 0.14f), onPrimaryContainer = Color(0xFF111111),
-            background = Color(0xFFF3F4F8), onBackground = Color(0xFF161618),
-            surface = Color(0xFFFFFFFF), onSurface = Color(0xFF161618),
-            surfaceVariant = Color(0xFFEBEDF3), onSurfaceVariant = Color(0xFF4A4C55),
-            outline = Color(0xFF8A8C96), outlineVariant = Color(0xFFD5D7DF),
+            primary = accent,
+            onPrimary = onAccent,
+            primaryContainer = accent.copy(alpha = 0.14f),
+            onPrimaryContainer = Color(0xFF111827),
+            secondary = Color(0xFF6750A4),
+            onSecondary = Color.White,
+            tertiary = Color(0xFF006B78),
+            onTertiary = Color.White,
+            background = Color(0xFFF5F7FC),
+            onBackground = Color(0xFF111827),
+            surface = Color.White,
+            onSurface = Color(0xFF111827),
+            surfaceVariant = Color(0xFFE9EEF6),
+            onSurfaceVariant = Color(0xFF4D5A6D),
+            outline = Color(0xFF8793A5),
+            outlineVariant = Color(0xFFD7DFEA),
             error = Color(0xFFB3261E),
         )
     }
+
     val systemScaleZero = runCatching {
         Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }.getOrDefault(false)
@@ -104,8 +175,12 @@ fun ShinTheme(settings: LauncherSettings, content: @Composable () -> Unit) {
         reduceMotion = settings.reduceMotion || systemScaleZero,
         dark = dark,
     )
-    MaterialTheme(colorScheme = scheme, typography = ShinTypography) {
-        // Warna teks bawaan mengikuti tema (tanpa ini teks di atas kartu berlatar gelap menjadi hitam).
-        CompositionLocalProvider(LocalShin provides style, LocalContentColor provides scheme.onBackground, content = content)
+
+    MaterialTheme(colorScheme = scheme, typography = ShinTypography, shapes = ShinShapes) {
+        CompositionLocalProvider(
+            LocalShin provides style,
+            LocalContentColor provides scheme.onBackground,
+            content = content,
+        )
     }
 }
