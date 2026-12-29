@@ -224,6 +224,12 @@ object ApkSetInspector {
         )
     }
 
+    private data class DependencyFrame(
+        val name: String,
+        val dependencies: List<String>,
+        var nextDependency: Int = 0,
+    )
+
     private fun hasDependencyCycle(
         splits: List<ParsedApk>,
         byName: Map<String, ParsedApk>,
@@ -232,34 +238,41 @@ object ApkSetInspector {
         for (split in splits) {
             val start = split.splitName ?: continue
             if (state[start] == 2) continue
-            val stack = ArrayDeque<Pair<String, Boolean>>()
-            stack.addLast(start to false)
+
+            val first = byName[start] ?: continue
+            state[start] = 1
+            val stack = ArrayDeque<DependencyFrame>()
+            stack.addLast(first.toFrame())
+
             while (stack.isNotEmpty()) {
-                val (name, exiting) = stack.removeLast()
-                if (exiting) {
-                    state[name] = 2
+                val frame = stack.peekLast()
+                if (frame.nextDependency >= frame.dependencies.size) {
+                    state[frame.name] = 2
+                    stack.removeLast()
                     continue
                 }
-                when (state[name]) {
+
+                val dependency = frame.dependencies[frame.nextDependency++]
+                when (state[dependency]) {
                     1 -> return true
-                    2 -> continue
-                }
-                state[name] = 1
-                stack.addLast(name to true)
-                val current = byName[name] ?: continue
-                val dependencies = buildList {
-                    current.configForSplit?.let(::add)
-                    addAll(current.usesSplits)
-                }
-                for (dependency in dependencies) {
-                    when (state[dependency]) {
-                        1 -> return true
-                        2 -> Unit
-                        else -> stack.addLast(dependency to false)
+                    2 -> Unit
+                    else -> {
+                        val target = byName[dependency] ?: continue
+                        state[dependency] = 1
+                        stack.addLast(target.toFrame())
                     }
                 }
             }
         }
         return false
     }
+
+    private fun ParsedApk.toFrame(): DependencyFrame = DependencyFrame(
+        name = requireNotNull(splitName),
+        dependencies = buildList {
+            configForSplit?.let(::add)
+            addAll(usesSplits)
+        },
+    )
+}
 }
