@@ -199,7 +199,14 @@ object FolderCompare {
                         a.isDirectory != b.isDirectory ->
                             CompareEntry(path, CompareStatus.TYPE_MISMATCH, sizeOf(a), sizeOf(b))
                         else -> {
-                            val same = a.length() == b.length() && (!contentCompare || sameContent(a, b, shouldContinue))
+                            val same = if (a.length() != b.length()) {
+                                false
+                            } else if (!contentCompare) {
+                                true
+                            } else {
+                                sameContent(a, b, shouldContinue)
+                                    ?: return CompareReport(entries, true)
+                            }
                             CompareEntry(path, if (same) CompareStatus.SAME else CompareStatus.DIFFERENT, a.length(), b.length())
                         }
                     }
@@ -230,17 +237,14 @@ object FolderCompare {
         return map
     }
 
-    private fun sameContent(a: File, b: File, shouldContinue: () -> Boolean): Boolean = try {
+    private fun sameContent(a: File, b: File, shouldContinue: () -> Boolean): Boolean? = try {
         a.inputStream().buffered(BUFFER).use { ia ->
             b.inputStream().buffered(BUFFER).use { ib ->
                 val bufA = ByteArray(BUFFER)
                 val bufB = ByteArray(BUFFER)
                 var result = true
                 while (result) {
-                    if (!shouldContinue()) {
-                        result = false
-                        break
-                    }
+                    if (!shouldContinue()) return null
                     val na = readFully(ia, bufA)
                     val nb = readFully(ib, bufB)
                     if (na != nb || !prefixEquals(bufA, bufB, na)) {
