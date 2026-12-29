@@ -26,7 +26,7 @@ ShinFile Manager uses Android's Storage Access Framework and only accesses folde
 
 ## Source layout
 - `apps/ShinLaunch/` — unified Android app and primary build.
-- `apps/ShinKey/` — preserved upstream source snapshot and migration reference.
+- `apps/ShinKey/` — preserved upstream source snapshot and migration reference; the shipped ShinKey keyboard is integrated under `apps/ShinLaunch/app/src/main/java/com/shinvonreinhaver/keyboard/`.
 - `apps/ShinLaunch/shinmanager/` — ShinManager integrated as an Android library module.
 - `apps/ShinLaunch/app/src/main/assets/toolsweb/` — bundled local ToolsWeb suite (8 pages, roughly 150 browser tools).
 - `integrations/ToolsWeb/` — additional selected browser utilities retained as integration candidates; further native migration remains ongoing.
