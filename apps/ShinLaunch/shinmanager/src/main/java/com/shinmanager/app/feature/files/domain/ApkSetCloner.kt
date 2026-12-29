@@ -23,6 +23,10 @@ enum class ApkSetCloneProblem {
     MULTIPLE_BASES,
     DUPLICATE_SPLIT,
     PACKAGE_MISMATCH,
+    VERSION_MISMATCH,
+    MISSING_SPLIT_DEPENDENCY,
+    INVALID_SPLIT_DEPENDENCY,
+    SPLIT_DEPENDENCY_CYCLE,
     SAME_PACKAGE,
     IO_ERROR,
     SIGN_FAILED,
@@ -185,6 +189,10 @@ object ApkSetCloner {
         ApkSetProblem.MULTIPLE_BASES -> ApkSetCloneProblem.MULTIPLE_BASES
         ApkSetProblem.DUPLICATE_SPLIT -> ApkSetCloneProblem.DUPLICATE_SPLIT
         ApkSetProblem.PACKAGE_MISMATCH -> ApkSetCloneProblem.PACKAGE_MISMATCH
+        ApkSetProblem.VERSION_MISMATCH -> ApkSetCloneProblem.VERSION_MISMATCH
+        ApkSetProblem.MISSING_SPLIT_DEPENDENCY -> ApkSetCloneProblem.MISSING_SPLIT_DEPENDENCY
+        ApkSetProblem.INVALID_SPLIT_DEPENDENCY -> ApkSetCloneProblem.INVALID_SPLIT_DEPENDENCY
+        ApkSetProblem.SPLIT_DEPENDENCY_CYCLE -> ApkSetCloneProblem.SPLIT_DEPENDENCY_CYCLE
         ApkSetProblem.IO_ERROR -> ApkSetCloneProblem.IO_ERROR
     }
 }
