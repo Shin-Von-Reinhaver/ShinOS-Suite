@@ -56,7 +56,12 @@ object ApkMetadataInspector {
                     .take(MAX_LIST_ITEMS)
                     .toList()
                 val components = nodes.asSequence()
-                    .filter { doc.elementName(it.element) in setOf("activity", "activity-alias", "service", "receiver", "provider") }
+                    .filter { name ->
+                        doc.elementName(name.element)?.let { elementName ->
+                            elementName == "activity" || elementName == "activity-alias" ||
+                                elementName == "service" || elementName == "receiver" || elementName == "provider"
+                        } == true
+                    }
                     .mapNotNull { doc.findAttribute(it.element, "name")?.let(doc::stringValue) }
                     .distinct()
                     .take(MAX_LIST_ITEMS)
