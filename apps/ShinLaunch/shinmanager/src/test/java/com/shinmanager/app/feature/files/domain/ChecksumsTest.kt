@@ -85,4 +85,18 @@ class ChecksumsTest {
         assertEquals(setOf(entries[1].path, entries[2].path), SelectionLogic.invert(entries, selectedA))
         assertEquals(emptySet<String>(), SelectionLogic.invert(entries, all))
     }
+    @Test
+    fun folderStatsRejectsNonDirectoryAndSymlinkRoot() {
+        assertNull(FolderStatsCalculator.compute(fileWith("not a folder")))
+
+        val target = tmp.newFolder("stats-target")
+        val link = File(tmp.root, "stats-link")
+        try {
+            java.nio.file.Files.createSymbolicLink(link.toPath(), target.toPath())
+        } catch (e: Exception) {
+            org.junit.Assume.assumeNoException(e)
+        }
+        assertNull(FolderStatsCalculator.compute(link))
+    }
+
 }
