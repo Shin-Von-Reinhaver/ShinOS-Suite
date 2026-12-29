@@ -71,6 +71,16 @@ class BatchRenameTest {
     }
 
     @Test
+    fun counterDoesNotOverflowAtIntMaximum() {
+        val a = file("a.txt")
+        val b = file("b.txt")
+        assertEquals(
+            listOf("2147483647_a.txt", "2147483648_b.txt"),
+            newNames(listOf(a, b), RenameSpec(counterStart = Int.MAX_VALUE)),
+        )
+    }
+
+    @Test
     fun caseModeAppliesToBaseOnly() {
         val f = file("ABC.TXT")
         assertEquals(listOf("abc.TXT"), newNames(listOf(f), RenameSpec(caseMode = CaseMode.LOWER)))
