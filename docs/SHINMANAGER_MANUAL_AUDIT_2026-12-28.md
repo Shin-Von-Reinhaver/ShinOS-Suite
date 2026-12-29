@@ -45,3 +45,4 @@ Scope: read-only source inspection on branch `next`. No Gradle build, unit tests
 ## Verification boundary
 
 This audit is source-level only. It does not establish that Kotlin compiles, tests pass, APK installation succeeds on a device, or split dependency sets are installable. Runtime verification is intentionally deferred; development continues on implementation and static review.
+- Advanced archive follow-up: TAR/7z creation now carries an explicit nesting-depth budget (default 128) through recursive traversal, and TAR/TAR.GZ/7z/RAR extraction rejects normalized paths beyond the same limit before creating output. Added a regression test covering both deep source trees and deep TAR entry paths. Tests/builds were not run.
