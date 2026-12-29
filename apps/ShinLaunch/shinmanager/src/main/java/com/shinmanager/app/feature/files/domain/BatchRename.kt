@@ -166,7 +166,11 @@ enum class CompareStatus { ONLY_LEFT, ONLY_RIGHT, DIFFERENT, SAME, TYPE_MISMATCH
 
 data class CompareEntry(val relativePath: String, val status: CompareStatus, val leftSize: Long?, val rightSize: Long?)
 
-data class CompareReport(val entries: List<CompareEntry>, val cancelled: Boolean) {
+data class CompareReport(
+    val entries: List<CompareEntry>,
+    val cancelled: Boolean,
+    val invalidRoots: Boolean = false,
+) {
     fun count(status: CompareStatus): Int = entries.count { it.status == status }
 }
 
@@ -183,6 +187,9 @@ object FolderCompare {
         contentCompare: Boolean = true,
         shouldContinue: () -> Boolean = { true },
     ): CompareReport {
+        if (!validRoot(left) || !validRoot(right)) {
+            return CompareReport(emptyList(), cancelled = false, invalidRoots = true)
+        }
         val l = index(left, shouldContinue) ?: return CompareReport(emptyList(), true)
         val r = index(right, shouldContinue) ?: return CompareReport(emptyList(), true)
         val entries = ArrayList<CompareEntry>()
@@ -217,6 +224,9 @@ object FolderCompare {
         }
         return CompareReport(entries, false)
     }
+
+    private fun validRoot(root: File): Boolean =
+        !Files.isSymbolicLink(root.toPath()) && root.isDirectory
 
     private fun sizeOf(f: File): Long? = if (f.isDirectory) null else f.length()
 
