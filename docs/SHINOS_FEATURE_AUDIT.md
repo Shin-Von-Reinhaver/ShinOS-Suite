@@ -97,6 +97,7 @@ Status: `IN_PROGRESS` — source and test changes are committed to `next`; Gradl
 - Photo and PDF OCR now share the native ShinOcrBridge and local shin-ocr.js client. The Android layer validates the per-screen token, request ID, image MIME type, Base64 length, decoded byte size, and bitmap dimensions before recognition.
 - The Latin recognizer handles Indonesian and English together; the old language dropdown was removed because this API selects script rather than language.
 - WebView network loads remain blocked. No API key, cloud endpoint, photo upload, or first-run model download is part of this implementation.
+- Service-worker activation now deletes only obsolete caches with the `shin-tools-` namespace. It no longer clears unrelated Cache Storage entries belonging to other applications hosted on the same origin; a source-contract regression test covers the namespace boundary.
 - User-selected HTML preview frames do not receive the OCR token; the token is injected only into bundled local tool pages. The recognizer is closed when ToolsWeb is disposed.
 - Bitmap downsampling now checks rounded-up decoded dimensions, matching `BitmapFactory` allocation behavior for odd-sized images. This closes a case where the estimated 2× decode could exceed the 12 MP budget; a regression test covers that boundary. Test authored but NOT RUN.
 - Limitation: this change provides offline OCR only. A broader online OCR/font-recognition service is not implemented and would require a separately chosen provider and credentials.
