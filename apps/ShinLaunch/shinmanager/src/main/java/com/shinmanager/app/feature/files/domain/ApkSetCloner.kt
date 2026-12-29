@@ -15,6 +15,7 @@ data class CloneSetRequest(
 
 enum class ApkSetCloneProblem {
     EMPTY_SET,
+    TOO_MANY_APKS,
     INVALID_APK,
     MISSING_MANIFEST,
     MALFORMED_MANIFEST,
@@ -181,6 +182,7 @@ object ApkSetCloner {
 
     private fun ApkSetProblem.toCloneProblem(): ApkSetCloneProblem = when (this) {
         ApkSetProblem.EMPTY_SET -> ApkSetCloneProblem.EMPTY_SET
+        ApkSetProblem.TOO_MANY_APKS -> ApkSetCloneProblem.TOO_MANY_APKS
         ApkSetProblem.INVALID_APK -> ApkSetCloneProblem.INVALID_APK
         ApkSetProblem.MISSING_MANIFEST -> ApkSetCloneProblem.MISSING_MANIFEST
         ApkSetProblem.MALFORMED_MANIFEST -> ApkSetCloneProblem.MALFORMED_MANIFEST
