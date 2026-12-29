@@ -26,7 +26,13 @@ data class AdvancedArchiveLimits(
     val maxEntries: Int = 50_000,
     val maxTotalBytes: Long = 16L * 1024 * 1024 * 1024,
     val maxDepth: Int = 128,
-)
+) {
+    init {
+        require(maxEntries > 0) { "maxEntries must be positive" }
+        require(maxTotalBytes >= 0L) { "maxTotalBytes must not be negative" }
+        require(maxDepth >= 0) { "maxDepth must not be negative" }
+    }
+}
 
 private class ArchiveLimitException(val problem: ArchiveProblem) : IOException()
 
