@@ -283,6 +283,16 @@ class ApkSetInspectorTest {
     }
 
     @Test
+    fun rejectsApkSetsAboveTheInspectionLimitBeforeOpeningFiles() {
+        val base = File(tmp.newFolder(), "not-opened.apk")
+        val oversized = List(ApkSetInspector.MAX_APK_FILES + 1) { base }
+        assertEquals(
+            ApkSetProblem.TOO_MANY_APKS,
+            (ApkSetInspector.inspect(oversized) as ApkSetInspection.Invalid).problem,
+        )
+    }
+
+    @Test
     fun rejectsEmptyInputAndUnreadableApk() {
         assertEquals(
             ApkSetProblem.EMPTY_SET,
