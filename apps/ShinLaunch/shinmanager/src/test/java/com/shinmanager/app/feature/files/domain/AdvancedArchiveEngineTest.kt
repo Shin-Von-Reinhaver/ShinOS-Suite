@@ -77,4 +77,41 @@ class AdvancedArchiveEngineTest {
         assertTrue(report.issues.any { it.problem == ArchiveProblem.UNSAFE_PATH })
         assertFalse(File(tmp.root, "escape.txt").exists())
     }
+    @Test
+    fun archiveCreationAndExtractionEnforceNestingLimit() {
+        val source = tmp.newFolder("deep-source")
+        var cursor = source
+        repeat(40) {
+            cursor = File(cursor, "d").apply { mkdir() }
+        }
+        File(cursor, "leaf.txt").writeText("bounded")
+
+        val output = File(tmp.root, "deep.tar")
+        val created = AdvancedArchiveEngine.create(
+            listOf(source),
+            output,
+            AdvancedArchiveFormat.TAR,
+            limits = AdvancedArchiveLimits(maxDepth = 16),
+        )
+        assertEquals(ArchiveProblem.TOO_MANY_ENTRIES, created.aborted)
+        assertFalse(output.exists())
+
+        val archive = File(tmp.root, "deep-input.tar")
+        TarArchiveOutputStream(FileOutputStream(archive)).use { tar ->
+            val entryName = (List(17) { "d" } + "leaf.txt").joinToString("/")
+            val payload = "bounded".toByteArray()
+            tar.putArchiveEntry(TarArchiveEntry(entryName).apply { size = payload.size.toLong() })
+            tar.write(payload)
+            tar.closeArchiveEntry()
+        }
+        val destination = File(tmp.root, "deep-restored").apply { mkdir() }
+        val extracted = AdvancedArchiveEngine.extract(
+            archive,
+            destination,
+            limits = AdvancedArchiveLimits(maxDepth = 16),
+        )
+        assertEquals(ArchiveProblem.TOO_MANY_ENTRIES, extracted.aborted)
+        assertTrue(destination.list().isNullOrEmpty())
+    }
+
 }
