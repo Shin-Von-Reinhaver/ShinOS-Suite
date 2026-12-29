@@ -160,6 +160,11 @@ internal class ApkRepackBudget(
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
     private val maxBytes: Long = DEFAULT_MAX_BYTES,
 ) {
+    init {
+        require(maxEntries > 0) { "maxEntries must be positive" }
+        require(maxBytes >= 0L) { "maxBytes must not be negative" }
+    }
+
     var entries: Int = 0
         private set
     var bytes: Long = 0
