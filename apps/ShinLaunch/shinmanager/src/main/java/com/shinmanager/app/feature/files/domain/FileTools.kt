@@ -315,7 +315,7 @@ object DuplicateFinder {
             val listing = dir.safeChildren()
             if (listing.inaccessible) inaccessibleDirectories++
             for (child in listing.entries) {
-                if (!shouldContinue()) return DuplicateReport(emptyList(), scanned, true)
+                if (!shouldContinue()) return DuplicateReport(emptyList(), scanned, true, inaccessibleDirectories)
                 if (!includeHidden && child.name.startsWith(".")) continue
                 if (Files.isSymbolicLink(child.toPath())) continue
                 if (child.isDirectory) {
@@ -334,7 +334,7 @@ object DuplicateFinder {
             val partial = HashMap<String, MutableList<File>>()
             for (file in candidates) {
                 val h = hash(file, PARTIAL_BYTES.toLong(), shouldContinue)
-                    ?: if (!shouldContinue()) return DuplicateReport(emptyList(), scanned, true) else continue
+                    ?: if (!shouldContinue()) return DuplicateReport(emptyList(), scanned, true, inaccessibleDirectories) else continue
                 partial.getOrPut(h) { ArrayList() }.add(file)
             }
             for (sameStart in partial.values) {
@@ -342,7 +342,7 @@ object DuplicateFinder {
                 val full = HashMap<String, MutableList<File>>()
                 for (file in sameStart) {
                     val h = hash(file, Long.MAX_VALUE, shouldContinue)
-                        ?: if (!shouldContinue()) return DuplicateReport(emptyList(), scanned, true) else continue
+                        ?: if (!shouldContinue()) return DuplicateReport(emptyList(), scanned, true, inaccessibleDirectories) else continue
                     full.getOrPut(h) { ArrayList() }.add(file)
                 }
                 for ((h, same) in full) {
