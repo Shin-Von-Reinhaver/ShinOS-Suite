@@ -59,6 +59,8 @@ data class FolderStats(val totalBytes: Long, val files: Int, val folders: Int)
 /** Ukuran rekursif folder tanpa mengikuti symlink. Null bila dibatalkan. */
 object FolderStatsCalculator {
     fun compute(dir: File, shouldContinue: () -> Boolean = { true }): FolderStats? {
+        // Do not let a symlink supplied as the root bypass the no-follow traversal policy.
+        if (Files.isSymbolicLink(dir.toPath()) || !dir.isDirectory) return null
         var bytes = 0L
         var files = 0
         var folders = 0
@@ -77,7 +79,8 @@ object FolderStatsCalculator {
                     }
                     else -> {
                         files++
-                        bytes += child.length()
+                        val size = child.length().coerceAtLeast(0L)
+                        bytes = if (Long.MAX_VALUE - bytes < size) Long.MAX_VALUE else bytes + size
                     }
                 }
             }
