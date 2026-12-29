@@ -4,6 +4,9 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shinmanager.app.R
+import com.shinmanager.app.feature.files.domain.EncryptedZipEngine
+import com.shinmanager.app.feature.files.domain.HexEditor
+import com.shinmanager.app.feature.files.domain.HexEditResult
 import com.shinmanager.app.feature.files.domain.AdvancedArchiveEngine
 import com.shinmanager.app.feature.files.domain.AdvancedArchiveFormat
 import com.shinmanager.app.feature.files.domain.AppliedRename

@@ -528,4 +528,13 @@
     <string name="apk_info_signature_invalid">Invalid / unsigned</string>
     <string name="apk_info_certificate">Signer certificate SHA-256</string>
     <string name="apk_info_schemes">Signature schemes</string>
+
+    <string name="edit_hex">Edit bytes</string>
+    <string name="hex_edit_title">Edit file bytes</string>
+    <string name="hex_edit_offset">Byte offset</string>
+    <string name="hex_edit_bytes">Hex bytes</string>
+    <string name="hex_edit_warning">This overwrites bytes in the original file. This action cannot be undone.</string>
+    <string name="hex_edit_done">%1$d bytes updated.</string>
+    <string name="hex_edit_failed">The file bytes could not be updated.</string>
+
 </resources>
