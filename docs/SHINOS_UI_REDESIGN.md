@@ -145,3 +145,27 @@ The redesign must not remove or regress:
 7. Manually verify light/dark/dynamic themes, font scaling, Reduce Motion, gestures, widget flows, SAF permissions, archive operations and offline behavior.
 
 A module is not considered migrated until its primary, empty, loading, error, selected and destructive-confirmation states are reviewed.
+
+
+## Implementation status — single rollout branch
+
+All implementation commits are kept on the single branch `redesign/premium-dark-bento` and proposed through PR #24. No per-module branches are created.
+
+### Migrated in this rollout
+- ShinLaunch: shared theme tokens, typography, spacing, reusable Bento components, Panel dashboard, launcher dock and settings surfaces.
+- ShinManager: matching palette, home dashboard, settings preference groups, SAF browser, dual-pane dialog, file rows, tools lists, storage views and planned-feature empty state.
+- ShinFile Manager: selected-folder workspace surface, file list rows, search and operation context styling. Existing SAF permission and ZIP workflows remain unchanged.
+- ShinTools: utility dialog, tabs, result surfaces and offline privacy message.
+- ToolsWeb: offline browser top bar and portal default theme/palette. Existing bundled assets and network isolation are preserved.
+- ShinKey: default dark keyboard theme and settings palette in both standalone and unified app source sets.
+
+### Validation notes
+- The first CI run exposed an existing ToolsWeb compile error: the WebView client override did not match the project's available API. The implementation now uses the platform `WebViewClient` base class with the same request filtering logic.
+- CI must pass on the latest branch head before this PR is considered complete.
+- Emulator review remains necessary for small-screen layouts, font scaling, keyboard IME, SAF folder selection, archive operations and gesture/widget regressions.
+
+### Completion criteria
+1. Latest GitHub Actions run passes unit tests and debug APK assembly.
+2. Emulator UI smoke test passes.
+3. Review light/dark/dynamic settings and reduced-motion behavior.
+4. Confirm the single PR contains all modules and no extra rollout branches.

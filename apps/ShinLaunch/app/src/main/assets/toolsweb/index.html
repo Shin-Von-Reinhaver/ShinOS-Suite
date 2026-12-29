@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="auto">
+<html lang="id" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#090d16">
+<meta name="theme-color" content="#080B12">
 <meta name="description" content="Koleksi alat web mandiri: PDF, gambar, dan video. Semua diproses di perangkat, tanpa unggah ke server.">
 <meta property="og:title" content="Shin Von Reinhaver - Web &amp; HTML Tools">
 <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
 <title>Shin Von Reinhaver 「Шин」 - Web & HTML Tools</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#070b14;--bg2:#0d1424;--card:rgba(24,34,54,.62);--card2:rgba(15,23,42,.72);--line:rgba(148,163,184,.17);--ink:#f1f5f9;--mut:#94a3b8;--ac:#38bdf8;--on:#06111f;--ok:#34d399;--bad:#f87171;--code:#0a101d;--codeink:#cbd5e1;--shadow:0 30px 60px -24px rgba(0,0,0,.7);color-scheme:dark}
+:root{--bg:#080b12;--bg2:#111827;--card:rgba(17,24,39,.88);--card2:rgba(25,34,53,.94);--line:rgba(43,58,82,.82);--ink:#f4f7ff;--mut:#aab7cc;--ac:#55e6ff;--on:#061018;--ok:#65e6b1;--bad:#ff7185;--code:#0b1220;--codeink:#dbe7f7;--shadow:0 24px 48px -28px rgba(0,0,0,.68);color-scheme:dark}
 :root[data-theme="light"]{--bg:#f3f6fb;--bg2:#e6ecf6;--card:rgba(255,255,255,.78);--card2:rgba(255,255,255,.9);--line:rgba(15,23,42,.12);--ink:#0f172a;--mut:#5b6b82;--ac:#0284c7;--on:#fff;--ok:#059669;--bad:#dc2626;--code:#fbfcff;--codeink:#1e293b;--shadow:0 24px 48px -24px rgba(30,41,59,.35);color-scheme:light}
 @media (prefers-color-scheme:light){:root[data-theme="auto"]{--bg:#f3f6fb;--bg2:#e6ecf6;--card:rgba(255,255,255,.78);--card2:rgba(255,255,255,.9);--line:rgba(15,23,42,.12);--ink:#0f172a;--mut:#5b6b82;--ac:#0284c7;--on:#fff;--ok:#059669;--bad:#dc2626;--code:#fbfcff;--codeink:#1e293b;--shadow:0 24px 48px -24px rgba(30,41,59,.35);color-scheme:light}}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -397,8 +397,8 @@ var OPT=window.KIT_OPT||{};
 var ls={get:function(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 var inFrame=false;try{inFrame=window.parent!==window}catch(e){inFrame=true}
 var nav=((navigator.language||'id')+'').slice(0,2);
-var P={theme:ls.get('sv-theme','auto'),skin:ls.get('sv-skin','default'),lang:ls.get('sv-lang',nav==='id'?'id':'en')};
-if(!SK[P.skin])P.skin='default'; var THEMES=['auto','light','dark']; if(THEMES.indexOf(P.theme)<0)P.theme='auto'; if(P.lang!=='id'&&P.lang!=='en')P.lang=nav==='id'?'id':'en';
+var P={theme:ls.get('sv-theme','dark'),skin:ls.get('sv-skin','default'),lang:ls.get('sv-lang',nav==='id'?'id':'en')};
+if(!SK[P.skin])P.skin='default'; var THEMES=['auto','light','dark']; if(THEMES.indexOf(P.theme)<0)P.theme='dark'; if(P.lang!=='id'&&P.lang!=='en')P.lang=nav==='id'?'id':'en';
 var LANGS=[['id','Bahasa Indonesia'],['en','English']];
 var DICT={en:{}},RDICT={en:{}},PK={},dirty={};
 function regLang(code,name,map){if(!DICT[code]){DICT[code]={};RDICT[code]={};if(name&&!LANGS.some(function(l){return l[0]===code}))LANGS.push([code,name])}reg(map,code)}
