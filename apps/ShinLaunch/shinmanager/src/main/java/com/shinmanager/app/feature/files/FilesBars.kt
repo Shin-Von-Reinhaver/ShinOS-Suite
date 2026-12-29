@@ -1,6 +1,7 @@
 package com.shinmanager.app.feature.files
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -146,7 +148,7 @@ internal fun LocationBar(
     val scroll = rememberScrollState()
     // Segmen terdalam harus selalu terlihat.
     LaunchedEffect(path, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.clickable(onClick = onActivate), verticalAlignment = Alignment.CenterVertically) {
             IconButton(enabled = path != rootPath, onClick = onUp) {
                 Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.files_up))

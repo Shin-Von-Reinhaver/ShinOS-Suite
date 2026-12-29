@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -185,6 +186,7 @@ private fun SearchTab(t: ToolsUiState, vm: FilesViewModel) {
             items(outcome.hits) { hit ->
                 val relative = hit.file.absolutePath.removePrefix(t.root.absolutePath).trimStart('/')
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)),
                     modifier = Modifier.clickable { vm.revealInPane(hit.file) },
                     headlineContent = { Text(hit.file.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = { Text(relative, maxLines = 2, overflow = TextOverflow.Ellipsis) },
@@ -222,6 +224,7 @@ private fun StorageTab(t: ToolsUiState, vm: FilesViewModel) {
             item { Text(stringResource(R.string.storage_largest_files), style = MaterialTheme.typography.titleSmall) }
             items(report.largestFiles) { f ->
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)),
                     modifier = Modifier.clickable { vm.revealInPane(File(f.path)) },
                     headlineContent = { Text(File(f.path).name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = { Text(size(f.bytes)) },
@@ -230,6 +233,7 @@ private fun StorageTab(t: ToolsUiState, vm: FilesViewModel) {
             item { Text(stringResource(R.string.storage_largest_items), style = MaterialTheme.typography.titleSmall) }
             items(report.largestChildren) { c ->
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)),
                     modifier = Modifier.clickable { vm.revealInPane(File(c.path)) },
                     headlineContent = { Text(File(c.path).name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = { Text(size(c.bytes)) },
@@ -372,6 +376,7 @@ private fun CompareTab(t: ToolsUiState, vm: FilesViewModel) {
                     entry.rightSize?.let { "R: ${Formatter.formatShortFileSize(context, it)}" },
                 ).joinToString("  ")
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)),
                     headlineContent = { Text(entry.relativePath, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     supportingContent = { Text(listOf(stringResource(compareLabel(entry.status)), sizes).filter { it.isNotEmpty() }.joinToString(" - ")) },
                 )
@@ -446,6 +451,7 @@ private fun AppsTab(t: ToolsUiState, vm: FilesViewModel) {
             item { Text(stringResource(R.string.apps_count, visible.size), style = MaterialTheme.typography.labelMedium) }
             items(visible) { app ->
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)),
                     modifier = Modifier.clickable { vm.showAppDetails(app.packageName) },
                     leadingContent = { AppIcon(app.packageName) },
                     headlineContent = {
