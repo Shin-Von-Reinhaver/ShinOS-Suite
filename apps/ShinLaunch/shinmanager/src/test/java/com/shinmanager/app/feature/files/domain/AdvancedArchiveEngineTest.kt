@@ -26,6 +26,19 @@ class AdvancedArchiveEngineTest {
     }
 
     @Test
+    fun rejectsInvalidArchiveLimits() {
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            AdvancedArchiveLimits(maxEntries = 0)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            AdvancedArchiveLimits(maxTotalBytes = -1)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            AdvancedArchiveLimits(maxDepth = -1)
+        }
+    }
+
+    @Test
     fun tarGzipRoundTripPreservesFiles() {
         val source = fixtureTree()
         val archive = File(tmp.root, "backup.tar.gz")
