@@ -285,7 +285,8 @@
     <string name="feature_storage">Storage analyzer</string>
     <string name="feature_duplicates">Duplicate finder (content hash)</string>
     <string name="feature_compare">Folder and file comparison</string>
-    <string name="feature_batch_rename">Batch rename</string>\n
+    <string name="feature_batch_rename">Batch rename</string>
+
     <!-- Ganti nama massal, bandingkan -->
     <string name="action_batch_rename">Batch rename</string>
     <string name="rename_title">Rename %1$d items</string>

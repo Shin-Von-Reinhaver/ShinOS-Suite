@@ -284,7 +284,8 @@
     <string name="feature_storage">Analisis penyimpanan</string>
     <string name="feature_duplicates">Pencari duplikat (hash isi)</string>
     <string name="feature_compare">Perbandingan folder dan file</string>
-    <string name="feature_batch_rename">Ganti nama massal</string>\n
+    <string name="feature_batch_rename">Ganti nama massal</string>
+
     <!-- Ganti nama massal, bandingkan -->
     <string name="action_batch_rename">Ganti nama massal</string>
     <string name="rename_title">Ganti nama %1$d item</string>
