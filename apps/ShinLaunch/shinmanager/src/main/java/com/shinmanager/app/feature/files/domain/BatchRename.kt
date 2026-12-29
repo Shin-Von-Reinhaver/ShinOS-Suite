@@ -143,7 +143,8 @@ object BatchRename {
         }
         base = spec.prefix + base + spec.suffix
         spec.counterStart?.let { start ->
-            val number = (start + index).toString().padStart(spec.counterDigits.coerceIn(1, 9), '0')
+            val number = (start.toLong() + index.toLong()).toString()
+                .padStart(spec.counterDigits.coerceIn(1, 9), '0')
             base = if (spec.counterAtEnd) "${base}_$number" else "${number}_$base"
         }
         spec.newExtension?.let { ext = it.trim().trimStart('.') }
