@@ -25,6 +25,7 @@ enum class AdvancedArchiveFormat { TAR, TAR_GZ, SEVEN_ZIP }
 data class AdvancedArchiveLimits(
     val maxEntries: Int = 50_000,
     val maxTotalBytes: Long = 16L * 1024 * 1024 * 1024,
+    val maxDepth: Int = 128,
 )
 
 private class ArchiveLimitException(val problem: ArchiveProblem) : IOException()
@@ -139,9 +140,11 @@ object AdvancedArchiveEngine {
         var folders = 0
         var bytes = 0L
 
-        fun enter() {
+        fun enter(depth: Int) {
             if (!shouldContinue()) throw ArchiveLimitException(ArchiveProblem.CANCELLED)
-            if (entries >= limits.maxEntries) throw ArchiveLimitException(ArchiveProblem.TOO_MANY_ENTRIES)
+            if (depth > limits.maxDepth || entries >= limits.maxEntries) {
+                throw ArchiveLimitException(ArchiveProblem.TOO_MANY_ENTRIES)
+            }
             entries++
         }
 
@@ -173,8 +176,8 @@ object AdvancedArchiveEngine {
         skip: Set<String>,
     ): ArchiveProblem? {
         SevenZOutputFile(output).use { seven ->
-            fun add(file: File, name: String) {
-                state.enter()
+            fun add(file: File, name: String, depth: Int) {
+                state.enter(depth)
                 if (Files.isSymbolicLink(file.toPath())) {
                     state.issues += ArchiveIssue(name, ArchiveProblem.SYMLINK_SKIPPED)
                     return
@@ -190,11 +193,11 @@ object AdvancedArchiveEngine {
                 } else if (file.isDirectory) {
                     state.folders++
                     val children = file.listFiles() ?: throw IOException("Cannot list ${file.path}")
-                    children.sortedBy { it.name }.forEach { child -> add(child, "$name/${child.name}") }
+                    children.sortedBy { it.name }.forEach { child -> add(child, "$name/${child.name}", depth + 1) }
                 }
                 seven.closeArchiveEntry()
             }
-            sources.forEach { source -> add(source, source.name) }
+            sources.forEach { source -> add(source, source.name, 1) }
         }
         return null
     }
@@ -339,6 +342,9 @@ object AdvancedArchiveEngine {
             return null
         }
         if (name.isEmpty()) return null
+        if (name.count { it == '/' } + 1 > state.limits.maxDepth) {
+            return ArchiveProblem.TOO_MANY_ENTRIES
+        }
         if (!state.seen.add(name)) {
             state.issues += ArchiveIssue(rawName, ArchiveProblem.UNSAFE_PATH)
             return null
