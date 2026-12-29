@@ -475,6 +475,8 @@ class LauncherViewModel(private val app: Application) : AndroidViewModel(app) {
                     markSynced(up.modifiedMillis)
                     emit("Data perangkat ini diunggah ke cloud")
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _syncStatus.value = SyncStatus.Failed(e.message ?: "Sinkronisasi gagal")
                 emit("Sinkronisasi gagal: ${e.message}")
