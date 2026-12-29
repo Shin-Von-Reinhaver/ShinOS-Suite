@@ -13,15 +13,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val FuturisticDark = darkColorScheme(
-    primary = Color(0xFF00E5FF),
-    onPrimary = Color(0xFF00363D),
-    secondary = Color(0xFF7C4DFF),
-    background = Color(0xFF0B1020),
-    onBackground = Color(0xFFE3E8F5),
-    surface = Color(0xFF121A30),
+    primary = Color(0xFF55E6FF),
+    onPrimary = Color(0xFF061018),
+    secondary = Color(0xFF9B7CFF),
+    background = Color(0xFF080B12),
+    onBackground = Color(0xFFF4F7FF),
+    surface = Color(0xFF111827),
     onSurface = Color(0xFFE3E8F5),
-    surfaceVariant = Color(0xFF1C2744),
-    onSurfaceVariant = Color(0xFFB8C2DD),
+    surfaceVariant = Color(0xFF192235),
+    onSurfaceVariant = Color(0xFFAAB7CC),
     primaryContainer = Color(0xFF004F5A),
     onPrimaryContainer = Color(0xFFA5F2FF),
     secondaryContainer = Color(0xFF24365F),
@@ -32,7 +32,7 @@ private val FuturisticDark = darkColorScheme(
     surfaceContainerHigh = Color(0xFF1C2744),
     surfaceContainerHighest = Color(0xFF243154),
     outline = Color(0xFF6F7C9C),
-    outlineVariant = Color(0xFF2D3A5C),
+    outlineVariant = Color(0xFF2B3A52),
 )
 
 private val MinimalistLight = lightColorScheme(
