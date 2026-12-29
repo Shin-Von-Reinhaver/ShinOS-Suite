@@ -21,6 +21,12 @@ class SafCopyGuardTest {
         assertThrows(java.io.IOException::class.java) { guard.enter(0) }
     }
 
+    @Test fun rejectsInvalidLimits() {
+        assertThrows(IllegalArgumentException::class.java) { SafCopyGuard(maxEntries = 0) }
+        assertThrows(IllegalArgumentException::class.java) { SafCopyGuard(maxDepth = -1) }
+        assertThrows(IllegalArgumentException::class.java) { SafCopyGuard(maxBytes = -1) }
+    }
+
     @Test fun rejectsExcessiveDepthAndByteCount() {
         val depthGuard = SafCopyGuard(maxDepth = 1)
         assertThrows(java.io.IOException::class.java) { depthGuard.enter(2) }
