@@ -3,8 +3,11 @@ package com.shinmanager.app.feature.files.domain
 import java.io.File
 import java.nio.file.FileAlreadyExistsException
 import java.io.IOException
+import java.nio.channels.Channels
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.BasicFileAttributes
 
 /** Tidak ada opsi REPLACE: file yang sudah ada tidak pernah ditimpa diam-diam. */
 enum class ConflictPolicy { SKIP, KEEP_BOTH }
@@ -246,19 +249,54 @@ object FileOperations {
     private fun copyFile(src: File, target: File): FailureReason? {
         var temporary: File? = null
         return try {
+            // Read attributes without following links, then open with NOFOLLOW_LINKS as a second
+            // guard against a source path being replaced by a symlink between the two operations.
+            val before = Files.readAttributes(
+                src.toPath(),
+                BasicFileAttributes::class.java,
+                LinkOption.NOFOLLOW_LINKS,
+            )
+            if (!before.isRegularFile || before.isSymbolicLink) {
+                return FailureReason.SYMLINK_UNSUPPORTED
+            }
             val temp = Files.createTempFile(
                 target.parentFile.toPath(),
                 ".${target.name}.",
                 ".shinpart",
             ).toFile()
             temporary = temp
-            src.inputStream().use { input ->
-                temp.outputStream().use { output -> input.copyTo(output, BUFFER_SIZE) }
+            var copied = 0L
+            val options = setOf< java.nio.file.OpenOption >(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)
+            Files.newByteChannel(src.toPath(), options).use { channel ->
+                Channels.newInputStream(channel).use { input ->
+                    temp.outputStream().use { output ->
+                        val buffer = ByteArray(BUFFER_SIZE)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                            copied += count
+                        }
+                    }
+                }
             }
-            if (temp.length() != src.length()) {
+            val after = Files.readAttributes(
+                src.toPath(),
+                BasicFileAttributes::class.java,
+                LinkOption.NOFOLLOW_LINKS,
+            )
+            val identityChanged = before.fileKey() != null &&
+                after.fileKey() != null &&
+                before.fileKey() != after.fileKey()
+            val sourceChanged = identityChanged ||
+                !after.isRegularFile ||
+                before.size() != after.size() ||
+                before.lastModifiedTime() != after.lastModifiedTime() ||
+                copied != before.size()
+            if (sourceChanged || temp.length() != copied) {
                 FailureReason.VERIFY_FAILED
             } else {
-                temp.setLastModified(src.lastModified())
+                temp.setLastModified(before.lastModifiedTime().toMillis())
                 try {
                     // No REPLACE_EXISTING: concurrent operations must never overwrite another result.
                     Files.move(temp.toPath(), target.toPath())
@@ -267,7 +305,7 @@ object FileOperations {
                     FailureReason.ALREADY_EXISTS
                 }
             }
-        } catch (e: IOException) {
+        } catch (_: IOException) {
             FailureReason.IO_ERROR
         } catch (_: SecurityException) {
             FailureReason.IO_ERROR
