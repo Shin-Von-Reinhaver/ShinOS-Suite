@@ -536,4 +536,5 @@
     <string name="hex_edit_done">%1$d byte diperbarui.</string>
     <string name="hex_edit_failed">Byte file tidak dapat diperbarui.</string>
 
+    <string name="activity_hex_edit">Edit byte biner</string>
 </resources>
