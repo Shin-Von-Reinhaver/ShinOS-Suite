@@ -77,13 +77,16 @@ private fun copyDocumentInto(
     source: DocumentFile,
     destination: DocumentFile,
     requestedName: String,
+    guard: LegacySafOperationGuard = LegacySafOperationGuard(),
+    depth: Int = 0,
 ): DocumentFile {
+    guard.enter(depth)
     val name = uniqueDocumentName(destination, requestedName)
     if (source.isDirectory) {
         val target = destination.createDirectory(name) ?: error("Tidak dapat membuat folder tujuan: $name")
         try {
             source.listFiles().forEach { child ->
-                copyDocumentInto(context, child, target, child.name ?: "Tanpa nama")
+                copyDocumentInto(context, child, target, child.name ?: "Tanpa nama", guard, depth + 1)
             }
         } catch (error: Exception) {
             target.delete()
@@ -99,7 +102,17 @@ private fun copyDocumentInto(
             ?: error("Tidak dapat membaca file sumber: ${source.name}")
         val output = context.contentResolver.openOutputStream(target.uri, "w")
             ?: error("Tidak dapat menulis file tujuan: $name")
-        input.use { inputStream -> output.use { outputStream -> inputStream.copyTo(outputStream) } }
+        input.use { inputStream ->
+            output.use { outputStream ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = inputStream.read(buffer)
+                    if (read < 0) break
+                    guard.addBytes(read)
+                    outputStream.write(buffer, 0, read)
+                }
+            }
+        }
     } catch (error: Exception) {
         target.delete()
         throw error
@@ -109,19 +122,35 @@ private fun copyDocumentInto(
 
 
 
-private fun zipDocumentTree(context: android.content.Context, source: DocumentFile, zip: ZipOutputStream, entryPath: String) {
+private fun zipDocumentTree(
+    context: android.content.Context,
+    source: DocumentFile,
+    zip: ZipOutputStream,
+    entryPath: String,
+    guard: LegacySafOperationGuard = LegacySafOperationGuard(),
+    depth: Int = 0,
+) {
+    guard.enter(depth)
     if (source.isDirectory) {
         val directoryPath = if (entryPath.endsWith("/")) entryPath else entryPath + "/"
         zip.putNextEntry(ZipEntry(directoryPath))
         zip.closeEntry()
         source.listFiles().forEach { child ->
             val childName = child.name ?: error("Item tanpa nama tidak dapat diarsipkan.")
-            zipDocumentTree(context, child, zip, directoryPath + childName)
+            zipDocumentTree(context, child, zip, directoryPath + childName, guard, depth + 1)
         }
     } else {
         zip.putNextEntry(ZipEntry(entryPath))
         val input = context.contentResolver.openInputStream(source.uri) ?: error("Tidak dapat membaca file sumber.")
-        input.use { it.copyTo(zip) }
+        input.use { stream ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = stream.read(buffer)
+                if (read < 0) break
+                guard.addBytes(read)
+                zip.write(buffer, 0, read)
+            }
+        }
         zip.closeEntry()
     }
 }
@@ -132,7 +161,7 @@ private fun createSafZip(context: android.content.Context, parent: DocumentFile,
     val target = parent.createFile("application/zip", zipName) ?: error("Tidak dapat membuat arsip ZIP.")
     try {
         val output = context.contentResolver.openOutputStream(target.uri, "w") ?: error("Tidak dapat membuka arsip untuk ditulis.")
-        output.use { stream -> ZipOutputStream(stream.buffered()).use { zip -> zipDocumentTree(context, source, zip, baseName) } }
+        output.use { stream -> ZipOutputStream(stream.buffered()).use { zip -> zipDocumentTree(context, source, zip, baseName, LegacySafOperationGuard()) } }
     } catch (error: Exception) {
         target.delete()
         throw error
@@ -145,7 +174,7 @@ private fun safeZipSegments(rawName: String): List<String>? {
     val normalized = rawName.trimEnd('/')
     if (normalized.isBlank()) return null
     val segments = normalized.split('/')
-    if (segments.any { it.isBlank() || it == "." || it == ".." || it.contains(':') }) return null
+    if (segments.any { it.isBlank() || it == "." || it == ".." || it.contains(':') || it.contains('\u0000') }) return null
     return segments
 }
 
@@ -154,7 +183,7 @@ private fun extractSafZip(context: android.content.Context, parent: DocumentFile
     val folderName = uniqueDocumentName(parent, baseName)
     val destination = parent.createDirectory(folderName) ?: error("Tidak dapat membuat folder ekstraksi.")
     var count = 0
-    var totalBytes = 0L
+    val guard = LegacySafOperationGuard()
     try {
         val input = context.contentResolver.openInputStream(archive.uri) ?: error("Tidak dapat membaca arsip ZIP.")
         input.use { raw ->
@@ -162,8 +191,10 @@ private fun extractSafZip(context: android.content.Context, parent: DocumentFile
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     count++
-                    if (count > 10_000) error("Arsip berisi terlalu banyak item.")
                     val segments = safeZipSegments(entry.name) ?: error("Arsip berisi jalur file yang tidak aman.")
+                    val isDirectory = entry.isDirectory || entry.name.endsWith("/")
+                    val depth = if (isDirectory) segments.size else segments.size - 1
+                    guard.enter(depth)
                     var folder = destination
                     segments.dropLast(1).forEach { segment ->
                         val existing = folder.findFile(segment)
@@ -172,8 +203,15 @@ private fun extractSafZip(context: android.content.Context, parent: DocumentFile
                             else error("Struktur arsip bertabrakan dengan file yang sudah ada.")
                     }
                     val leaf = segments.last()
-                    if (entry.isDirectory || entry.name.endsWith("/")) {
+                    if (isDirectory) {
                         if (folder.findFile(leaf) == null && folder.createDirectory(leaf) == null) error("Tidak dapat membuat folder.")
+                        // Drain malformed directory payloads too, so they count against the expansion budget.
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val read = zip.read(buffer)
+                            if (read < 0) break
+                            guard.addBytes(read)
+                        }
                     } else {
                         val safeName = uniqueDocumentName(folder, leaf)
                         val outputFile = folder.createFile("application/octet-stream", safeName) ?: error("Tidak dapat membuat file.")
@@ -184,8 +222,7 @@ private fun extractSafZip(context: android.content.Context, parent: DocumentFile
                                 while (true) {
                                     val read = zip.read(buffer)
                                     if (read < 0) break
-                                    totalBytes += read
-                                    if (totalBytes > 1_073_741_824L) error("Ukuran hasil ekstraksi melebihi batas 1 GiB.")
+                                    guard.addBytes(read)
                                     stream.write(buffer, 0, read)
                                 }
                             }
