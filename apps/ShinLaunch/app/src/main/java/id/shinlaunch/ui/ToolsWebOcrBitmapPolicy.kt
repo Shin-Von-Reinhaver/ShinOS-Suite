@@ -16,17 +16,25 @@ internal object ToolsWebOcrBitmapPolicy {
     }
 
     /**
-     * Returns the power-of-two BitmapFactory sample size, or null when the
-     * source dimensions are invalid or exceed the hard source limits.
+     * Returns the smallest power-of-two BitmapFactory sample size whose
+     * rounded-up decoded dimensions stay within the pixel allocation limit.
      */
     fun sampleSize(width: Int, height: Int): Int? {
         if (!isAllowed(width, height)) return null
 
-        val sourcePixels = width.toLong() * height.toLong()
         var sampleSize = 1
-        while (sourcePixels / (sampleSize.toLong() * sampleSize) > MAX_DECODED_PIXELS) {
+        while (decodedPixelCount(width, height, sampleSize) > MAX_DECODED_PIXELS) {
             sampleSize *= 2
         }
         return sampleSize
+    }
+
+    private fun decodedPixelCount(width: Int, height: Int, sampleSize: Int): Long {
+        // BitmapFactory rounds sampled dimensions up, so sourcePixels / sample²
+        // can underestimate the actual allocation for odd dimensions.
+        val divisor = sampleSize.toLong()
+        val decodedWidth = (width.toLong() + divisor - 1L) / divisor
+        val decodedHeight = (height.toLong() + divisor - 1L) / divisor
+        return decodedWidth * decodedHeight
     }
 }
