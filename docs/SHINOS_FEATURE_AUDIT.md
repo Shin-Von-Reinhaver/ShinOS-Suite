@@ -28,6 +28,13 @@ This report tracks selected Shizuku-related integration work for the unified Shi
 - Trash metadata accepts only a single safe payload name and ignores symlinked trash entries/payloads, preventing a crafted metadata file from restoring a path outside its trash item.
 - Regression tests were authored for rename conflict detection and trash metadata traversal. Tests are NOT RUN.
 
+### ShinKey — keyboard privacy and clipboard retention
+
+- The integrated keyboard already supports local dictionaries, suggestions, autocorrection, swipe typing, clipboard history, shortcuts, and configurable privacy behavior; the standalone `apps/ShinKey` tree is retained as the upstream/migration reference while the shipped keyboard source lives in the unified ShinLaunch app.
+- Clipboard retention now compares timestamps against a bounded cutoff rather than subtracting arbitrary imported timestamps. This prevents signed 64-bit overflow from keeping malformed/extreme old clipboard entries indefinitely.
+- Pinned and future-dated entries remain protected from automatic expiry; zero or negative retention continues to disable expiry.
+- Added JVM regression coverage for exact cutoff boundaries, pinned/future entries, disabled retention, and extreme timestamps. Tests are authored but NOT RUN.
+
 ### ShinTools — optional Shizuku/Sui connection helper
 
 - Source dependency: `dev.rikka.shizuku:api:13.1.5` and `dev.rikka.shizuku:provider:13.1.5`.
