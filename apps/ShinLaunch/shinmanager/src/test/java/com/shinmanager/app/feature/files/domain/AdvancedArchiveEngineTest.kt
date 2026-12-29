@@ -114,4 +114,36 @@ class AdvancedArchiveEngineTest {
         assertTrue(destination.list().isNullOrEmpty())
     }
 
+    @Test
+    fun archiveByteBudgetAbortsCreationAndExtractionAtomically() {
+        val source = tmp.newFolder("large-source")
+        File(source, "payload.bin").writeBytes(ByteArray(4096) { 7 })
+
+        val output = File(tmp.root, "limited.tar")
+        val created = AdvancedArchiveEngine.create(
+            listOf(source),
+            output,
+            AdvancedArchiveFormat.TAR,
+            limits = AdvancedArchiveLimits(maxTotalBytes = 1024),
+        )
+        assertEquals(ArchiveProblem.TOO_LARGE, created.aborted)
+        assertFalse(output.exists())
+
+        val archive = File(tmp.root, "input.tar")
+        TarArchiveOutputStream(FileOutputStream(archive)).use { tar ->
+            val payload = ByteArray(4096) { 9 }
+            tar.putArchiveEntry(TarArchiveEntry("payload.bin").apply { size = payload.size.toLong() })
+            tar.write(payload)
+            tar.closeArchiveEntry()
+        }
+        val destination = File(tmp.root, "limited-restored").apply { mkdir() }
+        val extracted = AdvancedArchiveEngine.extract(
+            archive,
+            destination,
+            limits = AdvancedArchiveLimits(maxTotalBytes = 1024),
+        )
+        assertEquals(ArchiveProblem.TOO_LARGE, extracted.aborted)
+        assertTrue(destination.list().isNullOrEmpty())
+    }
+
 }
