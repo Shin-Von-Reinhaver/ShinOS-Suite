@@ -11,6 +11,12 @@ internal class SafCopyGuard(
     private val maxDepth: Int = DEFAULT_MAX_DEPTH,
     private val maxBytes: Long = DEFAULT_MAX_BYTES,
 ) {
+    init {
+        require(maxEntries > 0) { "maxEntries must be positive" }
+        require(maxDepth >= 0) { "maxDepth must not be negative" }
+        require(maxBytes >= 0L) { "maxBytes must not be negative" }
+    }
+
     var entries: Int = 0
         private set
     var bytes: Long = 0
@@ -24,8 +30,12 @@ internal class SafCopyGuard(
 
     fun addBytes(count: Int) {
         if (count <= 0) return
-        bytes += count.toLong()
-        if (bytes > maxBytes) throw IOException("Copied data exceeds $maxBytes bytes")
+        val amount = count.toLong()
+        // Compare before adding so a large configured budget cannot be bypassed by Long overflow.
+        if (amount > maxBytes - bytes) {
+            throw IOException("Copied data exceeds $maxBytes bytes")
+        }
+        bytes += amount
     }
 
     companion object {
