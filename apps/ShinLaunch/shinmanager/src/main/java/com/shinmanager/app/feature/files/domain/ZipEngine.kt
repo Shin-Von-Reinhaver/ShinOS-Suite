@@ -28,7 +28,12 @@ data class ArchiveIssue(val entry: String, val problem: ArchiveProblem)
 data class ZipLimits(
     val maxEntries: Int = 50_000,
     val maxTotalBytes: Long = 16L * 1024 * 1024 * 1024,
-)
+) {
+    init {
+        require(maxEntries > 0) { "maxEntries must be positive" }
+        require(maxTotalBytes >= 0L) { "maxTotalBytes must not be negative" }
+    }
+}
 
 data class ZipEntryInfo(val name: String, val isDirectory: Boolean, val size: Long, val compressedSize: Long)
 
