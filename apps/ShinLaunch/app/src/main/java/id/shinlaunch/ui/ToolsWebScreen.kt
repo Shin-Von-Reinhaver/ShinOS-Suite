@@ -38,7 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
-import androidx.webkit.WebViewClientCompat
+import android.webkit.WebViewClient
 import java.io.ByteArrayInputStream
 import java.util.UUID
 
@@ -198,7 +198,7 @@ fun ToolsWebScreen(onClose: () -> Unit) {
                         "ShinToolsBridge",
                     )
 
-                    webViewClient = object : WebViewClientCompat() {
+                    webViewClient = object : WebViewClient() {
                         override fun shouldInterceptRequest(
                             view: WebView?,
                             request: WebResourceRequest,
