@@ -97,6 +97,7 @@ Status: `IN_PROGRESS` — source and test changes are committed to `next`; Gradl
 - The Latin recognizer handles Indonesian and English together; the old language dropdown was removed because this API selects script rather than language.
 - WebView network loads remain blocked. No API key, cloud endpoint, photo upload, or first-run model download is part of this implementation.
 - User-selected HTML preview frames do not receive the OCR token; the token is injected only into bundled local tool pages. The recognizer is closed when ToolsWeb is disposed.
+- Bitmap downsampling now checks rounded-up decoded dimensions, matching `BitmapFactory` allocation behavior for odd-sized images. This closes a case where the estimated 2× decode could exceed the 12 MP budget; a regression test covers that boundary. Test authored but NOT RUN.
 - Limitation: this change provides offline OCR only. A broader online OCR/font-recognition service is not implemented and would require a separately chosen provider and credentials.
 
 Status: IN_PROGRESS — source and contract tests have been added to next; tests, Gradle build, APK assembly, and device/runtime verification have not been run in this environment.
