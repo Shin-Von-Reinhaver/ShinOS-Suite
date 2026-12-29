@@ -278,6 +278,7 @@
     <string name="cmp_same">Sama</string>
     <string name="cmp_type">File vs folder</string>
     <string name="cmp_cancelled">Perbandingan dibatalkan; hasil belum lengkap.</string>
+    <string name="cmp_invalid_roots">Kedua lokasi perbandingan harus berupa folder yang dapat diakses, bukan tautan simbolis.</string>
 
     <!-- Pengelola aplikasi -->
     <string name="tab_apps">Aplikasi</string>
