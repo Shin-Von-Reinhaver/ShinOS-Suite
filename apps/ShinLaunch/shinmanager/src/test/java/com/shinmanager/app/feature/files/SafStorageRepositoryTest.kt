@@ -75,6 +75,35 @@ class SafStorageRepositoryTest {
     }
 
 
+    @Test fun extractionByteBudgetCannotOverflowLong() {
+        val bytes = ByteArrayOutputStream().also { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("payload.bin"))
+                zip.write(byteArrayOf(1, 2, 3))
+                zip.closeEntry()
+            }
+        }.toByteArray()
+        val zip = ZipInputStream(ByteArrayInputStream(bytes))
+        zip.nextEntry
+        val error = runCatching {
+            drainZipEntryPayload(zip, null, previousBytes = Long.MAX_VALUE, maxBytes = Long.MAX_VALUE)
+        }.exceptionOrNull()
+        assertTrue(error is IOException)
+        zip.close()
+    }
+
+    @Test fun extractionByteBudgetRejectsInvalidCounters() {
+        val emptyZip = ZipInputStream(ByteArrayInputStream(byteArrayOf()))
+        assertTrue(runCatching {
+            drainZipEntryPayload(emptyZip, null, previousBytes = -1L, maxBytes = 10L)
+        }.exceptionOrNull() is IOException)
+        assertTrue(runCatching {
+            drainZipEntryPayload(emptyZip, null, previousBytes = 11L, maxBytes = 10L)
+        }.exceptionOrNull() is IOException)
+        emptyZip.close()
+    }
+
+
     @Test fun safOperationMapsRevokedPermissionsToAccessRevoked() {
         val cause = SecurityException("persisted grant revoked")
         val result = safOperation<String> { throw cause }
