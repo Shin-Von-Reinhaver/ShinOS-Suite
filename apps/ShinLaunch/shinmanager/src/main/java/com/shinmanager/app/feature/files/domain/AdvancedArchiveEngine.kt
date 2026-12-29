@@ -213,8 +213,8 @@ object AdvancedArchiveEngine {
         val compressed: OutputStream = if (gzip) GZIPOutputStream(raw) else raw
         TarArchiveOutputStream(compressed).use { tar ->
             tar.setLongFileMode(TarArchiveOutputStream.LONGFILE_POSIX)
-            fun add(file: File, name: String) {
-                state.enter()
+            fun add(file: File, name: String, depth: Int) {
+                state.enter(depth)
                 if (Files.isSymbolicLink(file.toPath())) {
                     state.issues += ArchiveIssue(name, ArchiveProblem.SYMLINK_SKIPPED)
                     return
@@ -230,11 +230,11 @@ object AdvancedArchiveEngine {
                 } else if (file.isDirectory) {
                     state.folders++
                     val children = file.listFiles() ?: throw IOException("Cannot list ${file.path}")
-                    children.sortedBy { it.name }.forEach { child -> add(child, "$name/${child.name}") }
+                    children.sortedBy { it.name }.forEach { child -> add(child, "$name/${child.name}", depth + 1) }
                 }
                 tar.closeArchiveEntry()
             }
-            sources.forEach { source -> add(source, source.name) }
+            sources.forEach { source -> add(source, source.name, 1) }
             tar.finish()
         }
         return null
