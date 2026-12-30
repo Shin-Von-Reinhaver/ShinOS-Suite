@@ -87,6 +87,7 @@ internal fun ToolsScreen(tools: ToolsUiState, vm: FilesViewModel, modifier: Modi
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
         ) {
             ScrollableTabRow(
                 selectedTabIndex = tools.tab.ordinal,
@@ -277,6 +278,7 @@ private fun StorageTab(t: ToolsUiState, vm: FilesViewModel) {
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable { vm.revealInPane(File(f.path)) },
                     shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.62f)),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 ) {
                     ListItem(
@@ -290,6 +292,7 @@ private fun StorageTab(t: ToolsUiState, vm: FilesViewModel) {
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable { vm.revealInPane(File(c.path)) },
                     shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.62f)),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 ) {
                     ListItem(
@@ -447,6 +450,7 @@ private fun CompareTab(t: ToolsUiState, vm: FilesViewModel) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.62f)),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 ) {
                     ListItem(
@@ -527,6 +531,7 @@ private fun AppsTab(t: ToolsUiState, vm: FilesViewModel) {
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable { vm.showAppDetails(app.packageName) },
                     shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.62f)),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 ) {
                     ListItem(
