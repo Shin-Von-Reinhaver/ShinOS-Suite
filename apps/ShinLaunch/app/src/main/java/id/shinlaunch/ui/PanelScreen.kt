@@ -89,7 +89,7 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
             item { SearchPill("Cari aplikasi, kontak, atau web", Modifier.fillMaxWidth()) { vm.openSearch() } }
             item {
                 ShinSectionHeader(
-                    title = "Workspace",
+                    title = "Ruang kerja",
                     subtitle = "Akses cepat ke ruang kerja dan alat utama",
                 )
             }
@@ -158,7 +158,7 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
             }
             item {
                 ShinSectionHeader(
-                    title = "Your glance",
+                    title = "Ringkasan",
                     subtitle = "Informasi penting dalam satu tampilan",
                 )
             }
