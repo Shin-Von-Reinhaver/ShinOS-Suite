@@ -29,3 +29,19 @@ Do not change launcher gestures, widgets, drag/drop, app grid, dock behavior, fi
 
 ## Validation
 Run `:app:testDebugUnitTest`, `:shinmanager:testDebugUnitTest`, `:app:assembleDebug` and the repository emulator UI smoke test. Review light/dark/dynamic theme, font scaling, Reduce Motion, SAF operations, archive flows, launcher gestures and keyboard input.
+
+## Implementation log — 2026-12-30
+
+### ShinManager dashboard — IN_PROGRESS
+- Replaced the plain storage progress strip with a custom circular usage indicator driven by the live storage fraction.
+- Reorganized used, total, and free capacity into a compact responsive summary.
+- Added per-status coverage bars derived from FeatureManifest counts; no illustrative or fabricated metrics are used.
+- Kept storage navigation and existing feature-status interactions intact.
+
+### ShinManager settings — IN_PROGRESS
+- Added compact color previews for each existing theme option.
+- Preserved the existing theme selection and offline-mode persistence flows.
+
+### Validation
+- Changes are committed on next.
+- Automated Gradle tests, APK assembly, and emulator UI smoke tests have not yet been run in this session. Do not mark these UI changes as VERIFIED until CI or a local build completes successfully.
