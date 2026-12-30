@@ -990,6 +990,7 @@ private fun TrashRow(item: TrashItem, onRestore: () -> Unit, onPurge: () -> Unit
         modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp),
         shape = RoundedCornerShape(14.dp),
         colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)),
     ) {
         ListItem(
             leadingContent = {
