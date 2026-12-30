@@ -2,8 +2,10 @@ package com.shinmanager.app.ui.home
 
 import android.text.format.Formatter
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,6 +28,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -135,42 +143,48 @@ fun HomeScreen(
                         )
                     }
                     if (storage != null) {
-                        Text(
-                            Formatter.formatShortFileSize(context, storage.used),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(18.dp),
                         ) {
-                            LinearProgressIndicator(
-                                progress = { storage.usedFraction.coerceIn(0f, 1f) },
-                                modifier = Modifier.weight(1f).height(8.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f),
+                            StorageUsageRing(
+                                fraction = storage.usedFraction,
+                                modifier = Modifier.size(104.dp),
+                                trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.13f),
+                                progressColor = MaterialTheme.colorScheme.primary,
+                                textColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
-                            Spacer(Modifier.size(10.dp))
-                            Text(
-                                "${(storage.usedFraction.coerceIn(0f, 1f) * 100).toInt()}%",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                stringResource(R.string.home_storage_value,
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
                                     Formatter.formatShortFileSize(context, storage.used),
-                                    Formatter.formatShortFileSize(context, storage.total),
-                                    Formatter.formatShortFileSize(context, storage.free)),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                                Text(
+                                    stringResource(R.string.home_storage_value,
+                                        Formatter.formatShortFileSize(context, storage.used),
+                                        Formatter.formatShortFileSize(context, storage.total),
+                                        Formatter.formatShortFileSize(context, storage.free)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(50.dp),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.09f),
+                                ) {
+                                    Text(
+                                        Formatter.formatShortFileSize(context, storage.free) + " free",
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                            }
                         }
                     } else {
                         Text(
@@ -313,18 +327,28 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(stringResource(R.string.home_coverage), style = MaterialTheme.typography.titleMedium)
+                    val totalFeatures = counts.values.sum().coerceAtLeast(1)
                     FeatureStatus.entries.forEach { status ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(stringResource(status.labelRes), style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                (counts[status] ?: 0).toString(),
-                                style = MaterialTheme.typography.labelLarge,
+                        val count = counts[status] ?: 0
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(stringResource(status.labelRes), style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    count.toString(),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = { count.toFloat() / totalFeatures },
+                                modifier = Modifier.fillMaxWidth().height(6.dp),
                                 color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             )
                         }
                     }
@@ -341,6 +365,56 @@ fun HomeScreen(
                     supportingContent = { Text(stringResource(feature.status.labelRes)) },
                 )
             }
+        }
+    }
+}
+
+
+@Composable
+private fun StorageUsageRing(
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    trackColor: androidx.compose.ui.graphics.Color,
+    progressColor: androidx.compose.ui.graphics.Color,
+    textColor: androidx.compose.ui.graphics.Color,
+) {
+    val progress = fraction.coerceIn(0f, 1f)
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize().padding(5.dp)) {
+            val stroke = 9.dp.toPx()
+            val inset = stroke / 2f
+            drawArc(
+                color = trackColor,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
+            drawArc(
+                color = progressColor,
+                startAngle = -90f,
+                sweepAngle = 360f * progress,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            Text(
+                "${(progress * 100).toInt()}%",
+                color = textColor,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "USED",
+                color = textColor.copy(alpha = 0.68f),
+                style = MaterialTheme.typography.labelSmall,
+                letterSpacing = 1.sp,
+            )
         }
     }
 }
