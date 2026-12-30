@@ -18,10 +18,12 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -50,6 +52,17 @@ fun SettingsScreen(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemeMode.entries.forEach { mode ->
                 val selected = mode == theme
+                val previewColors = when (mode) {
+                    ThemeMode.FUTURISTIC_DARK -> listOf(Color(0xFF080B12), Color(0xFF55E6FF), Color(0xFF9B7CFF))
+                    ThemeMode.MINIMALIST_LIGHT -> listOf(Color(0xFFF5F7FC), Color(0xFF3567D6), Color(0xFF6750A4))
+                    ThemeMode.GLASS -> listOf(Color(0xFF101A2B), Color(0xFF72DDF2), Color(0xFFB49BFF))
+                    ThemeMode.AMOLED -> listOf(Color.Black, Color(0xFF55E6FF), Color(0xFF9B7CFF))
+                    ThemeMode.DYNAMIC -> listOf(
+                        MaterialTheme.colorScheme.surface,
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.secondary,
+                    )
+                }
                 Card(
                     modifier = Modifier.fillMaxWidth().selectable(
                         selected = selected,
@@ -76,12 +89,26 @@ fun SettingsScreen(
                     ) {
                         RadioButton(selected = selected, onClick = null)
                         Spacer(Modifier.width(12.dp))
-                        Text(
-                            stringResource(mode.labelRes),
+                        Column(
                             modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                stringResource(mode.labelRes),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                previewColors.forEach { swatch ->
+                                    Surface(
+                                        modifier = Modifier.size(width = 22.dp, height = 7.dp),
+                                        shape = RoundedCornerShape(50.dp),
+                                        color = swatch,
+                                        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    ) {}
+                                }
+                            }
+                        }
                     }
                 }
             }
