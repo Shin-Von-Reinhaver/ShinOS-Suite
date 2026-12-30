@@ -1,5 +1,6 @@
 package com.shinmanager.app.navigation
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -89,6 +90,10 @@ fun ShinManagerRoot(settingsViewModel: SettingsViewModel = hiltViewModel()) {
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(22.dp),
                             color = MaterialTheme.colorScheme.primaryContainer,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                            ),
                         ) {
                             Column(
                                 modifier = Modifier.padding(20.dp),
@@ -155,6 +160,11 @@ fun ShinManagerRoot(settingsViewModel: SettingsViewModel = hiltViewModel()) {
                 },
                 bottomBar = {
                     NavigationBar(
+                        modifier = Modifier.border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
+                            shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+                        ),
                         containerColor = MaterialTheme.colorScheme.surface,
                         tonalElevation = 3.dp,
                     ) {
