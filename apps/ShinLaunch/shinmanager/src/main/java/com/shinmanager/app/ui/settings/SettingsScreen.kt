@@ -57,7 +57,11 @@ fun SettingsScreen(
                         role = Role.RadioButton,
                     ),
                     shape = RoundedCornerShape(18.dp),
-                    border = if (selected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                    border = BorderStroke(
+                        if (selected) 1.5.dp else 1.dp,
+                        if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
+                    ),
                     colors = CardDefaults.cardColors(
                         containerColor = if (selected) {
                             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
@@ -91,6 +95,7 @@ fun SettingsScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             ) {
                 Row(
