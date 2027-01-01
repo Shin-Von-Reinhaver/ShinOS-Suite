@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           for attempt in 1 2 3; do
             echo "Unit test attempt $attempt/3"
-            if ./gradlew :app:testDebugUnitTest :shinmanager:testDebugUnitTest --continue; then
+            if ./gradlew :app:testDebugUnitTest :shinmanager:testDebugUnitTest --continue 2>&1 | tee /tmp/test.log; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
@@ -42,6 +42,8 @@ jobs:
           python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET
           found = []
+          errs = [l.strip() for l in open('/tmp/test.log') if l.startswith('e: ') or ('Execution failed' in l)]
+          print('::error::' + ' || '.join(errs[:8])[:3000])
           for f in glob.glob('**/build/test-results/**/*.xml', recursive=True):
               for case in ET.parse(f).getroot().iter('testcase'):
                   for bad in case.findall('failure'):
