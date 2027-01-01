@@ -29,6 +29,7 @@ dependencies {
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.exifinterface)
     implementation(libs.apksig)
+    implementation(libs.pdfbox.android)
     implementation(libs.commons.compress)
     implementation(libs.xz)
     implementation(libs.junrar)

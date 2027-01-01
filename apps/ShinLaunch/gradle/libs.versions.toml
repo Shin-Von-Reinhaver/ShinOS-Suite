@@ -5,6 +5,7 @@ hilt = "2.52"
 navigationCompose = "2.8.5"
 exifinterface = "1.3.7"
 apksig = "8.7.3"
+pdfboxAndroid = "2.0.27.0"
 commonsCompress = "1.27.1"
 xz = "1.10"
 junrar = "8.1.2"
@@ -39,6 +40,7 @@ androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-ru
 androidx-datastore = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
+pdfbox-android = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfboxAndroid" }
 apksig = { module = "com.android.tools.build:apksig", version.ref = "apksig" }
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
 xz = { module = "org.tukaani:xz", version.ref = "xz" }

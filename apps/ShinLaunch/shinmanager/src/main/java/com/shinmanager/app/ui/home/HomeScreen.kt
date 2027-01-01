@@ -56,6 +56,9 @@ import java.util.Date
 
 private val QuickActions = listOf(
     Destination.Files,
+    Destination.Organizer,
+    Destination.Documents,
+    Destination.Converter,
     Destination.History,
     Destination.Backup,
     Destination.Privacy,

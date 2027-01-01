@@ -1,5 +1,7 @@
 package com.shinmanager.app.feature.system
 
+import android.os.Build
+import android.os.Environment
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -183,7 +185,16 @@ class PrivacyViewModel @Inject constructor(
                 val names = info?.requestedPermissions?.toList().orEmpty()
                 val flags = info?.requestedPermissionsFlags
                 val rows = names.mapIndexed { i, name ->
-                    PermissionRow(name, ((flags?.getOrNull(i) ?: 0) and android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0)
+                    // Izin khusus (app-op) tidak tercermin di flag paket; tanyakan ke API-nya.
+                    val granted = when {
+                        name == "android.permission.MANAGE_EXTERNAL_STORAGE" &&
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> Environment.isExternalStorageManager()
+                        name == "android.permission.REQUEST_INSTALL_PACKAGES" ->
+                            context.packageManager.canRequestPackageInstalls()
+                        else -> ((flags?.getOrNull(i) ?: 0) and
+                            android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0
+                    }
+                    PermissionRow(name, granted)
                 }.filterNot { it.name.startsWith(context.packageName) }.sortedBy { it.name }
                 PrivacyUiState(
                     permissions = rows,
