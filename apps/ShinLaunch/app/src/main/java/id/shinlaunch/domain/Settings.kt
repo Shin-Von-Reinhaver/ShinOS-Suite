@@ -86,6 +86,7 @@ data class LauncherSettings(
     val reduceMotion: Boolean = false,
     val motionStyle: MotionStyle = MotionStyle.SMOOTH,
     val amoled: Boolean = false,         // latar hitam murni pada mode gelap
+    val glowStrength: Float = 0.4f,      // 0 = tanpa tepi neon .. 1 = penuh
     // Panel
     val displayName: String = "",
     val profileStatus: String = "",
@@ -137,6 +138,7 @@ object SettingsCodec {
         put("reduceMotion", s.reduceMotion.toString())
         put("motionStyle", s.motionStyle.name)
         put("amoled", s.amoled.toString())
+        put("glowStrength", s.glowStrength.toString())
         put("displayName", s.displayName)
         put("profileStatus", s.profileStatus)
         put("avatarColor", s.avatarColor.toString())
@@ -190,6 +192,7 @@ object SettingsCodec {
             reduceMotion = bool("reduceMotion", d.reduceMotion),
             motionStyle = enumOf(m, "motionStyle", d.motionStyle),
             amoled = bool("amoled", d.amoled),
+            glowStrength = flt("glowStrength", d.glowStrength, 0f, 1f),
             displayName = m["displayName"].orEmpty().take(ProfileLogic.MAX_NAME),
             profileStatus = m["profileStatus"].orEmpty().take(ProfileLogic.MAX_STATUS),
             avatarColor = m["avatarColor"]?.toLongOrNull() ?: d.avatarColor,
@@ -203,14 +206,14 @@ object SettingsCodec {
     }
 }
 
-data class ThemePreset(val name: String, val mode: ThemeMode, val accent: Long, val cardOpacity: Float, val cornerRadiusDp: Int, val amoled: Boolean = false, val dynamicColor: Boolean = false)
+data class ThemePreset(val name: String, val mode: ThemeMode, val accent: Long, val cardOpacity: Float, val cornerRadiusDp: Int, val amoled: Boolean = false, val dynamicColor: Boolean = false, val glow: Float = 0f)
 
 object ThemePresets {
     val all = listOf(
-        ThemePreset("AMOLED Cyan", ThemeMode.DARK, 0xFF00F0FF, 0.72f, 24, amoled = true),
-        ThemePreset("Cyberpunk Violet", ThemeMode.DARK, 0xFFB026FF, 0.68f, 20, amoled = true),
-        ThemePreset("Electric Blue", ThemeMode.DARK, 0xFF2979FF, 0.72f, 22, amoled = true),
-        ThemePreset("Wallpaper Dinamis", ThemeMode.DARK, 0xFF00F0FF, 0.70f, 24, dynamicColor = true),
+        ThemePreset("AMOLED Cyan", ThemeMode.DARK, 0xFF00F0FF, 0.72f, 24, amoled = true, glow = 0.8f),
+        ThemePreset("Cyberpunk Violet", ThemeMode.DARK, 0xFFB026FF, 0.68f, 20, amoled = true, glow = 0.8f),
+        ThemePreset("Electric Blue", ThemeMode.DARK, 0xFF2979FF, 0.72f, 22, amoled = true, glow = 0.8f),
+        ThemePreset("Wallpaper Dinamis", ThemeMode.DARK, 0xFF00F0FF, 0.70f, 24, dynamicColor = true, glow = 0.6f),
         ThemePreset("Biru Fluent", ThemeMode.DARK, 0xFF0F6CBD, 0.94f, 16),
         ThemePreset("Terang Bersih", ThemeMode.LIGHT, 0xFF0F6CBD, 0.96f, 16),
         ThemePreset("Hutan Malam", ThemeMode.DARK, 0xFF2E7D32, 0.85f, 16),
@@ -228,7 +231,7 @@ object ThemePresets {
 
     fun apply(s: LauncherSettings, p: ThemePreset) = s.copy(
         themeMode = p.mode, accentColor = p.accent, cardOpacity = p.cardOpacity,
-        cornerRadiusDp = p.cornerRadiusDp, dynamicColor = p.dynamicColor, amoled = p.amoled,
+        cornerRadiusDp = p.cornerRadiusDp, dynamicColor = p.dynamicColor, amoled = p.amoled, glowStrength = p.glow,
     )
 
     /** Reset hanya bagian tema; grid, gestur, dan lainnya dipertahankan. */
@@ -237,6 +240,7 @@ object ThemePresets {
         return s.copy(
             themeMode = d.themeMode, dynamicColor = d.dynamicColor, accentColor = d.accentColor,
             cardOpacity = d.cardOpacity, cornerRadiusDp = d.cornerRadiusDp, customTextColor = d.customTextColor, amoled = d.amoled,
+            glowStrength = d.glowStrength,
         )
     }
 }

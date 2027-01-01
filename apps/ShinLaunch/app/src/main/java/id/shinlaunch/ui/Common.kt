@@ -114,6 +114,7 @@ fun SearchPill(hint: String, modifier: Modifier = Modifier, onClick: () -> Unit)
     androidx.compose.foundation.layout.Row(
         modifier.height(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
             .background(style.glass(0.80f))
+            .shinEdge(androidx.compose.foundation.shape.CircleShape)
             .clickable(onClickLabel = "Buka pencarian", onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

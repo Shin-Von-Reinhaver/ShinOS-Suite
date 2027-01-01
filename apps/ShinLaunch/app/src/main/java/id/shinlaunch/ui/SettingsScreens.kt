@@ -355,6 +355,7 @@ private fun ThemeSettings(vm: LauncherViewModel) {
     if (!s.dynamicColor) ColorRow("Warna aksen", s.accentColor) { c -> vm.updateSettings { it.copy(accentColor = c) } }
     SwitchRow("AMOLED hitam murni", s.amoled, "Latar hitam pada mode gelap untuk hemat daya layar OLED.") { v -> vm.updateSettings { it.copy(amoled = v) } }
     Header("Kartu")
+    SliderRow("Glow tepi neon", s.glowStrength * 100f, 0f..100f, "%") { v -> vm.updateSettings { it.copy(glowStrength = v / 100f) } }
     SliderRow("Transparansi kartu (opasitas)", s.cardOpacity * 100f, 30f..100f, "%") { v -> vm.updateSettings { it.copy(cardOpacity = v / 100f) } }
     SliderRow("Sudut kartu", s.cornerRadiusDp.toFloat(), 0f..36f, " dp") { v -> vm.updateSettings { it.copy(cornerRadiusDp = v.roundToInt()) } }
     Header("Teks di Home")

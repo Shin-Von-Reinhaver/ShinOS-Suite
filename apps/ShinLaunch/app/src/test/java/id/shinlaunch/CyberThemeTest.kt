@@ -16,6 +16,7 @@ class CyberThemeTest {
     fun presetsApplyAmoledAndDynamicFlags() {
         val cyan = ThemePresets.apply(LauncherSettings(), preset("AMOLED Cyan"))
         assertTrue(cyan.amoled)
+        assertEquals(0.8f, cyan.glowStrength, 0f)
         assertFalse(cyan.dynamicColor)
         val dynamic = ThemePresets.apply(cyan, preset("Wallpaper Dinamis"))
         assertTrue(dynamic.dynamicColor)

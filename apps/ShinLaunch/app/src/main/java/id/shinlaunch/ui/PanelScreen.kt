@@ -201,9 +201,8 @@ private fun CardShell(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         shape = RoundedCornerShape(ShinMetrics.CardRadius),
         color = style.cardColor,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
         tonalElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().shinEdge(RoundedCornerShape(ShinMetrics.CardRadius)),
     ) {
         Column(
             Modifier.padding(horizontal = ShinMetrics.Space4, vertical = ShinMetrics.Space3),

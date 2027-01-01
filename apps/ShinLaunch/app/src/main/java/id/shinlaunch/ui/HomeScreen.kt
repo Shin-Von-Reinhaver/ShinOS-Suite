@@ -274,7 +274,7 @@ fun HomeScreen(vm: LauncherViewModel, host: HostActions, drawer: DrawerControlle
                     Modifier.fillMaxWidth().height(dockArea)
                         .clip(RoundedCornerShape(28.dp))
                         .background(style.glass(0.82f))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f), RoundedCornerShape(28.dp))
+                        .shinEdge(RoundedCornerShape(28.dp))
                         .onGloballyPositioned { dockRect = it.boundsInRoot() },
                 ) {
                     for (slot in 0 until settings.dockSlots) {

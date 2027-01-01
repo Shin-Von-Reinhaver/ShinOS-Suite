@@ -3,11 +3,14 @@ package id.shinlaunch.ui
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
@@ -77,6 +80,22 @@ class ShinStyle(
     /** Permukaan transparan untuk elemen yang melayang di atas wallpaper. */
     fun glass(alpha: Float = 0.82f): Color =
         (if (dark) ShinPalette.SurfaceElevated else Color.White).copy(alpha = alpha)
+}
+
+/** Tepi neon gradasi; kembali ke garis tipis biasa bila glow 0. */
+@Composable
+fun Modifier.shinEdge(shape: Shape): Modifier {
+    val glow = LocalShin.current.settings.glowStrength
+    val colors = MaterialTheme.colorScheme
+    val outline = colors.outlineVariant.copy(alpha = 0.72f)
+    if (glow <= 0f) return border(1.dp, outline, shape)
+    return border(
+        width = 1.dp + (glow * 0.75f).dp,
+        brush = Brush.linearGradient(
+            listOf(colors.primary.copy(alpha = glow), outline, colors.secondary.copy(alpha = glow)),
+        ),
+        shape = shape,
+    )
 }
 
 val LocalShin = staticCompositionLocalOf<ShinStyle> { error("ShinStyle belum disediakan") }
