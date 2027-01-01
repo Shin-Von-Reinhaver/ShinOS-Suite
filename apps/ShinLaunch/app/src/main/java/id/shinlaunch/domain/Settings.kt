@@ -1,6 +1,13 @@
 package id.shinlaunch.domain
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+/** Gaya transisi. ADAPTIVE memakai gaya halus dan mematikan gerak saat Hemat Baterai aktif. */
+enum class MotionStyle(val label: String, val enterMs: Int, val exitMs: Int, val slideDivisor: Int) {
+    SMOOTH("Halus", 200, 150, 6),
+    CYBERPUNK("Cyberpunk", 130, 90, 3),
+    GLASS("Kaca", 280, 200, 12),
+    ADAPTIVE("Adaptif", 200, 150, 6),
+}
 enum class IconShape { CIRCLE, SQUIRCLE, ROUNDED, SQUARE }
 enum class DrawerSort { NAME, USAGE }
 enum class GestureSlot { SWIPE_UP, SWIPE_DOWN, SWIPE_LEFT, DOUBLE_TAP }
@@ -77,6 +84,8 @@ data class LauncherSettings(
     ),
     val animationSpeed: Float = 1.25f,      // 0.5 (lambat) .. 2 (cepat)
     val reduceMotion: Boolean = false,
+    val motionStyle: MotionStyle = MotionStyle.SMOOTH,
+    val amoled: Boolean = false,         // latar hitam murni pada mode gelap
     // Panel
     val displayName: String = "",
     val profileStatus: String = "",
@@ -126,6 +135,8 @@ object SettingsCodec {
         for (slot in GestureSlot.values()) put("gesture_${slot.name}", (s.gestures[slot] ?: GestureAction(GestureKind.NONE)).encode())
         put("animationSpeed", s.animationSpeed.toString())
         put("reduceMotion", s.reduceMotion.toString())
+        put("motionStyle", s.motionStyle.name)
+        put("amoled", s.amoled.toString())
         put("displayName", s.displayName)
         put("profileStatus", s.profileStatus)
         put("avatarColor", s.avatarColor.toString())
@@ -177,6 +188,8 @@ object SettingsCodec {
             gestures = gestures,
             animationSpeed = flt("animationSpeed", d.animationSpeed, 0.5f, 2f),
             reduceMotion = bool("reduceMotion", d.reduceMotion),
+            motionStyle = enumOf(m, "motionStyle", d.motionStyle),
+            amoled = bool("amoled", d.amoled),
             displayName = m["displayName"].orEmpty().take(ProfileLogic.MAX_NAME),
             profileStatus = m["profileStatus"].orEmpty().take(ProfileLogic.MAX_STATUS),
             avatarColor = m["avatarColor"]?.toLongOrNull() ?: d.avatarColor,
@@ -190,10 +203,14 @@ object SettingsCodec {
     }
 }
 
-data class ThemePreset(val name: String, val mode: ThemeMode, val accent: Long, val cardOpacity: Float, val cornerRadiusDp: Int)
+data class ThemePreset(val name: String, val mode: ThemeMode, val accent: Long, val cardOpacity: Float, val cornerRadiusDp: Int, val amoled: Boolean = false, val dynamicColor: Boolean = false)
 
 object ThemePresets {
     val all = listOf(
+        ThemePreset("AMOLED Cyan", ThemeMode.DARK, 0xFF00F0FF, 0.72f, 24, amoled = true),
+        ThemePreset("Cyberpunk Violet", ThemeMode.DARK, 0xFFB026FF, 0.68f, 20, amoled = true),
+        ThemePreset("Electric Blue", ThemeMode.DARK, 0xFF2979FF, 0.72f, 22, amoled = true),
+        ThemePreset("Wallpaper Dinamis", ThemeMode.DARK, 0xFF00F0FF, 0.70f, 24, dynamicColor = true),
         ThemePreset("Biru Fluent", ThemeMode.DARK, 0xFF0F6CBD, 0.94f, 16),
         ThemePreset("Terang Bersih", ThemeMode.LIGHT, 0xFF0F6CBD, 0.96f, 16),
         ThemePreset("Hutan Malam", ThemeMode.DARK, 0xFF2E7D32, 0.85f, 16),
@@ -211,7 +228,7 @@ object ThemePresets {
 
     fun apply(s: LauncherSettings, p: ThemePreset) = s.copy(
         themeMode = p.mode, accentColor = p.accent, cardOpacity = p.cardOpacity,
-        cornerRadiusDp = p.cornerRadiusDp, dynamicColor = false,
+        cornerRadiusDp = p.cornerRadiusDp, dynamicColor = p.dynamicColor, amoled = p.amoled,
     )
 
     /** Reset hanya bagian tema; grid, gestur, dan lainnya dipertahankan. */
@@ -219,7 +236,7 @@ object ThemePresets {
         val d = LauncherSettings()
         return s.copy(
             themeMode = d.themeMode, dynamicColor = d.dynamicColor, accentColor = d.accentColor,
-            cardOpacity = d.cardOpacity, cornerRadiusDp = d.cornerRadiusDp, customTextColor = d.customTextColor,
+            cardOpacity = d.cardOpacity, cornerRadiusDp = d.cornerRadiusDp, customTextColor = d.customTextColor, amoled = d.amoled,
         )
     }
 }

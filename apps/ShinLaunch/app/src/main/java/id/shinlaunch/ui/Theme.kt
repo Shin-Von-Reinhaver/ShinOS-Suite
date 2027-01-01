@@ -1,6 +1,7 @@
 package id.shinlaunch.ui
 
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
@@ -17,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.shinlaunch.domain.IconShape
 import id.shinlaunch.domain.LauncherSettings
+import id.shinlaunch.domain.MotionStyle
 import id.shinlaunch.domain.ThemeMode
 import kotlin.math.roundToInt
 
@@ -116,7 +118,7 @@ fun ShinTheme(settings: LauncherSettings, content: @Composable () -> Unit) {
     val accent = Color(settings.accentColor)
     val onAccent = if (accent.luminance() > 0.5f) Color(0xFF071018) else Color(0xFF061018)
 
-    val scheme = when {
+    val baseScheme = when {
         settings.dynamicColor && Build.VERSION.SDK_INT >= 31 ->
             if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
         dark -> darkColorScheme(
@@ -163,6 +165,16 @@ fun ShinTheme(settings: LauncherSettings, content: @Composable () -> Unit) {
         )
     }
 
+    val scheme = if (dark && settings.amoled) {
+        baseScheme.copy(background = Color.Black, surface = Color.Black)
+    } else {
+        baseScheme
+    }
+
+    // Dibaca saat tema dikomposisi; cukup untuk gaya Adaptif tanpa receiver tambahan.
+    val saveBattery = settings.motionStyle == MotionStyle.ADAPTIVE &&
+        ctx.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+
     val systemScaleZero = runCatching {
         Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }.getOrDefault(false)
@@ -172,7 +184,7 @@ fun ShinTheme(settings: LauncherSettings, content: @Composable () -> Unit) {
         cardColor = scheme.surface.copy(alpha = settings.cardOpacity),
         cardShape = RoundedCornerShape(radius),
         textOnWallpaper = if (settings.customTextColor != 0L) Color(settings.customTextColor) else Color.White,
-        reduceMotion = settings.reduceMotion || systemScaleZero,
+        reduceMotion = settings.reduceMotion || systemScaleZero || saveBattery,
         dark = dark,
     )
 

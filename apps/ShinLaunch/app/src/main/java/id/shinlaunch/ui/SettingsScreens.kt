@@ -353,6 +353,7 @@ private fun ThemeSettings(vm: LauncherViewModel) {
     ChoiceRow("Tema", listOf("Ikuti sistem" to ThemeMode.SYSTEM, "Terang" to ThemeMode.LIGHT, "Gelap" to ThemeMode.DARK), s.themeMode) { v -> vm.updateSettings { it.copy(themeMode = v) } }
     SwitchRow("Warna dinamis (Android 12+)", s.dynamicColor, "Mengambil warna dari wallpaper. Tidak berefek di Android 11 ke bawah.") { v -> vm.updateSettings { it.copy(dynamicColor = v) } }
     if (!s.dynamicColor) ColorRow("Warna aksen", s.accentColor) { c -> vm.updateSettings { it.copy(accentColor = c) } }
+    SwitchRow("AMOLED hitam murni", s.amoled, "Latar hitam pada mode gelap untuk hemat daya layar OLED.") { v -> vm.updateSettings { it.copy(amoled = v) } }
     Header("Kartu")
     SliderRow("Transparansi kartu (opasitas)", s.cardOpacity * 100f, 30f..100f, "%") { v -> vm.updateSettings { it.copy(cardOpacity = v / 100f) } }
     SliderRow("Sudut kartu", s.cornerRadiusDp.toFloat(), 0f..36f, " dp") { v -> vm.updateSettings { it.copy(cornerRadiusDp = v.roundToInt()) } }
@@ -495,6 +496,7 @@ private fun PanelSettings(vm: LauncherViewModel) {
 @Composable
 private fun AnimationSettings(vm: LauncherViewModel) {
     val s by vm.settings.collectAsStateWithLifecycle()
+    ChoiceRow("Gaya animasi", MotionStyle.values().map { it.label to it }, s.motionStyle) { v -> vm.updateSettings { it.copy(motionStyle = v) } }
     SliderRow("Kecepatan animasi", s.animationSpeed, 0.5f..2f, "x", decimals = 1) { v -> vm.updateSettings { it.copy(animationSpeed = v) } }
     SwitchRow("Reduce Motion", s.reduceMotion, "Mematikan animasi transisi. Juga otomatis aktif jika skala animasi sistem dimatikan.") { v -> vm.updateSettings { it.copy(reduceMotion = v) } }
 }

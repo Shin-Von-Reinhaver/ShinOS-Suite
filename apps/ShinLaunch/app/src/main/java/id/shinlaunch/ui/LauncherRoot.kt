@@ -121,12 +121,13 @@ fun LauncherRoot(vm: LauncherViewModel, host: HostActions) {
 
     val enterFade: EnterTransition = if (style.reduceMotion) EnterTransition.None else fadeIn(tween(style.ms(160)))
     val exitFade: ExitTransition = if (style.reduceMotion) ExitTransition.None else fadeOut(tween(style.ms(120)))
+    val motion = style.settings.motionStyle
     val enterSlide: EnterTransition =
         if (style.reduceMotion) EnterTransition.None
-        else slideInHorizontally(tween(style.ms(200), easing = FastOutSlowInEasing)) { it / 6 } + fadeIn(tween(style.ms(160)))
+        else slideInHorizontally(tween(style.ms(motion.enterMs), easing = FastOutSlowInEasing)) { it / motion.slideDivisor } + fadeIn(tween(style.ms(160)))
     val exitSlide: ExitTransition =
         if (style.reduceMotion) ExitTransition.None
-        else slideOutHorizontally(tween(style.ms(150))) { it / 6 } + fadeOut(tween(style.ms(120)))
+        else slideOutHorizontally(tween(style.ms(motion.exitMs))) { it / motion.slideDivisor } + fadeOut(tween(style.ms(120)))
 
     CompositionLocalProvider(LocalBadges provides badges) {
         Box(Modifier.fillMaxSize().onSizeChanged { heightPx = it.height.toFloat().coerceAtLeast(1f) }) {
