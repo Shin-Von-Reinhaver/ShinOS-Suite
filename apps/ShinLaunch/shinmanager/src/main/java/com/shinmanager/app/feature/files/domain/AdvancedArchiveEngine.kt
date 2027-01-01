@@ -196,12 +196,14 @@ object AdvancedArchiveEngine {
                         copyToArchive(input, state) { buffer, count -> seven.write(buffer, 0, count) }
                     }
                     state.files++
-                } else if (file.isDirectory) {
+                }
+                // Entry folder harus ditutup dulu sebelum entry anak dibuka.
+                seven.closeArchiveEntry()
+                if (file.isDirectory) {
                     state.folders++
                     val children = file.listFiles() ?: throw IOException("Cannot list ${file.path}")
                     children.sortedBy { it.name }.forEach { child -> add(child, "$name/${child.name}", depth + 1) }
                 }
-                seven.closeArchiveEntry()
             }
             sources.forEach { source -> add(source, source.name, 1) }
         }
@@ -233,12 +235,13 @@ object AdvancedArchiveEngine {
                         copyToArchive(input, state) { buffer, count -> tar.write(buffer, 0, count) }
                     }
                     state.files++
-                } else if (file.isDirectory) {
+                }
+                tar.closeArchiveEntry()
+                if (file.isDirectory) {
                     state.folders++
                     val children = file.listFiles() ?: throw IOException("Cannot list ${file.path}")
                     children.sortedBy { it.name }.forEach { child -> add(child, "$name/${child.name}", depth + 1) }
                 }
-                tar.closeArchiveEntry()
             }
             sources.forEach { source -> add(source, source.name, 1) }
             tar.finish()

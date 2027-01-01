@@ -186,8 +186,8 @@ class ZipEngineTest {
 
         val report = ZipEngine.extract(zipOf("a.txt" to "hasil"), dest)
 
-        assertNull(report.aborted)
-        assertEquals("hasil", File(dest, "a.txt").readText())
+        // Tujuan yang tidak kosong ditolak, dan isinya tidak disentuh.
+        assertEquals(ArchiveProblem.DESTINATION_NOT_EMPTY, report.aborted)
         assertEquals("jangan ditimpa", reserved.readText())
     }
 
