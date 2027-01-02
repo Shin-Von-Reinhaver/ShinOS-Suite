@@ -118,19 +118,21 @@ fun FilesScreen(
     var useSafBrowser by remember { mutableStateOf(true) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshAccess() }
 
+    SkinnedFiles(modifier) {
     when {
         useSafBrowser -> SafBrowserScreen(
             onUseAdvancedManager = { useSafBrowser = false },
-            modifier = modifier,
+            modifier = Modifier,
         )
-        state.hasAccess -> Column(modifier.fillMaxSize()) {
+        state.hasAccess -> Column(Modifier.fillMaxSize()) {
             TextButton(onClick = { useSafBrowser = true }) { Text("Kembali ke mode SAF") }
             FilesContent(state = state, vm = viewModel, modifier = Modifier.weight(1f))
         }
-        else -> Column(modifier.fillMaxSize()) {
+        else -> Column(Modifier.fillMaxSize()) {
             TextButton(onClick = { useSafBrowser = true }) { Text("Gunakan mode SAF tanpa izin semua file") }
             StorageAccessPrompt(onChanged = viewModel::refreshAccess, modifier = Modifier.weight(1f))
         }
+    }
     }
 }
 

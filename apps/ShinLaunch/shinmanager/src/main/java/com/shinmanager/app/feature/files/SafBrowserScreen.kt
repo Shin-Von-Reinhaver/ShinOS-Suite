@@ -438,7 +438,7 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
             }
             entries.isEmpty() -> Text("Folder ini kosong.")
             visibleEntries.isEmpty() -> Text("Tidak ada file atau folder yang cocok.")
-            else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 items(visibleEntries, key = { it.uri.toString() }) { entry ->
                     val isSelected = selected == entry.uri
                     val marked = isSelected || entry.uri in multiSelected
@@ -453,39 +453,20 @@ fun SafBrowserScreen(onUseAdvancedManager: () -> Unit, modifier: Modifier = Modi
                                 selected = if (isSelected) null else entry.uri
                             }
                         },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = if (marked) {
                                 MaterialTheme.colorScheme.secondaryContainer
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
+                                MaterialTheme.colorScheme.background
                             },
                         ),
                     ) {
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Surface(
-                                modifier = Modifier.size(42.dp),
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (entry.isDirectory) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant
-                                },
-                            ) {
-                                Icon(
-                                    if (entry.isDirectory) Icons.Default.Folder else Icons.Default.InsertDriveFile,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(10.dp),
-                                    tint = if (entry.isDirectory) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                )
-                            }
+                            FileBadge(entry.name, entry.isDirectory)
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(
                                     entry.name,
