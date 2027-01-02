@@ -1,5 +1,7 @@
 package id.shinlaunch.ui
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -146,7 +148,7 @@ fun HomeScreen(vm: LauncherViewModel, host: HostActions, drawer: DrawerControlle
     val dockArea = (settings.iconSizeDp + 24).dp
     val indicatorH = 20.dp
     val searchH = if (settings.showSearchBar) 60.dp else 0.dp
-    val clockH = if (settings.showHomeClock) 92.dp else 0.dp
+    val clockH = if (settings.showHomeClock) 156.dp else 0.dp
     val gridPad = PaddingValues(
         start = barStart + settings.marginStartDp.dp,
         top = barTop + clockH + settings.marginTopDp.dp,
@@ -254,7 +256,7 @@ fun HomeScreen(vm: LauncherViewModel, host: HostActions, drawer: DrawerControlle
             HomeClock(
                 Modifier.align(Alignment.TopStart)
                     .graphicsLayer { alpha = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f) }
-                    .padding(start = barStart + 24.dp, top = barTop + 8.dp, end = barEnd + 24.dp),
+                    .padding(start = barStart + 12.dp, top = barTop + 8.dp, end = barEnd + 12.dp),
                 onOpenClock = { host.startIntent(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
                 onOpenCalendar = { host.startIntent(vm.calendarRepo.openCalendarIntent()) },
             )
@@ -523,7 +525,7 @@ private fun PageDots(count: Int, selected: Int, height: Dp) {
         for (i in 0 until count) {
             val sel = i == selected
             Box(
-                Modifier.padding(horizontal = 3.dp).size(if (sel) 8.dp else 6.dp).clip(CircleShape)
+                Modifier.padding(horizontal = 3.dp).size(width = if (sel) 20.dp else 6.dp, height = 6.dp).clip(CircleShape)
                     .background(Color.White.copy(alpha = if (sel) 0.95f else 0.5f)),
             )
         }
@@ -704,18 +706,42 @@ private fun HomeClock(modifier: Modifier, onOpenClock: () -> Unit, onOpenCalenda
     val date = remember(at.toLocalDate()) {
         java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", java.util.Locale.getDefault()).format(at)
     }
-    val shadow = Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 10f)
-    Column(modifier) {
-        Text(
-            time, color = style.textOnWallpaper, fontSize = 52.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Light,
-            style = LocalTextStyle.current.copy(shadow = shadow),
-            modifier = Modifier.clickable(onClickLabel = "Buka jam") { onOpenClock() },
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val battery = remember(now) {
+        context.getSystemService(android.os.BatteryManager::class.java)
+            ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)?.coerceIn(0, 100) ?: 0
+    }
+    val accent = MaterialTheme.colorScheme.primary
+    val shape = MaterialTheme.shapes.large
+
+    @Composable
+    fun Tile(tile: Modifier, content: @Composable ColumnScope.() -> Unit) {
+        Column(
+            tile.fillMaxWidth().clip(shape).background(style.glass(0.74f)).shinEdge(shape).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.Center,
+            content = content,
         )
-        Text(
-            date, color = style.textOnWallpaper.copy(alpha = 0.9f), fontSize = 15.sp,
-            style = LocalTextStyle.current.copy(shadow = shadow),
-            modifier = Modifier.clickable(onClickLabel = "Buka kalender") { onOpenCalendar() },
-        )
+    }
+
+    Row(modifier.fillMaxWidth().height(140.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.weight(1f)) {
+            Tile(Modifier.fillMaxHeight().clickable(onClickLabel = "Buka jam") { onOpenClock() }) {
+                Text(time.take(2), fontSize = 50.sp, lineHeight = 52.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
+                Text(time.takeLast(2), fontSize = 50.sp, lineHeight = 52.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Light, color = accent)
+            }
+        }
+        Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(Modifier.weight(1.3f).clickable(onClickLabel = "Buka kalender") { onOpenCalendar() }) {
+                Text(date.substringBefore(","), style = MaterialTheme.typography.titleMedium, color = accent, maxLines = 1)
+                Text(date.substringAfter(", "), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            }
+            Tile(Modifier.weight(1f)) {
+                Text("Baterai $battery%", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { battery / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
+            }
+        }
     }
 }
 
