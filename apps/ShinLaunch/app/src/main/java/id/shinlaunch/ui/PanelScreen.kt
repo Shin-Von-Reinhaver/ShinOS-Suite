@@ -56,7 +56,10 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
+fun PanelScreen(vm: LauncherViewModel, host: HostActions) = NeoTheme { PanelContent(vm, host) }
+
+@Composable
+private fun PanelContent(vm: LauncherViewModel, host: HostActions) {
     val cards by vm.cards.collectAsStateWithLifecycle()
     val now by produceState(System.currentTimeMillis()) {
         while (true) { value = System.currentTimeMillis(); delay(30_000) }
@@ -68,12 +71,7 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
 
     Box(Modifier.fillMaxSize()) {
         if (showSafFileManager) ShinFileManagerScreen { showSafFileManager = false }
-        // Peredam wallpaper agar teks dan kartu tetap terbaca (seperti feed di launcher produktivitas).
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)),
-            ),
-        )
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -81,41 +79,20 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { PanelHero(vm, host, now, showGreeting = CardId.GREETING in ids) }
+            item { NeoCard(Modifier.fillMaxWidth()) { PanelHero(vm, host, now, showGreeting = CardId.GREETING in ids) } }
             item { SearchPill("Cari aplikasi, kontak, atau web", Modifier.fillMaxWidth()) { vm.openSearch() } }
+            item { NeoDeviceRings(now) }
             item {
-                ShinSectionHeader(
-                    title = "Ruang kerja",
-                    subtitle = "Akses cepat ke ruang kerja dan alat utama",
-                )
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    listOf(
-                        Triple("ShinManager", Icons.Default.Folder) { vm.openSettings(SettingsScreen.SHINMANAGER) },
-                        Triple("ShinFile", Icons.Default.FolderOpen) { showSafFileManager = true },
-                        Triple("ShinTools", Icons.Default.Calculate) { vm.openSettings(SettingsScreen.SHINTOOLS) },
-                    ).forEach { (label, icon, open) ->
-                        Box(Modifier.weight(1f)) {
-                            ShinGroup {
-                                Column(
-                                    Modifier.fillMaxWidth().clickable { open() }.padding(vertical = 10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Icon(icon, contentDescription = null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
-                                    Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                                }
-                            }
-                        }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        NeoTile("ShinManager", "Dashboard, dual-pane, ZIP, APK", Icons.Default.Folder, Color(0xFF38BDF8), Modifier.weight(1f)) { vm.openSettings(SettingsScreen.SHINMANAGER) }
+                        NeoTile("ShinFile", "Jelajahi folder pilihan", Icons.Default.FolderOpen, Color(0xFFFBBF24), Modifier.weight(1f)) { showSafFileManager = true }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        NeoTile("ShinTools", "Kalkulator, teks, sandi", Icons.Default.Calculate, Color(0xFF4ADE80), Modifier.weight(1f)) { vm.openSettings(SettingsScreen.SHINTOOLS) }
+                        NeoTile("Pengaturan", "Atur tampilan dan gestur", Icons.Default.Settings, Color(0xFFC084FC), Modifier.weight(1f)) { vm.openSettings() }
                     }
                 }
-            }
-            item {
-                ShinSectionHeader(
-                    title = "Ringkasan",
-                    subtitle = "Informasi penting dalam satu tampilan",
-                )
             }
             val cardIds = ids.filter { it != CardId.GREETING }
             items(cardIds, key = { it.name }) { id ->

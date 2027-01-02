@@ -1,5 +1,8 @@
 package id.shinlaunch.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -131,13 +134,7 @@ fun SettingsHost(vm: LauncherViewModel, host: HostActions) {
 /** Tema layar pengaturan: pada mode gelap tanpa warna dinamis memakai latar abu gelap dan kartu hitam (gaya REX). */
 @Composable
 private fun SettingsTheme(vm: LauncherViewModel, content: @Composable () -> Unit) {
-    // Settings inherit the shared ShinOS palette and preserve the active user theme.
-    MaterialTheme(
-        colorScheme = MaterialTheme.colorScheme,
-        typography = MaterialTheme.typography,
-        shapes = MaterialTheme.shapes,
-        content = content,
-    )
+    NeoTheme(content)
 }
 
 // ---------- Komponen ----------
@@ -306,11 +303,22 @@ private fun RootSettings(vm: LauncherViewModel) {
         ),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = "Cari pengaturan" },
     )
-    shown.forEach { item -> NavRow(item.title, item.subtitle, item.icon, item.tint) { vm.openSettings(item.screen) } }
-    NavRow("Keyboard ShinKey", "Bahasa, tema, prediksi, clipboard, pintasan, dan input suara", Icons.Default.Keyboard, Color(0xFF78A9FF)) {
-        context.startActivity(Intent(context, com.shinvonreinhaver.keyboard.settings.SettingsActivity::class.java))
+    val keyboard = RootItem("Keyboard ShinKey", "Bahasa, tema, prediksi, clipboard", Icons.Default.Keyboard, SettingsScreen.ROOT, Color(0xFF78A9FF), "keyboard shinkey")
+    val tiles = if (words.isEmpty() || words.all { "keyboard shinkey".contains(it) }) shown + keyboard else shown
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        tiles.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { item ->
+                    NeoTile(item.title, item.subtitle, item.icon, item.tint, Modifier.weight(1f)) {
+                        if (item === keyboard) context.startActivity(Intent(context, com.shinvonreinhaver.keyboard.settings.SettingsActivity::class.java))
+                        else vm.openSettings(item.screen)
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
     }
-    if (shown.isEmpty()) {
+    if (tiles.isEmpty()) {
         Text("Tidak ada pengaturan yang cocok.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
