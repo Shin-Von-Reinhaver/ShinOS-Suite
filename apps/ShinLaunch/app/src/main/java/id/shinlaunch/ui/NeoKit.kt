@@ -104,7 +104,7 @@ fun NeoDeviceRings(tick: Long) {
         Text("Perangkat", style = MaterialTheme.typography.titleMedium)
         Row {
             Ring("Baterai", values[0], Color(0xFF4ADE80), Modifier.weight(1f))
-            Ring("Memori", values[1], MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+            Ring("Penyimpanan", values[1], MaterialTheme.colorScheme.primary, Modifier.weight(1f))
             Ring("RAM", values[2], Color(0xFFC084FC), Modifier.weight(1f))
         }
     }
