@@ -1,5 +1,7 @@
 package com.shinmanager.app.feature.converter
 
+import com.shinmanager.app.feature.common.CheckRow
+import com.shinmanager.app.feature.common.ActionBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,14 +55,10 @@ fun ConverterScreen(modifier: Modifier = Modifier, vm: ConverterViewModel = hilt
                 item { Text(stringResource(R.string.converter_empty), Modifier.padding(16.dp)) }
             }
             items(state.images, key = { it.path }) { image ->
-                ListItem(
-                    modifier = Modifier.clickable(enabled = !state.busy) { vm.toggle(image.path) },
-                    leadingContent = { Checkbox(checked = image.path in state.selected, onCheckedChange = null) },
-                    headlineContent = { Text(image.name) },
-                )
+                CheckRow(image.name, image.path in state.selected, !state.busy) { vm.toggle(image.path) }
             }
         }
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ActionBar {
             state.result?.let { (ok, total) -> Text(stringResource(R.string.converter_done, ok, total)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutputFormat.entries.forEach { format ->

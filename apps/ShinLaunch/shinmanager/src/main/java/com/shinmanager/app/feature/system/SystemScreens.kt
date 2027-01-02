@@ -1,5 +1,8 @@
 package com.shinmanager.app.feature.system
 
+import com.shinmanager.app.feature.common.SectionCard
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.height
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -59,6 +62,8 @@ fun HistoryScreen(modifier: Modifier = Modifier, vm: HistoryViewModel = hiltView
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
     val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
 
+    val dayFormat = remember { DateFormat.getDateInstance(DateFormat.FULL) }
+
     Column(modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -92,22 +97,21 @@ fun HistoryScreen(modifier: Modifier = Modifier, vm: HistoryViewModel = hiltView
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             ) {
-                items(entries) { e ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    ) {
-                        ListItem(
-                            headlineContent = { Text(activityLabel(e), style = MaterialTheme.typography.bodyLarge) },
-                            supportingContent = {
-                                val detail = if (e.detail.isNotEmpty()) " · ${e.detail}" else ""
-                                Text(format.format(Date(e.time)) + detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            },
-                            colors = androidx.compose.material3.ListItemDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            ),
-                        )
+                item {
+                    SectionCard("Ringkasan") {
+                        val ok = entries.count { it.ok }
+                        Text("${entries.size} aktivitas, $ok berhasil, ${entries.size - ok} gagal")
+                        LinearProgressIndicator(progress = { ok / entries.size.coerceAtLeast(1).toFloat() }, modifier = Modifier.fillMaxWidth().height(10.dp))
+                    }
+                }
+                entries.groupBy { dayFormat.format(Date(it.time)) }.forEach { (day, list) ->
+                    item { Text(day, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
+                    items(list) { e ->
+                        SectionCard {
+                            Text(activityLabel(e), style = MaterialTheme.typography.bodyLarge)
+                            val detail = if (e.detail.isNotEmpty()) " · ${e.detail}" else ""
+                            Text(format.format(Date(e.time)) + detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
@@ -171,22 +175,14 @@ fun BackupScreen(modifier: Modifier = Modifier, vm: BackupViewModel = hiltViewMo
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        ) {
+        SectionCard {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text(stringResource(R.string.backup_includes), color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text(stringResource(R.string.backup_excludes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.backup_includes))
+                Text(stringResource(R.string.backup_excludes), style = MaterialTheme.typography.bodySmall)
             }
         }
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        ) {
+        SectionCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
                     modifier = Modifier.fillMaxWidth(),
@@ -214,7 +210,7 @@ fun BackupScreen(modifier: Modifier = Modifier, vm: BackupViewModel = hiltViewMo
             title = { Text(stringResource(R.string.backup_confirm_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(14.dp)) {
+                    SectionCard {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("Pratinjau pemulihan", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             Text(
@@ -249,7 +245,7 @@ fun PrivacyScreen(modifier: Modifier = Modifier, vm: PrivacyViewModel = hiltView
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp)) {
+        SectionCard {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(stringResource(R.string.privacy_network), style = MaterialTheme.typography.titleSmall)
                 Text(
@@ -261,7 +257,7 @@ fun PrivacyScreen(modifier: Modifier = Modifier, vm: PrivacyViewModel = hiltView
         }
 
         Text(stringResource(R.string.privacy_permissions), style = MaterialTheme.typography.titleMedium)
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(14.dp)) {
+        SectionCard {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.permissions.forEach { p ->
                     val label = permissionRes(p.name)?.let { stringResource(it) } ?: p.name.removePrefix("android.permission.")
@@ -288,7 +284,7 @@ fun PrivacyScreen(modifier: Modifier = Modifier, vm: PrivacyViewModel = hiltView
         }) { Text(stringResource(R.string.app_settings)) }
 
         Text(stringResource(R.string.privacy_data), style = MaterialTheme.typography.titleMedium)
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(14.dp)) {
+        SectionCard {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(stringResource(R.string.privacy_data_settings), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(R.string.privacy_data_trash, Formatter.formatShortFileSize(context, state.trashBytes)), style = MaterialTheme.typography.bodyMedium)
@@ -297,7 +293,7 @@ fun PrivacyScreen(modifier: Modifier = Modifier, vm: PrivacyViewModel = hiltView
             }
         }
 
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(14.dp)) {
+        SectionCard {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.privacy_history_names), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)

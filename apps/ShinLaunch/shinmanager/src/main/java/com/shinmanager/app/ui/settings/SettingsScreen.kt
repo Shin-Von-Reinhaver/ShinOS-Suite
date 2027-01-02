@@ -1,5 +1,6 @@
 package com.shinmanager.app.ui.settings
 
+import com.shinmanager.app.feature.common.SectionCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,51 +65,15 @@ fun SettingsScreen(
                         MaterialTheme.colorScheme.secondary,
                     )
                 }
-                Card(
-                    modifier = Modifier.fillMaxWidth().selectable(
-                        selected = selected,
-                        onClick = { viewModel.setThemeMode(mode) },
-                        role = Role.RadioButton,
-                    ),
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(
-                        if (selected) 1.5.dp else 1.dp,
-                        if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
-                    ),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (selected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer
-                        },
-                    ),
-                ) {
+                SectionCard {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                        Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton) { viewModel.setThemeMode(mode) }.padding(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = selected, onClick = null)
-                        Spacer(Modifier.width(12.dp))
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(
-                                stringResource(mode.labelRes),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                previewColors.forEach { swatch ->
-                                    Surface(
-                                        modifier = Modifier.size(width = 22.dp, height = 7.dp),
-                                        shape = RoundedCornerShape(50.dp),
-                                        color = swatch,
-                                        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    ) {}
-                                }
-                            }
+                        Text(stringResource(mode.labelRes), Modifier.weight(1f).padding(start = 12.dp))
+                        previewColors.forEach { swatch ->
+                            Surface(Modifier.padding(start = 4.dp).size(18.dp), RoundedCornerShape(50), swatch) {}
                         }
                     }
                 }

@@ -1,5 +1,8 @@
 package com.shinmanager.app.navigation
 
+import androidx.compose.material3.Shapes
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import com.shinmanager.app.feature.converter.ConverterScreen
 import com.shinmanager.app.feature.documents.DocumentsScreen
@@ -50,7 +53,11 @@ fun ShinManagerRoot(settingsViewModel: SettingsViewModel = hiltViewModel()) {
         var prefs by remember { mutableStateOf(UiPrefs.load(context)) }
         val base = MaterialTheme.colorScheme
         val scheme = Accents[prefs.accent]?.let { base.copy(primary = it, onPrimary = Color.White) } ?: base
-        MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+        MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = Shapes(
+            small = RoundedCornerShape((prefs.corner / 2).dp),
+            medium = RoundedCornerShape(prefs.corner.dp),
+            large = RoundedCornerShape(prefs.corner.dp),
+        )) {
         // Izin penyimpanan tidak diminta saat workspace dibuka.
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()

@@ -1,5 +1,7 @@
 package com.shinmanager.app.feature.documents
 
+import com.shinmanager.app.feature.common.CheckRow
+import com.shinmanager.app.feature.common.ActionBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,15 +64,10 @@ fun DocumentsScreen(modifier: Modifier = Modifier, vm: DocumentsViewModel = hilt
             }
             items(state.pdfs, key = { it.path }) { pdf ->
                 val order = state.selected.indexOf(pdf.path)
-                ListItem(
-                    modifier = Modifier.clickable(enabled = !state.busy) { vm.toggle(pdf.path) },
-                    leadingContent = { Checkbox(checked = order >= 0, onCheckedChange = null) },
-                    headlineContent = { Text(pdf.name) },
-                    trailingContent = { if (order >= 0) Text("${order + 1}") },
-                )
+                CheckRow(pdf.name, order >= 0, !state.busy, if (order >= 0) "${order + 1}" else null) { vm.toggle(pdf.path) }
             }
         }
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ActionBar {
             state.outcome?.let {
                 Text(
                     stringResource(

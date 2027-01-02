@@ -89,7 +89,10 @@ fun OrganizerScreen(modifier: Modifier = Modifier, vm: OrganizerViewModel = hilt
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             headlineContent = { Text(stringResource(folderNameRes(group.category))) },
                             supportingContent = {
-                                Text(group.files.take(3).joinToString { it.name }, maxLines = 2)
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(group.files.take(3).joinToString { it.name }, maxLines = 2)
+                                    LinearProgressIndicator(progress = { group.files.size / count.coerceAtLeast(1).toFloat() }, modifier = Modifier.fillMaxWidth())
+                                }
                             },
                             trailingContent = {
                                 Text("${group.files.size}", style = MaterialTheme.typography.titleMedium)
