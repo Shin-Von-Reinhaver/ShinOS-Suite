@@ -118,6 +118,10 @@ class SettingsActivity : Activity() {
         // Lebar mengikuti viewport agar tidak terpotong pada ponsel kecil.
         outer.addView(root, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         scroll.addView(outer, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(pal.bg))
+        window.statusBarColor = pal.bg
+        window.navigationBarColor = pal.bg
         setContentView(scroll)
         build()
     }

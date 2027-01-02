@@ -64,18 +64,14 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
     val bars = WindowInsets.systemBars.asPaddingValues()
     LaunchedEffect(Unit) { vm.refreshPanel() }
     val ids = PanelCards.visibleOrdered(cards)
-    var showShinTools by remember { mutableStateOf(false) }
-    var showShinManager by remember { mutableStateOf(false) }
     var showSafFileManager by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
-        if (showShinTools) ShinToolsHub { showShinTools = false }
-        if (showShinManager) Dialog(onDismissRequest = { showShinManager = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) { Surface(Modifier.fillMaxSize().padding(8.dp), shape = RoundedCornerShape(24.dp)) { ShinManagerRoot() } }
         if (showSafFileManager) ShinFileManagerScreen { showSafFileManager = false }
         // Peredam wallpaper agar teks dan kartu tetap terbaca (seperti feed di launcher produktivitas).
         Box(
             Modifier.fillMaxSize().background(
-                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.62f), Color.Black.copy(alpha = 0.50f), Color.Black.copy(alpha = 0.62f))),
+                Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)),
             ),
         )
         LazyColumn(
@@ -94,65 +90,24 @@ fun PanelScreen(vm: LauncherViewModel, host: HostActions) {
                 )
             }
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().clickable { showShinManager = true },
-                    shape = RoundedCornerShape(ShinMetrics.CardRadius),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)),
-                    tonalElevation = 1.dp,
-                ) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(
+                        Triple("ShinManager", Icons.Default.Folder) { vm.openSettings(SettingsScreen.SHINMANAGER) },
+                        Triple("ShinFile", Icons.Default.FolderOpen) { showSafFileManager = true },
+                        Triple("ShinTools", Icons.Default.Calculate) { vm.openSettings(SettingsScreen.SHINTOOLS) },
+                    ).forEach { (label, icon, open) ->
+                        Box(Modifier.weight(1f)) {
+                            ShinGroup {
+                                Column(
+                                    Modifier.fillMaxWidth().clickable { open() }.padding(vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(icon, contentDescription = null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
+                                    Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                                }
+                            }
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("ShinManager Workspace", style = MaterialTheme.typography.titleMedium)
-                            Text("File manager profesional, dual-pane, ZIP, editor, dan alat APK", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text("Buka", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().clickable { showSafFileManager = true },
-                    shape = RoundedCornerShape(ShinMetrics.CardRadius),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)),
-                    tonalElevation = 1.dp,
-                ) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.FolderOpen, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("ShinFile Manager", style = MaterialTheme.typography.titleMedium)
-                            Text("Jelajahi folder pilihan tanpa izin akses semua file", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text("Buka", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().clickable { showShinTools = true },
-                    shape = RoundedCornerShape(ShinMetrics.CardRadius),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)),
-                    tonalElevation = 1.dp,
-                ) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Calculate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("ShinTools", style = MaterialTheme.typography.titleMedium)
-                            Text("Kalkulator, analisis teks, dan generator sandi offline", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text("Buka", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
