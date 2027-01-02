@@ -1,5 +1,6 @@
 package id.shinlaunch.ui
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -153,5 +154,21 @@ fun ShinStatusPill(
     ) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(tint))
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** Panel kaca neon: isi tembus pandang dengan tepi gradasi aksen. */
+@Composable
+fun ShinGroup(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(ShinMetrics.CardRadius)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (title != null) Text(title, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.labelLarge, color = c.primary)
+        Column(
+            Modifier.fillMaxWidth().clip(shape).background(c.surface.copy(alpha = 0.78f))
+                .border(1.dp, Brush.linearGradient(listOf(c.primary.copy(alpha = 0.6f), c.outlineVariant.copy(alpha = 0.3f), c.tertiary.copy(alpha = 0.6f))), shape)
+                .padding(vertical = 8.dp),
+            content = content,
+        )
     }
 }

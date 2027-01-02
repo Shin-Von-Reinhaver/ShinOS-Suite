@@ -130,14 +130,7 @@ fun SearchScreen(vm: LauncherViewModel, host: HostActions) {
 }
 
 @Composable
-private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column {
-        Text(title, Modifier.padding(start = 8.dp, bottom = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-            Column(content = content)
-        }
-    }
-}
+private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) = ShinGroup(title, content)
 
 @Composable
 private fun ResultRow(title: String, subtitle: String?, icon: ImageVector? = null, leading: @Composable (() -> Unit)? = null, onClick: () -> Unit) {

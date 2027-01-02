@@ -1,5 +1,9 @@
 package id.shinlaunch.ui
 
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.appwidget.AppWidgetProviderInfo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -27,23 +31,27 @@ fun WidgetPickerDialog(vm: LauncherViewModel, weatherFirst: Boolean, onPick: (Ap
             PickEntry(it, label, it.provider.packageName, WidgetSuggest.isWeather(label, it.provider.packageName))
         }.let { list -> if (weatherFirst) list.sortedByDescending { it.weather } else list }
     }
+    var query by remember { mutableStateOf("") }
+    val shown = entries.filter { it.label.contains(query, ignoreCase = true) || it.pkg.contains(query, ignoreCase = true) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (weatherFirst) "Pilih widget cuaca" else "Pilih widget") },
         text = {
-            if (entries.isEmpty()) Text("Tidak ada widget yang tersedia di perangkat ini.")
-            else LazyColumn(Modifier.heightIn(max = 400.dp)) {
-                items(entries.size) { i ->
-                    val e = entries[i]
-                    Column(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onPick(e.info) }.padding(vertical = 8.dp),
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(e.label, style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            if (weatherFirst && e.weather) "${e.pkg} • disarankan" else e.pkg,
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Cari widget") })
+                if (shown.isEmpty()) Text("Tidak ada widget yang cocok.")
+                else LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(shown.size) { i ->
+                        val e = shown[i]
+                        ShinGroup {
+                            Column(Modifier.fillMaxWidth().clickable { onPick(e.info) }.padding(horizontal = 14.dp, vertical = 4.dp)) {
+                                Text(e.label, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    if (weatherFirst && e.weather) "${e.pkg} • disarankan" else e.pkg,
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
             }

@@ -1,5 +1,7 @@
 package id.shinlaunch.ui
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -73,7 +75,12 @@ fun ProfileSettings(vm: LauncherViewModel, host: HostActions) {
     val now = System.currentTimeMillis()
 
     // Kepala profil: ketuk foto untuk mengubahnya.
-    Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(ShinMetrics.CardRadius))
+            .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), Color.Transparent)))
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Box(Modifier.size(112.dp).clickable(onClickLabel = "Ubah foto profil") { photoMenu = true }) {
             Avatar(name, avatar, avatarColorOf(s), 112.dp)
             Box(
@@ -91,7 +98,8 @@ fun ProfileSettings(vm: LauncherViewModel, host: HostActions) {
         }
     }
 
-    Text("Kustomisasi profil", Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    Spacer(Modifier.height(12.dp))
+    Box(Modifier.padding(horizontal = 12.dp)) { ShinGroup("Kustomisasi profil") {
     OutlinedTextField(
         nameText, { nameText = ProfileLogic.clampName(it) }, singleLine = true, label = { Text("Nama tampilan") },
         supportingText = { Text("Kosongkan untuk memakai nama akun Google atau nama bawaan") },
@@ -117,7 +125,9 @@ fun ProfileSettings(vm: LauncherViewModel, host: HostActions) {
         }
     }
 
-    Text("Akun Google", Modifier.padding(start = 16.dp, top = 20.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    } }
+    Spacer(Modifier.height(12.dp))
+    Box(Modifier.padding(horizontal = 12.dp)) { ShinGroup("Akun Google") {
     when (val a = account) {
         is AccountState.SignedIn -> {
             Text("Masuk sebagai ${a.displayName} (${a.email}). Login hanya dipakai untuk identitas dan sinkronisasi; launcher tetap berfungsi tanpanya.", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium)
@@ -129,7 +139,9 @@ fun ProfileSettings(vm: LauncherViewModel, host: HostActions) {
         }
     }
 
-    Text("Sinkronisasi", Modifier.padding(start = 16.dp, top = 12.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    } }
+    Spacer(Modifier.height(12.dp))
+    Box(Modifier.padding(horizontal = 12.dp)) { ShinGroup("Sinkronisasi") {
     Text(syncLabel(sync, now), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyMedium)
     Text(
         "Yang disinkronkan: pengaturan, urutan kartu, layout Home, tugas, dan rencana widget. Token Google tidak disimpan. Jika data cloud berbeda dengan perangkat ini, Anda yang memilih mana yang dipakai.",
@@ -150,10 +162,13 @@ fun ProfileSettings(vm: LauncherViewModel, host: HostActions) {
         Switch(s.autoSync, null, enabled = signedIn)
     }
 
-    Text("Pintasan", Modifier.padding(start = 16.dp, top = 12.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    } }
+    Spacer(Modifier.height(12.dp))
+    Box(Modifier.padding(horizontal = 12.dp)) { ShinGroup("Pintasan") {
     TextButton({ vm.openSettings(SettingsScreen.BACKUP) }, Modifier.padding(horizontal = 8.dp)) { Text("Backup dan restore ke file") }
     TextButton({ vm.openSettings(SettingsScreen.PERMISSIONS) }, Modifier.padding(horizontal = 8.dp)) { Text("Izin dan akses") }
 
+    } }
     if (photoMenu) {
         AlertDialog(
             onDismissRequest = { photoMenu = false },
