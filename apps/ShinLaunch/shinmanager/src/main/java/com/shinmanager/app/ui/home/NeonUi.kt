@@ -12,6 +12,10 @@ import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -31,7 +35,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shinmanager.app.R
+import com.shinmanager.app.core.feature.FeatureManifest
+import com.shinmanager.app.core.feature.FeatureStatus
+import com.shinmanager.app.feature.system.activityLabel
 import com.shinmanager.app.navigation.Destination
+import java.text.DateFormat
+import java.util.Date
 
 /** Panel "kaca": isi tembus pandang, sudut terpotong, tepi gradasi aksen. */
 @Composable
@@ -54,6 +64,8 @@ fun NeonHomeScreen(onNavigate: (Destination) -> Unit, viewModel: HomeViewModel =
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     val context = LocalContext.current
     val c = MaterialTheme.colorScheme
+    var showFeatures by rememberSaveable { mutableStateOf(false) }
+    val dateFormat = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
     LazyVerticalGrid(
         columns = GridCells.Adaptive(150.dp),
         modifier = Modifier.fillMaxSize(),
@@ -80,6 +92,18 @@ fun NeonHomeScreen(onNavigate: (Destination) -> Unit, viewModel: HomeViewModel =
                         }
                     }
                 }
+                Text(
+                    state.storage?.let {
+                        stringResource(
+                            R.string.home_storage_value,
+                            Formatter.formatShortFileSize(context, it.used),
+                            Formatter.formatShortFileSize(context, it.total),
+                            Formatter.formatShortFileSize(context, it.free),
+                        )
+                    } ?: stringResource(R.string.home_storage_unknown),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.onSurfaceVariant,
+                )
             }
         }
         items(Modules) { d ->
@@ -89,6 +113,60 @@ fun NeonHomeScreen(onNavigate: (Destination) -> Unit, viewModel: HomeViewModel =
             ) {
                 Icon(d.icon, contentDescription = null, tint = c.primary, modifier = Modifier.size(30.dp))
                 Text(stringResource(d.titleRes), style = MaterialTheme.typography.titleSmall)
+            }
+        }
+
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.home_recent), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onNavigate(Destination.History) }) { Text(stringResource(R.string.home_view_all)) }
+            }
+        }
+        if (state.recent.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(stringResource(R.string.home_recent_empty), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+            }
+        } else {
+            items(state.recent, span = { GridItemSpan(maxLineSpan) }) { entry ->
+                Column(Modifier.fillMaxWidth().neonPanel().padding(14.dp)) {
+                    Text(activityLabel(entry), style = MaterialTheme.typography.bodyMedium)
+                    Text(dateFormat.format(Date(entry.time)), style = MaterialTheme.typography.labelSmall, color = c.primary)
+                }
+            }
+        }
+
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text(stringResource(R.string.nav_group_soon), style = MaterialTheme.typography.titleMedium)
+        }
+        items(Destination.entries.filterNot { it.implemented }) { d ->
+            Row(
+                Modifier.neonPanel().clickable(role = Role.Button) { onNavigate(d) }.padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(d.icon, contentDescription = null, tint = c.onSurfaceVariant)
+                Text(stringResource(d.titleRes), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            val counts = FeatureManifest.countsByStatus()
+            Column(Modifier.fillMaxWidth().neonPanel().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.home_coverage), style = MaterialTheme.typography.titleMedium)
+                FeatureStatus.entries.forEach { status ->
+                    Text("${stringResource(status.labelRes)}: ${counts[status] ?: 0}")
+                }
+                TextButton(onClick = { showFeatures = !showFeatures }) {
+                    Text(stringResource(if (showFeatures) R.string.home_features_hide else R.string.home_features_show))
+                }
+            }
+        }
+        if (showFeatures) {
+            items(FeatureManifest.features, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { feature ->
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Text(stringResource(feature.titleRes))
+                    Text(stringResource(feature.status.labelRes), style = MaterialTheme.typography.labelSmall, color = c.primary)
+                }
             }
         }
     }
