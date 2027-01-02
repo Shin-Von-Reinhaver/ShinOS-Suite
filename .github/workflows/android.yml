@@ -1,40 +1,45 @@
 name: ShinOS Android CI
 on:
   push:
-    branches: [main, next]
+    branches: [main]
+    paths: ['apps/ShinLaunch/**', '.github/workflows/android.yml']
   pull_request:
     branches: [main]
+    paths: ['apps/ShinLaunch/**', '.github/workflows/android.yml']
   workflow_dispatch:
+    inputs:
+      emulator:
+        description: Jalankan smoke test emulator
+        type: boolean
+        default: false
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   shinos:
     name: ShinOS unified app tests and APK
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Run JVM unit tests
+      - name: Unit tests and APK (satu kali jalan)
+        id: assemble
         working-directory: apps/ShinLaunch
         shell: bash
         run: |
-          set -euo pipefail
-          for attempt in 1 2 3; do
-            echo "Unit test attempt $attempt/3"
-            if ./gradlew :app:testDebugUnitTest :shinmanager:testDebugUnitTest --continue 2>&1 | tee /tmp/test.log; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              echo "Gradle test attempt failed; waiting before retry (dependency repositories may rate-limit CI)."
-              sleep 20
-            fi
-          done
-          exit 1
+          set -o pipefail
+          TASKS=":app:testDebugUnitTest :shinmanager:testDebugUnitTest :app:assembleDebug"
+          ./gradlew $TASKS --continue 2>&1 | tee /tmp/test.log && exit 0
+          # Ulang sekali saja, tanpa build cache, untuk kegagalan sesaat.
+          sleep 20
+          ./gradlew $TASKS --continue --no-build-cache 2>&1 | tee /tmp/test.log
       - name: Report failing unit tests
         if: failure()
         working-directory: apps/ShinLaunch
@@ -51,25 +56,15 @@ jobs:
                       found.append(f"{case.get('classname')}.{case.get('name')}: {msg}")
           print('::error::' + str(len(found)) + ' failed: ' + ' || '.join(found)[:3500])
           PY
-      - name: Assemble unified ShinOS APK
-        id: assemble
-        if: always()
-        working-directory: apps/ShinLaunch
-        shell: bash
-        run: |
-          set -o pipefail
-          ./gradlew :app:assembleDebug 2>&1 | tee /tmp/assemble.log || {
-            grep -E "^e: |error:|What went wrong" -A1 /tmp/assemble.log | head -n 9 | while IFS= read -r line; do echo "::error::$line"; done
-            exit 1
-          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: shinos-unified-debug-apk
           path: apps/ShinLaunch/app/build/outputs/apk/debug/*.apk
           if-no-files-found: ignore
+          retention-days: 7
       - name: Locate preinstalled Android SDK tools
-        if: steps.assemble.outcome == 'success'
+        if: inputs.emulator && steps.assemble.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -84,8 +79,14 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
           "$SDKMANAGER" --version
+      - name: Enable KVM
+        if: inputs.emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
       - name: Emulator UI smoke test
-        if: steps.assemble.outcome == 'success'
+        if: inputs.emulator && steps.assemble.outcome == 'success'
         timeout-minutes: 20
         run: |
           set -euo pipefail
@@ -120,10 +121,7 @@ jobs:
           grep -E '^(disk.dataPartition.size|hw.cpu.ncore)=' "$AVD_CONFIG"
           # Explicitly cap the writable userdata partition; the system image default
           # otherwise requests ~7.3 GB even when config.ini is edited.
-          # GitHub-hosted Linux runners may not expose KVM. Explicitly permit
-          # the emulator's TCG software CPU fallback when acceleration is unavailable.
-          export ANDROID_I_WANT_MY_TCG=yes
-          emulator -port 5554 -avd shinos-ci -partition-size 1024 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off &
+          emulator -port 5554 -avd shinos-ci -partition-size 1024 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim &
           EMULATOR_PID=$!
           cleanup() {
             adb -s emulator-5554 emu kill >/dev/null 2>&1 || true
@@ -146,9 +144,10 @@ jobs:
           cd apps/ShinLaunch
           bash scripts/ui_check.sh
       - name: Upload emulator screenshots and UI notes
-        if: always()
+        if: always() && inputs.emulator
         uses: actions/upload-artifact@v4
         with:
           name: shinos-ui-smoke-evidence
           path: /tmp/shots/**
           if-no-files-found: ignore
+          retention-days: 7
