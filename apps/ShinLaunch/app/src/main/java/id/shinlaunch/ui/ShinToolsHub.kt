@@ -1,5 +1,7 @@
 package id.shinlaunch.ui
 
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -38,11 +40,9 @@ fun ShinToolsHub(onDismiss: () -> Unit) {
     val selected = ToolTab.valueOf(tab)
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().shinEdge(RoundedCornerShape(28.dp)),
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
-            tonalElevation = 2.dp,
         ) {
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 640.dp)
@@ -98,7 +98,7 @@ private fun PercentTool() {
         Text("Hitung persentase", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(amount, { amount = it }, Modifier.fillMaxWidth(), label = { Text("Nilai awal") }, singleLine = true)
         OutlinedTextField(percent, { percent = it }, Modifier.fillMaxWidth(), label = { Text("Persentase (%)") }, singleLine = true)
-        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))) {
+        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Text("Hasil persentase", style = MaterialTheme.typography.labelMedium)
                 Text(result?.let { "%,.2f".format(it) } ?: "Masukkan angka yang valid", style = MaterialTheme.typography.headlineSmall)
@@ -124,12 +124,24 @@ private fun TextAnalysisTool() {
             StatTile("Kata", words.toString(), Modifier.weight(1f))
             StatTile("Baris", lines.toString(), Modifier.weight(1f))
         }
+        val top = remember(value) {
+            Regex("[\\p{L}\\p{N}]+").findAll(value.lowercase()).groupingBy { it.value }.eachCount()
+                .entries.sortedByDescending { it.value }.take(5)
+        }
+        if (top.isNotEmpty()) ShinGroup("Kata tersering") {
+            top.forEach { (word, count) ->
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
+                    Text("$word · $count", maxLines = 1, style = MaterialTheme.typography.bodySmall)
+                    LinearProgressIndicator(progress = { count / top.first().value.toFloat() }, modifier = Modifier.fillMaxWidth())
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(modifier, color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))) {
+    Surface(modifier, color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
         Column(Modifier.padding(12.dp)) {
             Text(value, style = MaterialTheme.typography.titleLarge)
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

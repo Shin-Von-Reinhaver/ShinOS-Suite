@@ -166,8 +166,9 @@ class ActionItem(val label: String, val icon: androidx.compose.ui.graphics.vecto
 fun ActionDialog(title: String, actions: List<ActionItem>, onDismiss: () -> Unit) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         androidx.compose.material3.Surface(
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-            color = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+            modifier = Modifier.shinEdge(androidx.compose.material3.MaterialTheme.shapes.large),
+            shape = androidx.compose.material3.MaterialTheme.shapes.large,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             androidx.compose.foundation.layout.Column(Modifier.padding(vertical = 12.dp)) {
                 androidx.compose.material3.Text(

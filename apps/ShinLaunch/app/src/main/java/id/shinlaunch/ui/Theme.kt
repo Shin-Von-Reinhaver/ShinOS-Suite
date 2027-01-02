@@ -32,10 +32,10 @@ import kotlin.math.roundToInt
  * wallpaper contrast, animation preferences and icon geometry intact.
  */
 object ShinPalette {
-    val Canvas = Color(0xFF080B12)
-    val Surface = Color(0xFF111827)
-    val SurfaceElevated = Color(0xFF192235)
-    val SurfaceHighest = Color(0xFF202D43)
+    val Canvas = Color(0xFF04060C)
+    val Surface = Color(0xFF0C1120)
+    val SurfaceElevated = Color(0xFF141C30)
+    val SurfaceHighest = Color(0xFF1D2842)
     val ElectricCyan = Color(0xFF55E6FF)
     val NeonViolet = Color(0xFF9B7CFF)
     val TextPrimary = Color(0xFFF4F7FF)
@@ -158,6 +158,9 @@ fun ShinTheme(settings: LauncherSettings, content: @Composable () -> Unit) {
             surfaceVariant = ShinPalette.SurfaceElevated,
             onSurfaceVariant = ShinPalette.TextSecondary,
             surfaceTint = accent,
+            surfaceContainerLow = ShinPalette.Surface,
+            surfaceContainer = ShinPalette.SurfaceElevated,
+            surfaceContainerHigh = ShinPalette.SurfaceHighest,
             outline = ShinPalette.Outline,
             outlineVariant = ShinPalette.Outline.copy(alpha = 0.62f),
             error = ShinPalette.Error,
@@ -207,7 +210,10 @@ fun ShinTheme(settings: LauncherSettings, content: @Composable () -> Unit) {
         dark = dark,
     )
 
-    MaterialTheme(colorScheme = scheme, typography = ShinTypography, shapes = ShinShapes) {
+    MaterialTheme(colorScheme = scheme, typography = ShinTypography, shapes = ShinShapes.copy(
+                medium = RoundedCornerShape(settings.cornerRadiusDp.dp),
+                large = RoundedCornerShape(settings.cornerRadiusDp.dp),
+            )) {
         CompositionLocalProvider(
             LocalShin provides style,
             LocalContentColor provides scheme.onBackground,

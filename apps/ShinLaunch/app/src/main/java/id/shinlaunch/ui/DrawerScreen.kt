@@ -1,5 +1,6 @@
 package id.shinlaunch.ui
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -128,9 +129,10 @@ fun DrawerScreen(vm: LauncherViewModel, host: HostActions, sheet: SheetControl) 
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         color = MaterialTheme.colorScheme.background,
     ) {
+        val glow = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
         val statusTopPx = WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current)
         Column(
-            Modifier.fillMaxSize().layout { measurable, constraints ->
+            Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(glow, Color.Transparent), endY = 700f)).layout { measurable, constraints ->
                 val pad = (statusTopPx * sheet.progress().coerceIn(0f, 1f)).roundToInt()
                 val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = (constraints.maxHeight - pad).coerceAtLeast(0)))
                 layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, pad) }
@@ -153,7 +155,7 @@ fun DrawerScreen(vm: LauncherViewModel, host: HostActions, sheet: SheetControl) 
 
             TextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
-                placeholder = { Text("Cari aplikasi") },
+                placeholder = { Text("Cari ${visible.size} aplikasi") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Default.Close, "Hapus pencarian") } },
                 shape = RoundedCornerShape(28.dp),
@@ -163,11 +165,14 @@ fun DrawerScreen(vm: LauncherViewModel, host: HostActions, sheet: SheetControl) 
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                 ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).shinEdge(RoundedCornerShape(28.dp)),
             )
 
             if (query.isBlank()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+                        .clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer).padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
                     TabLabels.forEachIndexed { i, label ->
                         val sel = tab == i
                         Box(
