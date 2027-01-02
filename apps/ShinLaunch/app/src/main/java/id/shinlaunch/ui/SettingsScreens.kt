@@ -137,6 +137,16 @@ private fun SettingsTheme(vm: LauncherViewModel, content: @Composable () -> Unit
     NeoTheme(content)
 }
 
+@Composable
+private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, MaterialTheme.colorScheme.surface) {
+            Column(Modifier.padding(vertical = 4.dp)) { content() }
+        }
+    }
+}
+
 // ---------- Komponen ----------
 
 /** Kartu bulat untuk satu baris pengaturan, dengan jarak kecil antarbaris. */
@@ -305,16 +315,36 @@ private fun RootSettings(vm: LauncherViewModel) {
     )
     val keyboard = RootItem("Keyboard ShinKey", "Bahasa, tema, prediksi, clipboard", Icons.Default.Keyboard, SettingsScreen.ROOT, Color(0xFF78A9FF), "keyboard shinkey")
     val tiles = if (words.isEmpty() || words.all { "keyboard shinkey".contains(it) }) shown + keyboard else shown
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        tiles.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { item ->
-                    NeoTile(item.title, item.subtitle, item.icon, item.tint, Modifier.weight(1f)) {
-                        if (item === keyboard) context.startActivity(Intent(context, com.shinvonreinhaver.keyboard.settings.SettingsActivity::class.java))
-                        else vm.openSettings(item.screen)
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val groups = listOf(
+        "Tampilan" to listOf(SettingsScreen.THEME, SettingsScreen.GRID, SettingsScreen.DRAWER, SettingsScreen.PANEL, SettingsScreen.ANIMATION),
+        "Kontrol" to listOf(SettingsScreen.GESTURES, SettingsScreen.SEARCH),
+        "Aplikasi dan alat" to listOf(SettingsScreen.SHINMANAGER, SettingsScreen.SHINTOOLS, SettingsScreen.SHINWEBTOOLS),
+        "Akun dan sistem" to listOf(SettingsScreen.PROFILE, SettingsScreen.BACKUP, SettingsScreen.PERMISSIONS, SettingsScreen.ABOUT),
+    )
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (words.isEmpty()) SettingsGroup("Paling sering diubah") {
+            ChoiceRow("Tema", listOf("Sistem" to ThemeMode.SYSTEM, "Terang" to ThemeMode.LIGHT, "Gelap" to ThemeMode.DARK), settings.themeMode) { v -> vm.updateSettings { it.copy(themeMode = v) } }
+            SwitchRow("Jam di Home", settings.showHomeClock, "Ubin jam, tanggal, dan baterai.") { v -> vm.updateSettings { it.copy(showHomeClock = v) } }
+            SliderRow("Sudut kartu", settings.cornerRadiusDp.toFloat(), 0f..36f, " dp") { v -> vm.updateSettings { it.copy(cornerRadiusDp = v.roundToInt()) } }
+        }
+        groups.forEach { (title, screens) ->
+            val rows = screens.mapNotNull { target -> tiles.firstOrNull { it !== keyboard && it.screen == target } } +
+                if (title == "Kontrol" && keyboard in tiles) listOf(keyboard) else emptyList()
+            if (rows.isNotEmpty()) SettingsGroup(title) {
+                rows.forEach { item ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable {
+                            if (item === keyboard) context.startActivity(Intent(context, com.shinvonreinhaver.keyboard.settings.SettingsActivity::class.java))
+                            else vm.openSettings(item.screen)
+                        }.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        Icon(item.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(item.title, Modifier.weight(1f).padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyLarge)
+                        Text("\u203a", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -357,20 +387,30 @@ private fun GridSettings(vm: LauncherViewModel) {
 private fun ThemeSettings(vm: LauncherViewModel) {
     val s by vm.settings.collectAsStateWithLifecycle()
     var confirmReset by remember { mutableStateOf(false) }
-    Header("Mode")
-    ChoiceRow("Tema", listOf("Ikuti sistem" to ThemeMode.SYSTEM, "Terang" to ThemeMode.LIGHT, "Gelap" to ThemeMode.DARK), s.themeMode) { v -> vm.updateSettings { it.copy(themeMode = v) } }
-    SwitchRow("Warna dinamis (Android 12+)", s.dynamicColor, "Mengambil warna dari wallpaper. Tidak berefek di Android 11 ke bawah.") { v -> vm.updateSettings { it.copy(dynamicColor = v) } }
-    if (!s.dynamicColor) ColorRow("Warna aksen", s.accentColor) { c -> vm.updateSettings { it.copy(accentColor = c) } }
-    SwitchRow("AMOLED hitam murni", s.amoled, "Latar hitam pada mode gelap untuk hemat daya layar OLED.") { v -> vm.updateSettings { it.copy(amoled = v) } }
-    Header("Kartu")
-    SliderRow("Glow tepi neon", s.glowStrength * 100f, 0f..100f, "%") { v -> vm.updateSettings { it.copy(glowStrength = v / 100f) } }
-    SliderRow("Transparansi kartu (opasitas)", s.cardOpacity * 100f, 30f..100f, "%") { v -> vm.updateSettings { it.copy(cardOpacity = v / 100f) } }
-    SliderRow("Sudut kartu", s.cornerRadiusDp.toFloat(), 0f..36f, " dp") { v -> vm.updateSettings { it.copy(cornerRadiusDp = v.roundToInt()) } }
-    Header("Teks di Home")
-    ChoiceRow("Warna teks label", listOf("Putih (bawaan)" to 0L, "Hitam" to 0xFF000000, "Kuning" to 0xFFFFEB3B), s.customTextColor) { v -> vm.updateSettings { it.copy(customTextColor = v) } }
-    Header("Preset")
-    ThemePresets.all.forEach { p ->
-        NavRow(p.name, "${p.mode.name.lowercase()} • sudut ${p.cornerRadiusDp} dp • opasitas ${(p.cardOpacity * 100).roundToInt()}%") { vm.updateSettings { ThemePresets.apply(it, p) } }
+    var advanced by remember { mutableStateOf(false) }
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SettingsGroup("Preset sekali ketuk") {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemePresets.all.forEach { p ->
+                    androidx.compose.material3.AssistChip({ vm.updateSettings { ThemePresets.apply(it, p) } }, { Text(p.name) })
+                }
+            }
+        }
+        SettingsGroup("Warna") {
+            ChoiceRow("Tema", listOf("Sistem" to ThemeMode.SYSTEM, "Terang" to ThemeMode.LIGHT, "Gelap" to ThemeMode.DARK), s.themeMode) { v -> vm.updateSettings { it.copy(themeMode = v) } }
+            SwitchRow("Ikuti warna wallpaper", s.dynamicColor, "Android 12 ke atas.") { v -> vm.updateSettings { it.copy(dynamicColor = v) } }
+            if (!s.dynamicColor) ColorRow("Warna aksen", s.accentColor) { c -> vm.updateSettings { it.copy(accentColor = c) } }
+        }
+        SettingsGroup("Kartu") {
+            SliderRow("Sudut kartu", s.cornerRadiusDp.toFloat(), 0f..36f, " dp") { v -> vm.updateSettings { it.copy(cornerRadiusDp = v.roundToInt()) } }
+        }
+        TextButton({ advanced = !advanced }) { Text(if (advanced) "Sembunyikan opsi lanjutan" else "Opsi lanjutan") }
+        if (advanced) SettingsGroup("Lanjutan") {
+            SwitchRow("AMOLED hitam murni", s.amoled, "Hemat daya layar OLED.") { v -> vm.updateSettings { it.copy(amoled = v) } }
+            SliderRow("Glow tepi neon", s.glowStrength * 100f, 0f..100f, "%") { v -> vm.updateSettings { it.copy(glowStrength = v / 100f) } }
+            SliderRow("Opasitas kartu", s.cardOpacity * 100f, 30f..100f, "%") { v -> vm.updateSettings { it.copy(cardOpacity = v / 100f) } }
+            ChoiceRow("Warna teks label Home", listOf("Putih" to 0L, "Hitam" to 0xFF000000, "Kuning" to 0xFFFFEB3B), s.customTextColor) { v -> vm.updateSettings { it.copy(customTextColor = v) } }
+        }
     }
     TextButton({ confirmReset = true }, Modifier.padding(horizontal = 8.dp)) { Text("Reset tema ke bawaan") }
     if (confirmReset) {
