@@ -724,6 +724,7 @@ private fun HomeClock(modifier: Modifier, onOpenClock: () -> Unit, onOpenCalenda
             "RAM" to "${100 - memory.availMem * 100 / memory.totalMem.coerceAtLeast(1)}%",
         )
     }
+    @Composable
     fun Modifier.pane() = clip(shape).background(style.glass(0.66f)).shinEdge(shape)
 
     Column(modifier.fillMaxWidth().height(144.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
