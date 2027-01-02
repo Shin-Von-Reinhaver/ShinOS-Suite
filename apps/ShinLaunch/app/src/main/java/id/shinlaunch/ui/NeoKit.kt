@@ -25,39 +25,43 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-private val Night = Color(0xFF0A0E1A)
-private val Card = Color(0xFF141A2D)
-
-/** Palet dasar baru (navy gelap). Mode terang pengguna tidak diubah. */
+/** Palet kaca lembut, terang dan gelap. Warna aksen tetap pilihan pengguna. */
 @Composable
 fun NeoTheme(content: @Composable () -> Unit) {
-    val base = MaterialTheme.colorScheme
-    val scheme = if (!LocalShin.current.dark) base else base.copy(
-        background = Night, surface = Card, surfaceContainerLow = Card,
-        surfaceContainer = Card, surfaceContainerHigh = Color(0xFF1C2440),
-        onBackground = Color(0xFFF1F4FF), onSurface = Color(0xFFF1F4FF), onSurfaceVariant = Color(0xFF9AA5C4),
+    val dark = LocalShin.current.dark
+    val card = if (dark) Color(0xFF232740) else Color(0xFFF8F9FE)
+    val ink = if (dark) Color(0xFFF0F2FF) else Color(0xFF1D2240)
+    val scheme = MaterialTheme.colorScheme.copy(
+        background = if (dark) Color(0xFF15182C) else Color(0xFFE6E8F6),
+        surface = card, surfaceContainerLow = card, surfaceContainer = card,
+        surfaceContainerHigh = if (dark) Color(0xFF2E3352) else Color(0xFFE3E5F4),
+        onBackground = ink, onSurface = ink,
+        onSurfaceVariant = if (dark) Color(0xFFB3B9DA) else Color(0xFF4B5275),
     )
     MaterialTheme(scheme, MaterialTheme.shapes, MaterialTheme.typography, content)
 }
 
 @Composable
+fun glassBrush(): Brush = Brush.linearGradient(
+    if (LocalShin.current.dark) listOf(Color(0xFF121528), Color(0xFF1E1A3B), Color(0xFF102630))
+    else listOf(Color(0xFFE8EDF6), Color(0xFFDCD6F5), Color(0xFFD5EBF3)),
+)
+
+@Composable
 fun NeoCard(modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.primary, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val shape = MaterialTheme.shapes.large
-    val surface = MaterialTheme.colorScheme.surface
+    val dark = LocalShin.current.dark
     Column(
         modifier.clip(shape)
-            .background(Brush.linearGradient(listOf(tint.copy(alpha = 0.20f).compositeOverColor(surface), surface)))
-            .border(1.dp, tint.copy(alpha = 0.28f), shape)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = if (dark) 0.55f else 0.68f))
+            .background(Brush.linearGradient(listOf(tint.copy(alpha = 0.16f), Color.Transparent)))
+            .border(1.dp, Color.White.copy(alpha = if (dark) 0.16f else 0.95f), shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )
 }
-
-private fun Color.compositeOverColor(bg: Color) = Color(
-    red * alpha + bg.red * (1 - alpha), green * alpha + bg.green * (1 - alpha), blue * alpha + bg.blue * (1 - alpha),
-)
 
 @Composable
 fun NeoTile(title: String, subtitle: String, icon: ImageVector, tint: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {

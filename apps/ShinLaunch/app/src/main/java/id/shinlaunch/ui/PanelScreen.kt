@@ -71,7 +71,7 @@ private fun PanelContent(vm: LauncherViewModel, host: HostActions) {
 
     Box(Modifier.fillMaxSize()) {
         if (showSafFileManager) ShinFileManagerScreen { showSafFileManager = false }
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        Box(Modifier.fillMaxSize().background(glassBrush()))
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -166,7 +166,7 @@ private fun PanelHero(vm: LauncherViewModel, host: HostActions, nowMillis: Long,
                 Text(syncLabel(sync, nowMillis), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary, maxLines = 1)
             }
         }
-        IconButton({ vm.openSettings() }) { Icon(Icons.Default.Settings, "Pengaturan ShinLaunch", tint = Color.White) }
+        IconButton({ vm.openSettings() }) { Icon(Icons.Default.Settings, "Pengaturan ShinLaunch", tint = MaterialTheme.colorScheme.onSurface) }
         // Ketuk foto profil: menu cepat (profil, ganti foto, login/sinkron).
         Box {
             Avatar(name, avatar, avatarColorOf(settings), 44.dp, Modifier.clickable(onClickLabel = "Buka menu profil") { menu = true })

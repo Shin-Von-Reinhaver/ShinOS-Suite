@@ -713,33 +713,36 @@ private fun HomeClock(modifier: Modifier, onOpenClock: () -> Unit, onOpenCalenda
     }
     val accent = MaterialTheme.colorScheme.primary
     val shape = MaterialTheme.shapes.large
-
-    @Composable
-    fun Tile(tile: Modifier, content: @Composable ColumnScope.() -> Unit) {
-        Column(
-            tile.fillMaxWidth().clip(shape).background(style.glass(0.74f)).shinEdge(shape).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.Center,
-            content = content,
+    val usage = remember(now) {
+        val disk = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+        val memory = android.app.ActivityManager.MemoryInfo().also {
+            context.getSystemService(android.app.ActivityManager::class.java)?.getMemoryInfo(it)
+        }
+        listOf(
+            "Baterai" to "$battery%",
+            "Memori" to "${100 - disk.availableBytes * 100 / disk.totalBytes.coerceAtLeast(1)}%",
+            "RAM" to "${100 - memory.availMem * 100 / memory.totalMem.coerceAtLeast(1)}%",
         )
     }
+    fun Modifier.pane() = clip(shape).background(style.glass(0.66f)).shinEdge(shape)
 
-    Row(modifier.fillMaxWidth().height(140.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.weight(1f)) {
-            Tile(Modifier.fillMaxHeight().clickable(onClickLabel = "Buka jam") { onOpenClock() }) {
-                Text(time.take(2), fontSize = 50.sp, lineHeight = 52.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
-                Text(time.takeLast(2), fontSize = 50.sp, lineHeight = 52.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Light, color = accent)
-            }
-        }
-        Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(Modifier.weight(1.3f).clickable(onClickLabel = "Buka kalender") { onOpenCalendar() }) {
+    Column(modifier.fillMaxWidth().height(144.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().weight(1f).pane().padding(horizontal = 18.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(
+                time, Modifier.clickable(onClickLabel = "Buka jam") { onOpenClock() },
+                fontSize = 48.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            )
+            Column(Modifier.weight(1f).padding(start = 16.dp).clickable(onClickLabel = "Buka kalender") { onOpenCalendar() }) {
                 Text(date.substringBefore(","), style = MaterialTheme.typography.titleMedium, color = accent, maxLines = 1)
                 Text(date.substringAfter(", "), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
             }
-            Tile(Modifier.weight(1f)) {
-                Text("Baterai $battery%", style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                androidx.compose.material3.LinearProgressIndicator(
-                    progress = { battery / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            usage.forEach { (label, value) ->
+                Column(Modifier.weight(1f).pane().padding(vertical = 5.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    Text(value, style = MaterialTheme.typography.titleMedium, color = accent, maxLines = 1)
+                    Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                }
             }
         }
     }

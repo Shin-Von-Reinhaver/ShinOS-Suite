@@ -92,11 +92,13 @@ fun SettingsHost(vm: LauncherViewModel, host: HostActions) {
     }
     SettingsTheme(vm) {
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.background(glassBrush()),
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = { Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 navigationIcon = {
                     IconButton(
                         { if (s == SettingsScreen.ROOT) vm.closeSettings() else vm.openSettings(SettingsScreen.ROOT) },
@@ -141,7 +143,10 @@ private fun SettingsTheme(vm: LauncherViewModel, content: @Composable () -> Unit
 private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, MaterialTheme.colorScheme.surface) {
+        Surface(
+            Modifier.fillMaxWidth(), MaterialTheme.shapes.large, MaterialTheme.colorScheme.surface.copy(alpha = 0.66f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
             Column(Modifier.padding(vertical = 4.dp)) { content() }
         }
     }
