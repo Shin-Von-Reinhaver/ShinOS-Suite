@@ -46,6 +46,8 @@ jobs:
         run: |
           python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET
+          cause = [l.strip() for l in open('/tmp/test.log') if l.lstrip().startswith(('> ', 'Caused by'))]
+          print('::error::cause: ' + ' || '.join(dict.fromkeys(cause))[-3500:])
           found = []
           errs = [l.strip() for l in open('/tmp/test.log') if l.startswith('e: ') or ('Execution failed' in l)]
           print('::error::' + ' || '.join(errs[:8])[:3000])
