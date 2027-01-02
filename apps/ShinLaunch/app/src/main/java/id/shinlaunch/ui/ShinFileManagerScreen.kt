@@ -1,5 +1,7 @@
 package id.shinlaunch.ui
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.filled.Palette
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -332,16 +334,18 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
         }
     }
 
+    val filePrefs = remember { context.getSharedPreferences("shinos_files", android.content.Context.MODE_PRIVATE) }
+    var skin by remember { mutableIntStateOf(filePrefs.getInt("bg", 0).coerceIn(FileBackgrounds.indices)) }
+    var skinMenu by remember { mutableStateOf(false) }
+
+    FileSkinTheme(FileBackgrounds[skin].second) {
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
-            modifier = Modifier.fillMaxSize().padding(8.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)),
-        ) {
+        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        androidx.compose.runtime.SideEffect { window?.setLayout(-1, -1) }
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
                 topBar = {
                     TopAppBar(
@@ -354,6 +358,17 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                             }
                         },
                         actions = {
+                            Box {
+                                IconButton({ skinMenu = true }) { Icon(Icons.Default.Palette, contentDescription = "Ganti latar") }
+                                DropdownMenu(skinMenu, { skinMenu = false }) {
+                                    FileBackgrounds.forEachIndexed { i, (label, _) ->
+                                        DropdownMenuItem(
+                                            text = { Text(if (i == skin) "$label  ✓" else label) },
+                                            onClick = { skin = i; skinMenu = false; filePrefs.edit().putInt("bg", i).apply() },
+                                        )
+                                    }
+                                }
+                            }
                             if (clipboardEntry != null) {
                                 IconButton(
                                     onClick = {
@@ -410,27 +425,27 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(22.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(18.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Row(
-                            Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(Icons.Default.FolderOpen, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(if (treeUriText.isBlank()) "Penyimpanan yang dipilih" else "Folder terhubung", style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    if (treeUriText.isBlank()) "Akses hanya ke folder yang kamu pilih."
-                                    else "Akses folder tersimpan di perangkat ini.",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    if (treeUriText.isBlank()) "Belum ada folder" else (listOf("Folder pilihan") + pathNames).joinToString("  ›  "),
+                                    style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    if (message.isNotBlank() && entries.isNotEmpty()) message
+                                    else "${entries.count { it.isDirectory }} folder · ${entries.count { !it.isDirectory }} file",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            Button(onClick = { folderPicker.launch(null) }) { Text("Pilih") }
+                            TextButton(onClick = { folderPicker.launch(null) }) { Text("Pilih") }
                         }
+                    }
+                    if (pathNames.isNotEmpty()) {
+                        TextButton(onClick = { pathNames = pathNames.dropLast(1) }) { Text("‹  ..  Folder induk") }
                     }
 
                     if (entries.isNotEmpty()) {
@@ -464,11 +479,11 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                         else -> LazyColumn(
                             Modifier.weight(1f),
                             contentPadding = PaddingValues(bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             items(visibleEntries, key = { it.uri.toString() }) { entry ->
                                 ListItem(
-                                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
+                                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                                     headlineContent = { Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     supportingContent = {
                                         Text(
@@ -477,13 +492,7 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                                             maxLines = 1,
                                         )
                                     },
-                                    leadingContent = {
-                                        Icon(
-                                            if (entry.isDirectory) Icons.Default.Folder else Icons.Default.Description,
-                                            contentDescription = null,
-                                            tint = if (entry.isDirectory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    },
+                                    leadingContent = { FileBadge(entry.name, entry.isDirectory) },
                                     trailingContent = {
                                         Box {
                                             IconButton(onClick = { menuEntry = entry }) {
@@ -600,6 +609,7 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                 }
             }
         }
+    }
     }
 
     if (dialogMode != null) {
