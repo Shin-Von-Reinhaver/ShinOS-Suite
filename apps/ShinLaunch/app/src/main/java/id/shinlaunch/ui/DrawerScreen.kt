@@ -76,7 +76,10 @@ private val TabLabels = listOf("Semua", "Sering dipakai", "Baru")
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DrawerScreen(vm: LauncherViewModel, host: HostActions, sheet: SheetControl) {
+fun DrawerScreen(vm: LauncherViewModel, host: HostActions, sheet: SheetControl) = NeoTheme { DrawerContent(vm, host, sheet) }
+
+@Composable
+private fun DrawerContent(vm: LauncherViewModel, host: HostActions, sheet: SheetControl) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val apps by vm.apps.collectAsStateWithLifecycle()
     val usageRank by vm.usageRank.collectAsStateWithLifecycle()
@@ -129,10 +132,10 @@ fun DrawerScreen(vm: LauncherViewModel, host: HostActions, sheet: SheetControl) 
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         color = MaterialTheme.colorScheme.background,
     ) {
-        val glow = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+        val glass = glassBrush()
         val statusTopPx = WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current)
         Column(
-            Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(glow, Color.Transparent), endY = 700f)).layout { measurable, constraints ->
+            Modifier.fillMaxSize().background(glass).layout { measurable, constraints ->
                 val pad = (statusTopPx * sheet.progress().coerceIn(0f, 1f)).roundToInt()
                 val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = (constraints.maxHeight - pad).coerceAtLeast(0)))
                 layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, pad) }
