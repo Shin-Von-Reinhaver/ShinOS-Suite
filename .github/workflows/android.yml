@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          TASKS=":app:testDebugUnitTest :shinmanager:testDebugUnitTest :app:assembleDebug"
+          TASKS=":app:testDebugUnitTest :shinmanager:testDebugUnitTest :app:assembleDebug :app:assembleRelease"
           ./gradlew $TASKS --continue 2>&1 | tee /tmp/test.log && exit 0
           # Ulang sekali saja, tanpa build cache, untuk kegagalan sesaat.
           sleep 20
@@ -64,6 +64,12 @@ jobs:
           name: shinos-unified-debug-apk
           path: apps/ShinLaunch/app/build/outputs/apk/debug/*.apk
           if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: steps.assemble.outcome == 'success'
+        with:
+          name: shinos-unified-release-apk
+          path: apps/ShinLaunch/app/build/outputs/apk/release/*.apk
           retention-days: 7
       - name: Locate preinstalled Android SDK tools
         if: inputs.emulator && steps.assemble.outcome == 'success'

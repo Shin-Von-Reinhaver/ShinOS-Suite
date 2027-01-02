@@ -1,5 +1,6 @@
 package com.shinmanager.app.navigation
 
+import com.shinmanager.app.ui.home.shape
 import androidx.compose.material3.Shapes
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
@@ -55,8 +56,8 @@ fun ShinManagerRoot(settingsViewModel: SettingsViewModel = hiltViewModel()) {
         val scheme = Accents[prefs.accent]?.let { base.copy(primary = it, onPrimary = Color.White) } ?: base
         MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = Shapes(
             small = RoundedCornerShape((prefs.corner / 2).dp),
-            medium = RoundedCornerShape(prefs.corner.dp),
-            large = RoundedCornerShape(prefs.corner.dp),
+            medium = prefs.shape(),
+            large = prefs.shape(),
         )) {
         // Izin penyimpanan tidak diminta saat workspace dibuka.
         val navController = rememberNavController()
