@@ -180,7 +180,7 @@ private fun NavRow(title: String, subtitle: String, icon: ImageVector? = null, t
 
 @Composable
 private fun Header(text: String) {
-    Text(text, Modifier.padding(start = 28.dp, top = 20.dp, bottom = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    Text(text, Modifier.padding(start = 28.dp, top = 24.dp, bottom = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
 }
 
 @Composable

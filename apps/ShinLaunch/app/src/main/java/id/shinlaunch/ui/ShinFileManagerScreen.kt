@@ -464,7 +464,7 @@ fun ShinFileManagerScreen(onClose: () -> Unit) {
                         else -> LazyColumn(
                             Modifier.weight(1f),
                             contentPadding = PaddingValues(bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             items(visibleEntries, key = { it.uri.toString() }) { entry ->
                                 ListItem(

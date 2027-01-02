@@ -227,11 +227,11 @@ private fun PanelHero(vm: LauncherViewModel, host: HostActions, nowMillis: Long,
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
-            Text(time, style = MaterialTheme.typography.displaySmall, color = Color.White)
-            if (showGreeting) Text(Greeting.text(at.hour, name), style = MaterialTheme.typography.titleMedium, color = Color.White)
-            Text(date, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.78f))
+            Text(time, style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onBackground)
+            if (showGreeting) Text(Greeting.text(at.hour, name), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
+            Text(date, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (account is AccountState.SignedIn) {
-                Text(syncLabel(sync, nowMillis), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f), maxLines = 1)
+                Text(syncLabel(sync, nowMillis), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary, maxLines = 1)
             }
         }
         IconButton({ vm.openSettings() }) { Icon(Icons.Default.Settings, "Pengaturan ShinLaunch", tint = Color.White) }
