@@ -23,6 +23,7 @@ data class StorageUsage(val total: Long, val free: Long) {
 data class HomeUiState(
     val storage: StorageUsage? = null,
     val recent: List<ActivityEntry> = emptyList(),
+    val week: List<Int> = List(7) { 0 },
 )
 
 @HiltViewModel
@@ -43,7 +44,16 @@ class HomeViewModel @Inject constructor(
                 } catch (e: IllegalArgumentException) {
                     null
                 }
-                HomeUiState(storage = usage, recent = log.load().asReversed().take(RECENT_COUNT))
+                val entries = log.load()
+                val midnight = java.util.Calendar.getInstance().apply {
+                    set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+                    set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+                }.timeInMillis
+                val week = List(7) { i ->
+                    val start = midnight - (6 - i) * DAY_MS
+                    entries.count { it.time >= start && it.time < start + DAY_MS }
+                }
+                HomeUiState(usage, entries.asReversed().take(RECENT_COUNT), week)
             }
             _state.value = newState
         }
@@ -51,5 +61,6 @@ class HomeViewModel @Inject constructor(
 
     private companion object {
         const val RECENT_COUNT = 5
+        const val DAY_MS = 86_400_000L
     }
 }

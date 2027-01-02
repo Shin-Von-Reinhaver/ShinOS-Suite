@@ -20,8 +20,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.shinmanager.app.R
-import com.shinmanager.app.ui.home.NeonDock
-import com.shinmanager.app.ui.home.NeonHomeScreen
+import com.shinmanager.app.ui.home.Accents
+import com.shinmanager.app.ui.home.Dashboard
+import com.shinmanager.app.ui.home.UiPrefs
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import com.shinmanager.app.core.designsystem.ShinManagerTheme
 import com.shinmanager.app.feature.files.FilesScreen
 import com.shinmanager.app.feature.system.BackupScreen
@@ -37,6 +46,11 @@ fun ShinManagerRoot(settingsViewModel: SettingsViewModel = hiltViewModel()) {
     val themeMode by settingsViewModel.themeMode.collectAsStateWithLifecycle()
 
     ShinManagerTheme(mode = themeMode) {
+        val context = LocalContext.current
+        var prefs by remember { mutableStateOf(UiPrefs.load(context)) }
+        val base = MaterialTheme.colorScheme
+        val scheme = Accents[prefs.accent]?.let { base.copy(primary = it, onPrimary = Color.White) } ?: base
+        MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
         // Izin penyimpanan tidak diminta saat workspace dibuka.
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
@@ -55,7 +69,18 @@ fun ShinManagerRoot(settingsViewModel: SettingsViewModel = hiltViewModel()) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = { TopAppBar(title = { Text(stringResource(currentTitle)) }) },
-            bottomBar = { NeonDock(currentRoute, ::navigateTo) },
+            bottomBar = {
+                NavigationBar {
+                    listOf(Destination.Home, Destination.Files, Destination.History, Destination.Settings).forEach { d ->
+                        NavigationBarItem(
+                            selected = currentRoute == d.route,
+                            onClick = { navigateTo(d) },
+                            icon = { Icon(d.icon, contentDescription = stringResource(d.titleRes)) },
+                            label = if (prefs.labels) ({ Text(stringResource(d.titleRes), maxLines = 1) }) else null,
+                        )
+                    }
+                }
+            },
         ) { padding ->
             NavHost(
                 navController = navController,
@@ -65,7 +90,11 @@ fun ShinManagerRoot(settingsViewModel: SettingsViewModel = hiltViewModel()) {
                 Destination.entries.forEach { destination ->
                     composable(destination.route) {
                         when (destination) {
-                            Destination.Home -> NeonHomeScreen(onNavigate = ::navigateTo)
+                            Destination.Home -> Dashboard(
+                                prefs = prefs,
+                                onPrefs = { prefs = it; it.save(context) },
+                                onNavigate = ::navigateTo,
+                            )
                             Destination.Files -> FilesScreen()
                             Destination.Organizer -> OrganizerScreen()
                             Destination.Documents -> DocumentsScreen()
@@ -81,4 +110,5 @@ fun ShinManagerRoot(settingsViewModel: SettingsViewModel = hiltViewModel()) {
             }
         }
     }
+        }
 }
